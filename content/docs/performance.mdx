@@ -1,29 +1,41 @@
 ---
 icon: Speed
 title: Performance
-description: How neramjs compares with Day.js, and where the speed comes from.
+description: How fast neramjs is next to Luxon, Day.js and date-fns, and where the speed comes from.
 ---
 
-Operations per second, measured with `npm i --no-save dayjs && npm run bench` in the neramjs repository on an Apple M4 with Node 24
-(Day.js 1.11 with its utc and timezone plugins). Higher is better; your numbers will vary, but the ratios hold.
+Millions of operations per second; higher is better, and the fastest in each row is bold.
 
-| Operation | neramjs | Day.js | |
-|---|---|---|---|
-| parse an ISO string | 19.0M | 6.3M | 3× |
-| `format('YYYY-MM-DD HH:mm:ss')` | 4.3M | 0.9M | 4.5× |
-| `add(1, 'day')` | 16.3M | 2.2M | 7.5× |
-| `startOf('month')` | 9.5M | 5.9M | 1.6× |
-| `diff(x, 'day')` (including parsing `x`) | 3.1M | 2.8M | 1.1× |
-| convert to a time zone | 13.5M | 0.04M | 365× |
-| parse a wall time in a time zone | 4.6M | 0.14M | 33× |
-| in a time zone: `add(1, 'day')` and format | 2.1M | 0.6M | 3.4× |
-| in a time zone: `startOf('day')` | 4.4M | 0.03M | 138× |
+| Operation | neramjs | Luxon | Day.js | date-fns |
+|---|---|---|---|---|
+| parse an ISO string | **12.7** | 0.80 | 4.4 | 1.49 |
+| `format('YYYY-MM-DD HH:mm:ss')` | **3.7** | 1.13 | 1.01 | 0.91 |
+| `add(1, 'day')` | **12.4** | 0.83 | 1.74 | 11.9 |
+| `startOf('month')` | 8.2 | 2.2 | 4.7 | **10.2** |
+| `diff(x, 'day')`, parsing `x` | 3.0 | 0.17 | **3.2** | 0.66 |
+| convert to a time zone | **9.1** | 0.40 | 0.036 | 0.62 |
+| parse a wall time in a time zone | **2.9** | 0.14 | 0.11 | 0.20 |
+| in a time zone: `add(1, 'day')` and format | **1.63** | 0.15 | 0.66 | 0.11 |
+| in a time zone: `startOf('day')` | **3.0** | 0.20 | 0.03 | 0.20 |
 
-For the same kind of tasks timed against Luxon, Day.js and date-fns inside a booking app, with charts, see
-[Benchmarks in a real app](/docs/benchmarks).
+**What this shows.** In a time zone, neramjs is 15–250× faster than the others at converting and 14–26× faster
+at reading a wall time. For plain date maths the gap is smaller: date-fns is as fast at adding days and faster at
+start of month, and Day.js is level on differences.
+
+<Callout title="How it was measured">
+Apple M4, Node 24.20. neramjs 0.2.0, Luxon 3.7.2, Day.js 1.11.23 with its `utc` and `timezone` plugins, date-fns
+4.4.0 with `@date-fns/tz` 1.5.0 (wall times built with `TZDate.tz(zone, year, month, …)`). Each operation runs on
+1,000 different instants in `America/New_York`, 200,000 times after a warm-up; the figure is the median of 7,
+averaged over 2 runs. Every result is turned into a number before the timer stops, so no library can skip work by
+computing lazily. Your numbers will vary by machine, but the order held between runs.
+</Callout>
+
+For the same kind of tasks inside a booking app, with charts, see [Benchmarks in a real app](/docs/benchmarks).
 
 Recurrence: a month view of a weekly event takes about 9 µs, a year of daily occurrences about 0.2 ms,
 and the next 20 runs of a cron job about 0.17 ms.
+
+n job about 0.17 ms.
 
 ## Where the speed comes from
 

@@ -43,26 +43,25 @@ export function BarChart({
           {unit} · {lowerIsBetter ? 'lower is better' : 'higher is better'}
         </span>
       </figcaption>
-      <ul className="flex flex-col gap-2.5">
+      <ul className="flex flex-col gap-2">
         {bars.map((bar) => {
           const ratio = lowerIsBetter ? bar.value / best : best / bar.value;
           const times = ratio >= 1.05 ? `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}× ${worse ?? (lowerIsBetter ? 'slower' : 'lower')}` : null;
           return (
-            <li key={bar.label} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 text-sm sm:grid-cols-[10rem_1fr]">
+            <li key={bar.label} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-sm sm:grid-cols-[8.5rem_1fr_auto]">
               <span className={cn('truncate', bar.highlight ? 'font-medium text-fd-foreground' : 'text-fd-muted-foreground')}>
                 {bar.label}
               </span>
-              <span className="flex min-w-0 items-center gap-2">
+              <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-fd-muted">
                 <span
-                  aria-hidden="true"
-                  className={cn('h-5 shrink-0 rounded-sm', bar.highlight ? 'bg-fd-primary' : 'bg-fd-muted-foreground/35')}
-                  style={{ width: `max(2px, calc((100% - 9rem) * ${bar.value / max}))` }}
+                  className={cn('block h-full rounded-full', bar.highlight ? 'bg-fd-primary' : 'bg-fd-muted-foreground/45')}
+                  style={{ width: `max(4px, ${(bar.value / max) * 100}%)` }}
                 />
-                <span className="whitespace-nowrap tabular-nums text-fd-foreground">
-                  {fmt(bar.value)} {unit}
-                  {bar.note && <span className="text-fd-muted-foreground"> {bar.note}</span>}
-                  {times && <span className="sr-only">, {times} than the best</span>}
-                </span>
+              </span>
+              <span className="min-w-[4.5rem] text-end whitespace-nowrap tabular-nums text-fd-foreground">
+                {fmt(bar.value)} {unit}
+                {bar.note && <span className="text-fd-muted-foreground"> {bar.note}</span>}
+                {times && <span className="sr-only">, {times} than the best</span>}
               </span>
             </li>
           );

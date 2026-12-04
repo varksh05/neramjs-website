@@ -1,10 +1,23 @@
 import Link from 'next/link';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowRight02Icon, CheckmarkBadge01Icon, FlashIcon, GithubIcon, NpmIcon, Package01Icon, PlayIcon } from '@hugeicons/core-free-icons';
+import {
+  ArrowRight02Icon,
+  Cancel01Icon,
+  CheckmarkCircle02Icon,
+  FlashIcon,
+  GithubIcon,
+  MinusSignCircleIcon,
+  NpmIcon,
+  Package01Icon,
+  PlayIcon,
+  RepeatIcon,
+} from '@hugeicons/core-free-icons';
 import { Icon, type IconName } from '@/lib/icons';
 import { author, npmUrl, repoUrl } from '@/lib/shared';
 import { GithubStars } from '@/components/github-stars';
+import { BarChart } from '@/components/bar-chart';
+import { benchmarks, timeZoneOpsChart } from '@/lib/benchmarks';
 
 const heroCode = `import { neram } from 'neramjs'
 
@@ -20,7 +33,7 @@ const features = [
   {
     title: 'Real time zones',
     icon: 'TimeZone' as IconName,
-    body: 'Every IANA zone, daylight saving handled the way Temporal does it, and conversions hundreds of times faster than Day.js.',
+    body: 'Every IANA zone, with daylight saving handled the way Temporal does it. Converting is 15–23× faster than date-fns and Luxon.',
     href: '/docs/time-zones',
   },
   {
@@ -56,10 +69,82 @@ const features = [
 ];
 
 const stats = [
-  { icon: Package01Icon, value: '13 KB', label: 'gzipped, zero dependencies' },
-  { icon: FlashIcon, value: '365×', label: 'faster time-zone conversion than Day.js' },
-  { icon: CheckmarkBadge01Icon, value: '0', label: 'plugins or locale files to import' },
+  { icon: FlashIcon, value: '15–250×', label: 'faster time-zone conversion than date-fns, Luxon and Day.js' },
+  { icon: Package01Icon, value: '13.7 KB', label: 'gzipped, with no dependencies' },
+  { icon: RepeatIcon, value: 'RRULE + cron', label: 'calendar repeat rules and cron, built in' },
+  { icon: CheckmarkCircle02Icon, value: '0', label: 'plugins or locale files to import' },
 ];
+
+type Support = 'yes' | 'partial' | 'no';
+const libraries = ['neramjs', 'Luxon', 'Day.js', 'date-fns'] as const;
+const comparison: { feature: string; cells: [Support, string][] }[] = [
+  {
+    feature: 'Time zones',
+    cells: [['yes', 'built in'], ['yes', 'built in'], ['partial', 'two plugins'], ['partial', '@date-fns/tz']],
+  },
+  {
+    feature: 'Every language',
+    cells: [['yes', 'any Intl locale'], ['yes', 'any Intl locale'], ['partial', 'import locale files'], ['partial', 'import locales']],
+  },
+  {
+    feature: 'Repeat rules and cron',
+    cells: [['yes', 'RFC 5545 + cron'], ['no', '–'], ['no', '–'], ['no', '–']],
+  },
+  {
+    feature: 'Business days',
+    cells: [['yes', 'holidays, locale weekends'], ['no', '–'], ['no', '–'], ['partial', 'Sat–Sun only']],
+  },
+  {
+    feature: "'2026-02-30' is invalid",
+    cells: [['yes', 'invalid'], ['yes', 'invalid'], ['no', 'rolls over'], ['yes', 'invalid']],
+  },
+];
+
+function SupportCell({ support, text, ours }: { support: Support; text: string; ours?: boolean }) {
+  const icon = support === 'yes' ? CheckmarkCircle02Icon : support === 'partial' ? MinusSignCircleIcon : Cancel01Icon;
+  const label = support === 'yes' ? 'Yes' : support === 'partial' ? 'Partly' : 'No';
+  return (
+    <span className="inline-flex items-center gap-2">
+      <HugeiconsIcon
+        icon={icon}
+        size={18}
+        className={support !== 'yes' ? 'text-fd-muted-foreground' : ours ? 'text-fd-primary' : 'text-fd-foreground'}
+        aria-hidden="true"
+      />
+      <span className="sr-only">{label}: </span>
+      <span className={support === 'yes' ? 'text-fd-foreground' : 'text-fd-muted-foreground'}>{text}</span>
+    </span>
+  );
+}
+
+function SectionHeading({
+  id,
+  eyebrow,
+  title,
+  link,
+}: {
+  id: string;
+  eyebrow: string;
+  title: string;
+  link?: { href: string; text: string };
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <div>
+        <p className="text-sm font-medium text-fd-primary">{eyebrow}</p>
+        <h2 id={id} className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">
+          {title}
+        </h2>
+      </div>
+      {link && (
+        <Link href={link.href} className="inline-flex items-center gap-1.5 text-sm font-medium text-fd-primary hover:underline">
+          {link.text}
+          <HugeiconsIcon icon={ArrowRight02Icon} size={16} aria-hidden="true" />
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export default function HomePage() {
   return (
@@ -76,8 +161,8 @@ export default function HomePage() {
             <span className="text-fd-primary">One import.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-fd-muted-foreground">
-            A date library for JavaScript and TypeScript with the Day.js API, real time zones, every language,
-            and calendar repeat rules that give the same answer on the server and in the browser.
+            A fast date library for JavaScript and TypeScript: real time zones, every language, and calendar
+            repeat rules that give the same answer on the server and in the browser. With a familiar, chainable API.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
@@ -127,35 +212,164 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-6 pb-12">
-        <div className="grid gap-4 rounded-2xl border bg-fd-card p-6 sm:grid-cols-3">
+      <section className="mx-auto w-full max-w-6xl px-6 pb-16" aria-label="At a glance">
+        <ul className="grid gap-px overflow-hidden rounded-2xl border bg-fd-border sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (
-            <div key={s.label}>
-              <div className="flex items-center gap-2 text-3xl font-bold text-fd-primary">
-                <HugeiconsIcon icon={s.icon} size={28} />
-                {s.value}
-              </div>
+            <li key={s.label} className="bg-fd-card p-5">
+              <HugeiconsIcon icon={s.icon} size={22} className="text-fd-primary" aria-hidden="true" />
+              <div className="mt-3 text-2xl font-bold tracking-tight">{s.value}</div>
               <div className="mt-1 text-sm text-fd-muted-foreground">{s.label}</div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-6 pb-20">
+      <section className="mx-auto w-full max-w-6xl px-6 pb-20" aria-labelledby="features-heading">
+        <SectionHeading id="features-heading" eyebrow="What you get" title="Everything dates need, in one package" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f) => (
             <Link
               key={f.title}
               href={f.href}
-              className="rounded-2xl border bg-fd-card p-6 transition-colors hover:bg-fd-accent"
+              className="group rounded-2xl border bg-fd-card p-6 transition-colors hover:border-fd-primary/50 hover:bg-fd-accent"
             >
               <span className="mb-4 inline-flex rounded-lg border bg-fd-background p-2 text-fd-primary">
                 <Icon name={f.icon} />
               </span>
-              <h2 className="font-semibold">{f.title}</h2>
+              <h3 className="flex items-center gap-1.5 font-semibold">
+                {f.title}
+                <HugeiconsIcon
+                  icon={ArrowRight02Icon}
+                  size={16}
+                  aria-hidden="true"
+                  className="text-fd-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                />
+              </h3>
               <p className="mt-2 text-sm text-fd-muted-foreground">{f.body}</p>
             </Link>
           ))}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-6 pb-20" aria-labelledby="compare-heading">
+        <SectionHeading
+          id="compare-heading"
+          eyebrow="How it compares"
+          title="Next to Luxon, Day.js and date-fns"
+          link={{ href: '/docs/comparison', text: 'Full comparison' }}
+        />
+        <div className="overflow-x-auto rounded-2xl border bg-fd-card">
+          <table className="w-full min-w-[40rem] text-sm">
+            <thead>
+              <tr className="border-b text-start">
+                <th scope="col" className="p-4 text-start font-medium text-fd-muted-foreground">
+                  <span className="sr-only">Feature</span>
+                </th>
+                {libraries.map((lib) => (
+                  <th
+                    key={lib}
+                    scope="col"
+                    className={`p-4 text-start font-semibold ${lib === 'neramjs' ? 'text-fd-primary' : ''}`}
+                  >
+                    {lib}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.map((row) => (
+                <tr key={row.feature} className="border-b last:border-b-0">
+                  <th scope="row" className="p-4 text-start font-medium">
+                    {row.feature}
+                  </th>
+                  {row.cells.map(([support, text], i) => (
+                    <td key={libraries[i]} className={`p-4 ${i === 0 ? 'bg-fd-primary/5' : ''}`}>
+                      <SupportCell support={support} text={text} ours={i === 0} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              <tr>
+                <th scope="row" className="p-4 text-start font-medium">
+                  Size, gzipped
+                </th>
+                <td className="bg-fd-primary/5 p-4 tabular-nums">13.7 KB</td>
+                <td className="p-4 tabular-nums text-fd-muted-foreground">21.5 KB</td>
+                <td className="p-4 tabular-nums text-fd-muted-foreground">4.9 KB</td>
+                <td className="p-4 tabular-nums text-fd-muted-foreground">7.0 KB</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs text-fd-muted-foreground">
+          Size of a time-zone conversion and format, bundled with esbuild. Day.js and date-fns are smaller for that one
+          task; neramjs stays the same size as you use more of it. Luxon, Day.js and date-fns have years of production
+          use; neramjs is new.
+        </p>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-6 pb-20" aria-labelledby="speed-heading">
+        <SectionHeading
+          id="speed-heading"
+          eyebrow="Speed"
+          title="Fastest where dates get hard: time zones"
+          link={{ href: '/docs/performance', text: 'All numbers and method' }}
+        />
+        <div className="grid gap-x-4 lg:grid-cols-2">
+          <BarChart
+            title="Convert to a time zone"
+            unit="M/s"
+            digits={2}
+            bars={timeZoneOpsChart}
+            caption="Millions per second on 1,000 different dates in America/New_York."
+          />
+          <BarChart
+            title="Booking app: show 10,000 times in Asia/Kolkata"
+            unit="ms"
+            lowerIsBetter
+            bars={benchmarks.timeZone}
+            caption="Parse, convert and format, inside a real booking app."
+          />
+        </div>
+        <p className="text-sm text-fd-muted-foreground">
+          For plain date maths the gap is smaller: date-fns is as fast at adding days and faster at start of month.
+          Measured on an Apple M4 with Node 24.{' '}
+          <Link href="/docs/benchmarks" className="font-medium text-fd-primary hover:underline">
+            See the booking-app benchmark
+          </Link>
+          .
+        </p>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-6 pb-24" aria-labelledby="start-heading">
+        <div className="flex flex-col items-start gap-6 rounded-2xl border bg-fd-card p-8 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 id="start-heading" className="text-2xl font-bold tracking-tight">
+              Start in a minute
+            </h2>
+            <p className="mt-2 max-w-md text-fd-muted-foreground">
+              One install, no plugins to register and no locale files to import.
+            </p>
+          </div>
+          <div className="flex w-full flex-col gap-3 md:w-auto md:min-w-80">
+            <DynamicCodeBlock lang="bash" code="npm i neramjs" />
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/docs"
+                className="inline-flex items-center gap-2 rounded-lg bg-fd-primary px-5 py-2.5 font-medium text-fd-primary-foreground transition-opacity hover:opacity-90"
+              >
+                Read the docs
+                <HugeiconsIcon icon={ArrowRight02Icon} size={18} />
+              </Link>
+              <Link
+                href="/playground"
+                className="inline-flex items-center gap-2 rounded-lg border bg-fd-background px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
+              >
+                <HugeiconsIcon icon={PlayIcon} size={18} />
+                Open the playground
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 

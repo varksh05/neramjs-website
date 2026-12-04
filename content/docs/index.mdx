@@ -24,7 +24,8 @@ neram('2026-12-04T09:00:00Z').tz('Asia/Kolkata').format('dddd, D MMM YYYY h:mm A
 - **Recurring events and cron.** `neramjs/recur` expands calendar repeat rules (RFC 5545, as used by Google
   Calendar and Outlook) and cron expressions in any time zone.
 - **Same answer on server and browser.** What you store and calculate never depends on the runtime.
-- **Fast.** Faster than Day.js on every common operation measured, and hundreds of times faster for time zones.
+- **Fast.** 15–250× faster than Luxon, date-fns and Day.js at time-zone conversion; for
+  everyday date maths it is the fastest or close to it. See [Performance](/docs/performance).
 - **Small.** About 13 KB gzipped, or 20 KB with `neramjs/recur`. ESM with TypeScript types.
 
 Every example in these docs is run against the library, so the outputs shown after `// →` are real.

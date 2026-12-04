@@ -4,6 +4,8 @@ title: Benchmarks in a real app
 description: neramjs, Luxon, Day.js and date-fns compared in a booking app, for speed, bundle size and correctness.
 ---
 
+import { benchmarks } from '@/lib/benchmarks';
+
 The numbers on [Performance](/docs/performance) measure single operations. This page tests neramjs
 inside an app: a booking system for a therapy practice, with two therapists, working hours in
 `Asia/Kolkata`, 45-minute sessions with a 15-minute buffer, holidays, leave, and weekly sessions that get
@@ -27,12 +29,7 @@ between runs.
   unit="ms"
   lowerIsBetter
   digits={1}
-  bars={[
-    { label: 'neramjs', value: 4.8, highlight: true },
-    { label: 'Day.js', value: 14.8 },
-    { label: 'date-fns', value: 16.0 },
-    { label: 'Luxon', value: 27.7 },
-  ]}
+  bars={benchmarks.parseFormat}
   caption="neramjs is 3.1× faster than Day.js, 3.3× faster than date-fns and 5.8× faster than Luxon."
 />
 
@@ -46,12 +43,7 @@ does for every appointment it shows.
   unit="ms"
   lowerIsBetter
   digits={1}
-  bars={[
-    { label: 'neramjs', value: 4.4, highlight: true },
-    { label: 'Luxon', value: 45.8 },
-    { label: 'date-fns + tz', value: 55.8 },
-    { label: 'Day.js', value: 279.1 },
-  ]}
+  bars={benchmarks.timeZone}
   caption="neramjs is 10× faster than Luxon, 13× faster than date-fns with @date-fns/tz and 63× faster than Day.js."
 />
 
@@ -64,12 +56,7 @@ Add `i × 7` days to a start date and format it, for 1,000 appointments.
   unit="ms"
   lowerIsBetter
   digits={2}
-  bars={[
-    { label: 'neramjs', value: 0.31, highlight: true },
-    { label: 'date-fns', value: 0.72 },
-    { label: 'Day.js', value: 1.27 },
-    { label: 'Luxon', value: 1.39 },
-  ]}
+  bars={benchmarks.weeklyDates}
   caption="neramjs is 2.3× faster than date-fns and about 4× faster than Day.js and Luxon."
 />
 
@@ -90,13 +77,7 @@ and gzipped.
   lowerIsBetter
   worse="larger"
   digits={1}
-  bars={[
-    { label: 'Day.js + plugins', value: 4.9 },
-    { label: 'date-fns + tz', value: 7.0 },
-    { label: 'neramjs', value: 13.7, highlight: true },
-    { label: 'neramjs + recur', value: 20.1, highlight: true },
-    { label: 'Luxon', value: 21.5 },
-  ]}
+  bars={benchmarks.bundleSize}
   caption="gzipped. Day.js and date-fns are smaller for this one task; Luxon is the largest."
 />
 
