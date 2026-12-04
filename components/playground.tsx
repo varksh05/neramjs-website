@@ -134,7 +134,7 @@ export function Playground() {
           id="example"
           value={exampleId ?? ''}
           onChange={(e) => pickExample(e.target.value)}
-          className="h-9 rounded-lg border bg-fd-card px-3 text-sm"
+          className="h-9 w-full rounded-lg border bg-fd-card px-3 text-sm sm:w-auto"
         >
           {exampleId === undefined && <option value="">Your code</option>}
           {examples.map((ex) => (
@@ -144,14 +144,15 @@ export function Playground() {
           ))}
         </select>
 
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        {/* on phones: the example picker full width, then three equal buttons */}
+        <div className="grid w-full grid-cols-3 gap-2 sm:ml-auto sm:flex sm:w-auto sm:items-center">
           <ToolbarButton onClick={reset} icon={RefreshIcon} label="Reset" disabled={exampleId === undefined} />
           <ToolbarButton onClick={share} icon={copied ? Tick02Icon : Link01Icon} label={copied ? 'Link copied' : 'Share'} />
           {status === 'running' ? (
             <button
               type="button"
               onClick={() => stopRef.current?.()}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border bg-fd-card px-4 text-sm font-medium"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border bg-fd-card px-4 text-sm font-medium"
             >
               <HugeiconsIcon icon={StopIcon} size={16} />
               Stop
@@ -160,7 +161,7 @@ export function Playground() {
             <button
               type="button"
               onClick={run}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-fd-primary px-4 text-sm font-medium text-fd-primary-foreground hover:opacity-90"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-fd-primary px-4 text-sm font-medium text-fd-primary-foreground hover:opacity-90"
               title="Run (Ctrl/⌘ + Enter)"
             >
               <HugeiconsIcon icon={PlayIcon} size={16} />
@@ -265,7 +266,7 @@ function ToolbarButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex h-9 items-center gap-2 rounded-lg border bg-fd-card px-3 text-sm transition-colors hover:bg-fd-accent disabled:opacity-50"
+      className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-lg border bg-fd-card px-3 text-sm transition-colors hover:bg-fd-accent disabled:opacity-50"
     >
       <HugeiconsIcon icon={icon} size={16} />
       {label}

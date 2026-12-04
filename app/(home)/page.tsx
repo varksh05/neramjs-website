@@ -164,24 +164,25 @@ export default function HomePage() {
             A fast date library for JavaScript and TypeScript: real time zones, every language, and calendar
             repeat rules that give the same answer on the server and in the browser. With a familiar, chainable API.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* on phones: Get started full width, then Try it and GitHub side by side */}
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
             <Link
               href="/docs"
-              className="inline-flex items-center gap-2 rounded-lg bg-fd-primary px-5 py-2.5 font-medium text-fd-primary-foreground transition-opacity hover:opacity-90"
+              className="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg bg-fd-primary px-5 py-2.5 font-medium text-fd-primary-foreground transition-opacity hover:opacity-90 sm:col-span-1"
             >
               Get started
               <HugeiconsIcon icon={ArrowRight02Icon} size={18} />
             </Link>
             <Link
               href="/playground"
-              className="inline-flex items-center gap-2 rounded-lg border bg-fd-card px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border bg-fd-card px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
             >
               <HugeiconsIcon icon={PlayIcon} size={18} />
               Try it
             </Link>
             <a
               href={repoUrl}
-              className="inline-flex items-center gap-2 rounded-lg border bg-fd-card px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border bg-fd-card px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
             >
               <HugeiconsIcon icon={GithubIcon} size={18} />
               GitHub
@@ -258,7 +259,9 @@ export default function HomePage() {
           title="Next to Luxon, Day.js and date-fns"
           link={{ href: '/docs/comparison', text: 'Full comparison' }}
         />
-        <div className="overflow-x-auto rounded-2xl border bg-fd-card">
+        {/* relative: the sr-only labels in the cells are absolutely positioned, and would otherwise escape the
+            scroll box and widen the page on phones */}
+        <div className="relative overflow-x-auto rounded-2xl border bg-fd-card">
           <table className="w-full min-w-[40rem] text-sm">
             <thead>
               <tr className="border-b text-start">
@@ -357,17 +360,18 @@ export default function HomePage() {
           </div>
           <div className="flex w-full flex-col gap-3 md:w-auto md:min-w-80">
             <DynamicCodeBlock lang="bash" code="npm i neramjs" />
-            <div className="flex flex-wrap gap-3">
+            {/* full-width buttons on phones, side by side from sm */}
+            <div className="grid gap-3 sm:grid-cols-2">
               <Link
                 href="/docs"
-                className="inline-flex items-center gap-2 rounded-lg bg-fd-primary px-5 py-2.5 font-medium text-fd-primary-foreground transition-opacity hover:opacity-90"
+                className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-fd-primary px-5 py-2.5 font-medium text-fd-primary-foreground transition-opacity hover:opacity-90"
               >
                 Read the docs
                 <HugeiconsIcon icon={ArrowRight02Icon} size={18} />
               </Link>
               <Link
                 href="/playground"
-                className="inline-flex items-center gap-2 rounded-lg border bg-fd-background px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
+                className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border bg-fd-background px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
               >
                 <HugeiconsIcon icon={PlayIcon} size={18} />
                 Open the playground
