@@ -17,6 +17,15 @@ export const metadata: Metadata = {
   },
   description:
     'A date library for JavaScript and TypeScript with real time zones, every language, and recurring events. Same API as Day.js.',
+  openGraph: {
+    siteName: appName,
+    type: 'website',
+    images: { url: '/og/home.png', width: 1200, height: 630, alt: `${appName}: dates, time zones and recurring events for JavaScript` },
+  },
+  // A large image card on X; LinkedIn, Slack, WhatsApp and others read the Open Graph image.
+  twitter: {
+    card: 'summary_large_image',
+  },
 };
 
 export default function Layout({ children }: LayoutProps<'/'>) {
