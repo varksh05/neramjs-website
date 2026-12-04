@@ -129,7 +129,7 @@ function SectionHeading({
   link?: { href: string; text: string };
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+    <div className="mb-6 flex flex-col items-center gap-x-6 gap-y-2 text-center sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:text-left">
       <div>
         <p className="text-sm font-medium text-fd-primary">{eyebrow}</p>
         <h2 id={id} className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">
@@ -150,7 +150,8 @@ export default function HomePage() {
   return (
     <main className="flex flex-1 flex-col">
       <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 pt-16 pb-12 md:pt-24 lg:grid-cols-[1fr_1.1fr]">
-        <div>
+        {/* centred on phones, left-aligned from sm */}
+        <div className="text-center sm:text-left">
           <p className="mb-4 inline-flex items-center gap-2 rounded-full border bg-fd-card px-3 py-1 text-sm text-fd-muted-foreground">
             <span lang="ta">நேரம்</span>
             <span aria-hidden="true">·</span>
@@ -160,7 +161,7 @@ export default function HomePage() {
             Dates, time zones and recurring events.{' '}
             <span className="text-fd-primary">One import.</span>
           </h1>
-          <p className="mt-5 max-w-xl text-lg text-fd-muted-foreground">
+          <p className="mx-auto mt-5 max-w-xl text-lg text-fd-muted-foreground sm:mx-0">
             A fast date library for JavaScript and TypeScript: real time zones, every language, and calendar
             repeat rules that give the same answer on the server and in the browser. With a familiar, chainable API.
           </p>
@@ -188,7 +189,7 @@ export default function HomePage() {
               GitHub
             </a>
           </div>
-          <div className="mt-6 flex max-w-md items-center gap-3">
+          <div className="mx-auto mt-6 flex max-w-md items-center gap-3 text-left sm:mx-0">
             <div className="min-w-0 flex-1">
               <DynamicCodeBlock lang="bash" code="npm i neramjs" />
             </div>
@@ -216,7 +217,7 @@ export default function HomePage() {
       <section className="mx-auto w-full max-w-6xl px-6 pb-16" aria-label="At a glance">
         <ul className="grid gap-px overflow-hidden rounded-2xl border bg-fd-border sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (
-            <li key={s.label} className="bg-fd-card p-5">
+            <li key={s.label} className="flex flex-col items-center bg-fd-card p-5 text-center sm:items-start sm:text-left">
               <HugeiconsIcon icon={s.icon} size={22} className="text-fd-primary" aria-hidden="true" />
               <div className="mt-3 text-2xl font-bold tracking-tight">{s.value}</div>
               <div className="mt-1 text-sm text-fd-muted-foreground">{s.label}</div>
@@ -232,7 +233,7 @@ export default function HomePage() {
             <Link
               key={f.title}
               href={f.href}
-              className="group rounded-2xl border bg-fd-card p-6 transition-colors hover:border-fd-primary/50 hover:bg-fd-accent"
+              className="group flex flex-col items-center rounded-2xl border bg-fd-card p-6 text-center transition-colors hover:border-fd-primary/50 hover:bg-fd-accent sm:items-start sm:text-left"
             >
               <span className="mb-4 inline-flex rounded-lg border bg-fd-background p-2 text-fd-primary">
                 <Icon name={f.icon} />
@@ -304,7 +305,7 @@ export default function HomePage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-fd-muted-foreground">
+        <p className="mt-3 text-center text-xs text-fd-muted-foreground sm:text-left">
           Size of a time-zone conversion and format, bundled with esbuild. Day.js and date-fns are smaller for that one
           task; neramjs stays the same size as you use more of it. Luxon, Day.js and date-fns have years of production
           use; neramjs is new.
@@ -338,7 +339,7 @@ export default function HomePage() {
             caption="Milliseconds for 10,000, showing UTC times in Asia/Kolkata inside a real booking app."
           />
         </div>
-        <p className="text-sm text-fd-muted-foreground">
+        <p className="text-center text-sm text-fd-muted-foreground sm:text-left">
           For plain date maths the gap is smaller: date-fns is as fast at adding days and faster at start of month.
           Measured on an Apple M4 with Node 24.{' '}
           <Link href="/docs/benchmarks" className="font-medium text-fd-primary hover:underline">
@@ -349,16 +350,16 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto w-full max-w-6xl px-6 pb-24" aria-labelledby="start-heading">
-        <div className="flex flex-col items-start gap-6 rounded-2xl border bg-fd-card p-8 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col items-center gap-6 rounded-2xl border bg-fd-card p-8 text-center sm:items-start sm:text-left md:flex-row md:items-center md:justify-between">
           <div>
             <h2 id="start-heading" className="text-2xl font-bold tracking-tight">
               Start in a minute
             </h2>
-            <p className="mt-2 max-w-md text-fd-muted-foreground">
+            <p className="mx-auto mt-2 max-w-md text-fd-muted-foreground sm:mx-0">
               One install, no plugins to register and no locale files to import.
             </p>
           </div>
-          <div className="flex w-full flex-col gap-3 md:w-auto md:min-w-80">
+          <div className="flex w-full flex-col gap-3 text-left md:w-auto md:min-w-80">
             <DynamicCodeBlock lang="bash" code="npm i neramjs" />
             {/* full-width buttons on phones, side by side from sm */}
             <div className="grid gap-3 sm:grid-cols-2">
