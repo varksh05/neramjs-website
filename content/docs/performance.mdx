@@ -19,6 +19,9 @@ Operations per second, measured with `npm i --no-save dayjs && npm run bench` in
 | in a time zone: `add(1, 'day')` and format | 2.1M | 0.6M | 3.4× |
 | in a time zone: `startOf('day')` | 4.4M | 0.03M | 138× |
 
+For the same kind of tasks timed against Luxon, Day.js and date-fns inside a booking app, with charts, see
+[Benchmarks in a real app](/docs/benchmarks).
+
 Recurrence: a month view of a weekly event takes about 9 µs, a year of daily occurrences about 0.2 ms,
 and the next 20 runs of a cron job about 0.17 ms.
 
