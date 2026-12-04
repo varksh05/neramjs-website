@@ -2,7 +2,7 @@ import { Inter } from 'next/font/google';
 import type { Metadata } from 'next';
 import { Provider } from '@/components/provider';
 import { Analytics } from '@/components/analytics';
-import { appName, siteUrl } from '@/lib/shared';
+import { appName, ogImageVersion, siteUrl } from '@/lib/shared';
 import './global.css';
 
 const inter = Inter({
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: appName,
     type: 'website',
-    images: { url: '/og/home.png', width: 1200, height: 630, alt: `${appName}: dates, time zones and recurring events for JavaScript` },
+    images: { url: `/og/home.png?v=${ogImageVersion}`, width: 1200, height: 630, alt: `${appName}: dates, time zones and recurring events for JavaScript` },
   },
   // A large image card on X; LinkedIn, Slack, WhatsApp and others read the Open Graph image.
   twitter: {

@@ -14,6 +14,11 @@ export const siteUrl =
     : 'http://localhost:3000');
 export const docsRoute = '/docs';
 export const docsImageRoute = '/og/docs';
+/**
+ * Added to share-image URLs as ?v=…. LinkedIn and others cache images by URL, so bump it when the images'
+ * design changes, or they keep showing the old ones.
+ */
+export const ogImageVersion = '2';
 
 /** The library's repository. */
 export const gitConfig = {
