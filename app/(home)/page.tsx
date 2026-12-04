@@ -165,42 +165,45 @@ export default function HomePage() {
             A fast date library for JavaScript and TypeScript: real time zones, every language, and calendar
             repeat rules that give the same answer on the server and in the browser. With a familiar, chainable API.
           </p>
-          {/* on phones: Get started full width, then Try it and GitHub side by side */}
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-            <Link
-              href="/docs"
-              className="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg bg-fd-primary px-5 py-2.5 font-medium text-fd-primary-foreground transition-opacity hover:opacity-90 sm:col-span-1"
-            >
-              Get started
-              <HugeiconsIcon icon={ArrowRight02Icon} size={18} />
-            </Link>
-            <Link
-              href="/playground"
-              className="inline-flex items-center justify-center gap-2 rounded-lg border bg-fd-card px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
-            >
-              <HugeiconsIcon icon={PlayIcon} size={18} />
-              Try it
-            </Link>
-            <a
-              href={repoUrl}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border bg-fd-card px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
-            >
-              <HugeiconsIcon icon={GithubIcon} size={18} />
-              GitHub
-            </a>
-          </div>
-          <div className="mx-auto mt-6 flex max-w-md items-center gap-3 text-left sm:mx-0">
-            <div className="min-w-0 flex-1">
-              <DynamicCodeBlock lang="bash" code="npm i neramjs" />
+          {/* the buttons and the install row share one width: the buttons' width from sm, full width on phones */}
+          <div className="mt-8 flex flex-col gap-3 sm:w-fit">
+            {/* on phones: Get started full width, then Try it and GitHub side by side */}
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+              <Link
+                href="/docs"
+                className="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg bg-fd-primary px-5 py-2.5 font-medium text-fd-primary-foreground transition-opacity hover:opacity-90 sm:col-span-1"
+              >
+                Get started
+                <HugeiconsIcon icon={ArrowRight02Icon} size={18} />
+              </Link>
+              <Link
+                href="/playground"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border bg-fd-card px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
+              >
+                <HugeiconsIcon icon={PlayIcon} size={18} />
+                Try it
+              </Link>
+              <a
+                href={repoUrl}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border bg-fd-card px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
+              >
+                <HugeiconsIcon icon={GithubIcon} size={18} />
+                GitHub
+              </a>
             </div>
-            <a
-              href={npmUrl}
-              aria-label="neramjs on npm"
-              title="neramjs on npm"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
-            >
-              <HugeiconsIcon icon={NpmIcon} size={22} aria-hidden="true" />
-            </a>
+            <div className="flex items-center gap-3 text-left">
+              <div className="min-w-0 flex-1">
+                <DynamicCodeBlock lang="bash" code="npm i neramjs" />
+              </div>
+              <a
+                href={npmUrl}
+                aria-label="neramjs on npm"
+                title="neramjs on npm"
+                className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl border bg-fd-card text-fd-muted-foreground transition-colors hover:border-fd-primary/50 hover:bg-fd-accent hover:text-fd-foreground"
+              >
+                <HugeiconsIcon icon={NpmIcon} size={26} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
         <div className="min-w-0">
