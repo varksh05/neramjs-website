@@ -47,6 +47,10 @@ does for every appointment it shows.
   caption="neramjs is 10× faster than Luxon, 13× faster than date-fns with @date-fns/tz and 63× faster than Day.js."
 />
 
+This test converts the same instant 10,000 times, so after the first call neramjs reads the offset from its
+per-day cache. That suits an app that shows many times from the same few days. For dates that each fall on a
+different day, see the "a new day every call" rows on [Performance](/docs/performance).
+
 ### A year of weekly appointments
 
 Add `i × 7` days to a start date and format it, for 1,000 appointments.

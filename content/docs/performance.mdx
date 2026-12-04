@@ -4,30 +4,39 @@ title: Performance
 description: How fast neramjs is next to Luxon, Day.js and date-fns, and where the speed comes from.
 ---
 
-Millions of operations per second; higher is better, and the fastest in each row is bold.
+Milliseconds to run each operation 10,000 times; lower is better, and the fastest in each row is bold.
 
 | Operation | neramjs | Luxon | Day.js | date-fns |
 |---|---|---|---|---|
-| parse an ISO string | **12.7** | 0.80 | 4.4 | 1.49 |
-| `format('YYYY-MM-DD HH:mm:ss')` | **3.7** | 1.13 | 1.01 | 0.91 |
-| `add(1, 'day')` | **12.4** | 0.83 | 1.74 | 11.9 |
-| `startOf('month')` | 8.2 | 2.2 | 4.7 | **10.2** |
-| `diff(x, 'day')`, parsing `x` | 3.0 | 0.17 | **3.2** | 0.66 |
-| convert to a time zone | **9.1** | 0.40 | 0.036 | 0.62 |
-| parse a wall time in a time zone | **2.9** | 0.14 | 0.11 | 0.20 |
-| in a time zone: `add(1, 'day')` and format | **1.63** | 0.15 | 0.66 | 0.11 |
-| in a time zone: `startOf('day')` | **3.0** | 0.20 | 0.03 | 0.20 |
+| parse an ISO string | **0.79** | 13 | 2.3 | 6.8 |
+| `format('YYYY-MM-DD HH:mm:ss')` | **2.3** | 8.5 | 9.7 | 11 |
+| `add(1, 'day')` | 0.90 | 12 | 5.7 | **0.88** |
+| `startOf('month')` | 1.2 | 4.6 | 2.2 | **1.0** |
+| `diff(x, 'day')`, parsing `x` | 3.4 | 60 | **3.2** | 15 |
+| convert to a time zone | **1.2** | 25 | 285 | 16 |
+| convert to a time zone, a new day every call | **14** | 27 | 280 | 16 |
+| parse a wall time in a time zone | **2.6** | 74 | 91 | 51 |
+| parse a wall time in a time zone, a new day every call | **20** | 78 | 95 | 55 |
+| in a time zone: `add(1, 'day')` and format | **4.8** | 67 | 15 | 94 |
+| in a time zone: `startOf('day')` | **2.4** | 50 | 307 | 50 |
 
-**What this shows.** In a time zone, neramjs is 15–250× faster than the others at converting and 14–26× faster
-at reading a wall time. For plain date maths the gap is smaller: date-fns is as fast at adding days and faster at
-start of month, and Day.js is level on differences.
+**What this shows.** neramjs caches each time zone's UTC offset per day, so converting dates on days it has
+already seen is 13–240× faster than the others. On a day it hasn't seen yet, it has to ask `Intl`, as the others do
+every time; the "a new day every call" rows measure that case, where neramjs is still the fastest, though by less.
+For plain date maths the gap is small: date-fns is as fast at adding days and a little faster at start of month,
+and Day.js is level on differences.
 
 <Callout title="How it was measured">
-Apple M4, Node 24.20. neramjs 0.2.0, Luxon 3.7.2, Day.js 1.11.23 with its `utc` and `timezone` plugins, date-fns
+Apple M4, Node 24.20. neramjs 0.2.2, Luxon 3.7.2, Day.js 1.11.23 with its `utc` and `timezone` plugins, date-fns
 4.4.0 with `@date-fns/tz` 1.5.0 (wall times built with `TZDate.tz(zone, year, month, …)`). Each operation runs on
-1,000 different instants in `America/New_York`, 200,000 times after a warm-up; the figure is the median of 7,
-averaged over 2 runs. Every result is turned into a number before the timer stops, so no library can skip work by
-computing lazily. Your numbers will vary by machine, but the order held between runs.
+1,000 different instants in `America/New_York`, 200,000 times after a warm-up, and the figure is the median of 7.
+In the "a new day every call" rows, each call is on a day no earlier call used, 10,000 times. Every result is
+turned into a number before the timer stops, so no library can skip work by computing lazily, and the libraries
+must agree on every answer before anything is timed. Your numbers will vary by machine, but the order held
+between runs.
+
+Run it yourself: [`scripts/bench-libraries.mjs`](https://github.com/varksh05/neramjs-website/blob/main/scripts/bench-libraries.mjs)
+in the website repo, with `npm run bench:libraries`.
 </Callout>
 
 For the same kind of tasks inside a booking app, with charts, see [Benchmarks in a real app](/docs/benchmarks).
@@ -35,11 +44,10 @@ For the same kind of tasks inside a booking app, with charts, see [Benchmarks in
 Recurrence: a month view of a weekly event takes about 9 µs, a year of daily occurrences about 0.2 ms,
 and the next 20 runs of a cron job about 0.17 ms.
 
-n job about 0.17 ms.
-
 ## Where the speed comes from
 
-- Time-zone offsets are cached per day, and computed exactly on days when the clocks change.
+- Time-zone offsets are cached per day, and computed exactly on days when the clocks change. A day not yet
+  cached costs two `Intl` lookups of the offset alone, which are cheaper than reading every date field.
 - Common ISO strings use a hand-written parser.
 - Format strings are compiled once and reused.
 - Calendar maths uses integer formulas instead of creating `Date` objects.

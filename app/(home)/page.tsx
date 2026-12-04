@@ -17,7 +17,7 @@ import { Icon, type IconName } from '@/lib/icons';
 import { author, npmUrl, repoUrl } from '@/lib/shared';
 import { GithubStars } from '@/components/github-stars';
 import { BarChart } from '@/components/bar-chart';
-import { bookingTimeZoneOpsChart, timeZoneOpsChart } from '@/lib/benchmarks';
+import { benchmarks, timeZoneOpsChart } from '@/lib/benchmarks';
 
 const heroCode = `import { neram } from 'neramjs'
 
@@ -33,7 +33,7 @@ const features = [
   {
     title: 'Real time zones',
     icon: 'TimeZone' as IconName,
-    body: 'Every IANA zone, with daylight saving handled the way Temporal does it. Converting is 15–23× faster than date-fns and Luxon.',
+    body: 'Every IANA zone, with daylight saving handled the way Temporal does it. Offsets are cached per day, so converting is up to 13–21× faster than date-fns and Luxon.',
     href: '/docs/time-zones',
   },
   {
@@ -69,7 +69,7 @@ const features = [
 ];
 
 const stats = [
-  { icon: FlashIcon, value: '15–250×', label: 'faster time-zone conversion than date-fns, Luxon and Day.js' },
+  { icon: FlashIcon, value: '13–240×', label: 'faster time-zone conversion than date-fns, Luxon and Day.js, on days already seen' },
   { icon: Package01Icon, value: '13.7 KB', label: 'gzipped, with no dependencies' },
   { icon: RepeatIcon, value: 'RRULE + cron', label: 'calendar repeat rules and cron, built in' },
   { icon: CheckmarkCircle02Icon, value: '0', label: 'plugins or locale files to import' },
@@ -318,19 +318,21 @@ export default function HomePage() {
         <div className="grid gap-x-4 lg:grid-cols-2">
           <BarChart
             title="Convert to a time zone"
-            unit="M/s"
-            digits={2}
+            unit="ms"
+            lowerIsBetter
+            digits={1}
             worse="slower"
             bars={timeZoneOpsChart}
-            caption="Millions of conversions per second, on 1,000 different dates in America/New_York."
+            caption="Milliseconds for 10,000 conversions, on 1,000 different dates in America/New_York."
           />
           <BarChart
             title="Booking app: parse, convert and format"
-            unit="M/s"
-            digits={2}
+            unit="ms"
+            lowerIsBetter
+            digits={1}
             worse="slower"
-            bars={bookingTimeZoneOpsChart}
-            caption="Millions per second, showing UTC times in Asia/Kolkata inside a real booking app."
+            bars={benchmarks.timeZone}
+            caption="Milliseconds for 10,000, showing UTC times in Asia/Kolkata inside a real booking app."
           />
         </div>
         <p className="text-sm text-fd-muted-foreground">

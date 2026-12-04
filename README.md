@@ -16,6 +16,9 @@ npm run check           # type check + every docs example
 - The playground (`/playground`) runs code in a Web Worker against a browser bundle of neramjs that
   `npm run dev` and `npm run build` generate in `public/playground/lib`. Examples are in `lib/playground/examples.ts`.
 - Site name, URL and links are in `lib/shared.ts`.
+- `npm run bench:libraries` times neramjs, Luxon, Day.js and date-fns on the operations in the table on
+  `/docs/performance` (about 3 minutes; `QUICK=1` for a rough 20-second run, `ONLY='time zone'` for some rows).
+  The other libraries are pinned in `devDependencies`.
 
 ## Which neramjs the docs use
 
