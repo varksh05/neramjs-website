@@ -1,13 +1,12 @@
 import Link from 'next/link';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { SiNpm } from 'react-icons/si';
+import { SiGithub, SiNpm } from 'react-icons/si';
 import {
   ArrowRight02Icon,
   Cancel01Icon,
   CheckmarkCircle02Icon,
   FlashIcon,
-  GithubIcon,
   MinusSignCircleIcon,
   Package01Icon,
   PlayIcon,
@@ -187,7 +186,7 @@ export default function HomePage() {
                 href={repoUrl}
                 className="inline-flex items-center justify-center gap-2 rounded-lg border bg-fd-card px-5 py-2.5 font-medium transition-colors hover:bg-fd-accent"
               >
-                <HugeiconsIcon icon={GithubIcon} size={18} />
+                <SiGithub size={18} aria-hidden="true" />
                 GitHub
               </a>
             </div>
