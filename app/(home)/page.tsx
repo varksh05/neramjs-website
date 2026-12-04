@@ -195,10 +195,11 @@ export default function HomePage() {
             </div>
             <a
               href={npmUrl}
-              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground"
+              aria-label="neramjs on npm"
+              title="neramjs on npm"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
             >
-              <HugeiconsIcon icon={NpmIcon} size={18} />
-              View on npm
+              <HugeiconsIcon icon={NpmIcon} size={22} aria-hidden="true" />
             </a>
           </div>
         </div>
