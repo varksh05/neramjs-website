@@ -17,7 +17,7 @@ import { Icon, type IconName } from '@/lib/icons';
 import { author, npmUrl, repoUrl } from '@/lib/shared';
 import { GithubStars } from '@/components/github-stars';
 import { BarChart } from '@/components/bar-chart';
-import { benchmarks, timeZoneOpsChart } from '@/lib/benchmarks';
+import { bookingTimeZoneOpsChart, timeZoneOpsChart } from '@/lib/benchmarks';
 
 const heroCode = `import { neram } from 'neramjs'
 
@@ -320,15 +320,17 @@ export default function HomePage() {
             title="Convert to a time zone"
             unit="M/s"
             digits={2}
+            worse="slower"
             bars={timeZoneOpsChart}
-            caption="Millions per second on 1,000 different dates in America/New_York."
+            caption="Millions of conversions per second, on 1,000 different dates in America/New_York."
           />
           <BarChart
-            title="Booking app: show 10,000 times in Asia/Kolkata"
-            unit="ms"
-            lowerIsBetter
-            bars={benchmarks.timeZone}
-            caption="Parse, convert and format, inside a real booking app."
+            title="Booking app: parse, convert and format"
+            unit="M/s"
+            digits={2}
+            worse="slower"
+            bars={bookingTimeZoneOpsChart}
+            caption="Millions per second, showing UTC times in Asia/Kolkata inside a real booking app."
           />
         </div>
         <p className="text-sm text-fd-muted-foreground">

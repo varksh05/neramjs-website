@@ -60,3 +60,12 @@ export const timeZoneOpsChart: Bar[] = [
 
 /** Scenario checks the booking app ran against neramjs. */
 export const scenarioChecks = { passed: 60, total: 60 };
+
+/**
+ * The booking app's time-zone test (10,000 parse + convert + format) as conversions per second, so it reads in
+ * the same direction as timeZoneOpsChart: 10,000 / (ms / 1000), in millions.
+ */
+export const bookingTimeZoneOpsChart: Bar[] = benchmarks.timeZone.map((b) => ({
+  ...b,
+  value: Math.round((10_000 / (b.value / 1000) / 1e6) * 100) / 100,
+}));
