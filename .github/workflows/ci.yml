@@ -1,0 +1,31 @@
+name: CI
+
+# Vercel builds and deploys the site; this checks the docs on every push and pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      # Every ```js block in content/docs runs against the neramjs version in package.json.
+      - run: npm run check:examples
+      - run: npm run types:check
+      - run: npm run build

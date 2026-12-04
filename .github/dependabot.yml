@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # Opens a pull request when a new neramjs is published, so the docs move to it (CI runs every example).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: neramjs

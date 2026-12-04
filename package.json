@@ -1,5 +1,5 @@
 {
-  "name": "neram-web",
+  "name": "neramjs-website",
   "version": "0.0.72",
   "private": true,
   "scripts": {
@@ -26,6 +26,7 @@
     "fumadocs-mdx": "15.6.5",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.10",
     "lucide-react": "^1.71.0",
+    "neramjs": "^0.2.0",
     "next": "16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

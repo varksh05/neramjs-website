@@ -1,18 +1,20 @@
 /**
- * Runs every ```js block in content/docs against the neramjs source in this repository (../src), turning each
- * `// → value` comment into an assertion, so the docs cannot drift from the library.
+ * Runs every ```js block in content/docs against neramjs, turning each `// → value` comment into an
+ * assertion, so the docs cannot drift from the library.
  *
- *   npm run check:examples           (uses ../src, the library in this repository)
+ *   npm run check:examples                       (the published npm package in package.json)
+ *   NERAM_DIR=../neram npm run check:examples    (a local checkout's source, before a release)
  */
 import assert from 'node:assert/strict'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { neramEntries } from './neram-entry.mjs'
 
 const root = resolve(import.meta.dirname, '..')
-const neramDir = resolve(process.env.NERAM_DIR ?? join(root, '..'))
-const entry = (p) => pathToFileURL(join(neramDir, 'src', `${p}.ts`)).href
+const neram = neramEntries()
+const entry = (p) => pathToFileURL(p === 'index' ? neram.index : neram.recur).href
 const docsDir = join(root, 'content', 'docs')
 
 const files = readdirSync(docsDir, { recursive: true }).filter((f) => String(f).endsWith('.mdx'))
@@ -78,5 +80,5 @@ try {
   rmSync(tmp, { recursive: true, force: true })
 }
 
-console.log(`${blocks} blocks, ${checks} checks, ${failures} failures`)
+console.log(`${blocks} blocks, ${checks} checks, ${failures} failures (${neram.source})`)
 process.exit(failures ? 1 : 0)
