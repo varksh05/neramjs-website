@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 import { HugeiconsIcon } from '@hugeicons/react';
+import { SiNpm } from 'react-icons/si';
 import {
   ArrowRight02Icon,
   Cancel01Icon,
@@ -8,7 +9,6 @@ import {
   FlashIcon,
   GithubIcon,
   MinusSignCircleIcon,
-  NpmIcon,
   Package01Icon,
   PlayIcon,
   RepeatIcon,
@@ -201,7 +201,7 @@ export default function HomePage() {
                 title="neramjs on npm"
                 className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl border bg-fd-card text-fd-muted-foreground transition-colors hover:border-fd-primary/50 hover:bg-fd-accent hover:text-fd-foreground"
               >
-                <HugeiconsIcon icon={NpmIcon} size={26} aria-hidden="true" />
+                <SiNpm size={26} aria-hidden="true" />
               </a>
             </div>
           </div>
@@ -393,7 +393,7 @@ export default function HomePage() {
             href={npmUrl}
             className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
           >
-            <HugeiconsIcon icon={NpmIcon} size={16} />
+            <SiNpm size={16} aria-hidden="true" />
             neramjs on npm
           </a>
         </div>
