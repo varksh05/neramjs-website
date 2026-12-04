@@ -1,0 +1,132 @@
+---
+icon: Migrate
+title: Coming from Luxon
+description: Luxon calls and their neramjs equivalents, and what behaves differently.
+---
+
+Luxon and neramjs both have built-in time zones, immutable dates and every `Intl` locale, so most code maps
+one call to one call. The main changes are the method names, the format tokens, and months counting from 0.
+
+```diff
+- import { DateTime } from 'luxon'
++ import { neram } from 'neramjs'
+
+- DateTime.fromISO('2026-12-04T09:00:00Z').setZone('Asia/Tokyo').toFormat('yyyy-MM-dd HH:mm')
++ neram('2026-12-04T09:00:00Z').tz('Asia/Tokyo').format('YYYY-MM-DD HH:mm')
+```
+
+## Creating dates
+
+| Luxon | neramjs |
+|---|---|
+| `DateTime.now()` | `neram()` |
+| `DateTime.fromISO(s)` | `neram(s)` |
+| `DateTime.fromISO(s, { zone })` | `neram.tz(s, zone)` |
+| `DateTime.fromFormat(s, 'dd/MM/yyyy')` | `neram(s, 'DD/MM/YYYY')` |
+| `DateTime.fromJSDate(date)` | `neram(date)` |
+| `DateTime.fromMillis(ms)` | `neram(ms)` |
+| `DateTime.utc()` | `neram.utc()` |
+| `DateTime.local().zoneName` | `neram.guess()` |
+
+```js
+import { neram } from 'neramjs'
+
+neram.tz('2026-12-04 15:30', 'Asia/Kolkata').format() // → '2026-12-04T15:30:00+05:30'
+neram('04/12/2026', 'DD/MM/YYYY').format('YYYY-MM-DD')  // → '2026-12-04'
+neram('2026-02-30').isValid()                           // → false
+```
+
+## Changing and comparing
+
+| Luxon | neramjs |
+|---|---|
+| `dt.setZone(zone)` | `d.tz(zone)` |
+| `dt.plus({ days: 1, hours: 2 })` | `d.add({ days: 1, hours: 2 })` or `d.add(1, 'day')` |
+| `dt.minus({ weeks: 1 })` | `d.subtract(1, 'week')` |
+| `dt.startOf('month')` / `endOf` | `d.startOf('month')` / `endOf` |
+| `dt.set({ hour: 9 })` | `d.hour(9)` or `d.set('hour', 9)` |
+| `a.diff(b, 'days').days` | `a.diff(b, 'day')` |
+| `a.hasSame(b, 'day')` | `a.isSame(b, 'day')` |
+| `a < b` | `a.isBefore(b)` |
+| `dt.setLocale('fr')` | `d.locale('fr')` |
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.tz('2026-12-04 15:30', 'Asia/Kolkata')
+
+d.add({ days: 1, hours: 2 }).format()                         // → '2026-12-05T17:30:00+05:30'
+neram('2026-12-10').diff('2026-12-04', 'day')                 // → 6
+d.isSame(neram.tz('2026-12-04 09:00', 'Asia/Kolkata'), 'day') // → true
+neram('2026-12-04T09:00:00Z').tz('Asia/Tokyo').format('YYYY-MM-DD HH:mm') // → '2026-12-04 18:00'
+```
+
+## Reading and formatting
+
+| Luxon | neramjs |
+|---|---|
+| `dt.toFormat('yyyy-MM-dd')` | `d.format('YYYY-MM-DD')` |
+| `dt.toISO()` | `d.format()` (with offset) or `d.toISOString()` (UTC) |
+| `dt.toLocaleString(DateTime.DATETIME_FULL)` | `d.format('LLLL')` |
+| `dt.toRelative()` | `d.fromNow()` |
+| `dt.toMillis()` | `d.valueOf()` |
+| `dt.toJSDate()` | `d.toDate()` |
+| `dt.month` (1–12) | `d.month()` (**0–11**) |
+| `dt.weekday` (Monday = 1) | `d.isoWeekday()`; `d.day()` is Sunday = 0 |
+| `dt.weekNumber` | `d.isoWeek()` |
+| `dt.daysInMonth` | `d.daysInMonth()` |
+| `dt.isValid` | `d.isValid()` |
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.tz('2026-12-04 15:30', 'Asia/Kolkata')
+
+d.month()                                          // → 11
+d.isoWeekday()                                     // → 5
+d.isoWeek()                                        // → 49
+d.locale('fr').format('LLLL')                      // → 'vendredi 4 décembre 2026 à 15:30'
+d.toZonedISOString()                               // → '2026-12-04T15:30:00+05:30[Asia/Kolkata]'
+```
+
+## Format tokens
+
+| Meaning | Luxon | neramjs |
+|---|---|---|
+| year | `yyyy` | `YYYY` |
+| month, 2 digits / name | `MM` / `LLLL` | `MM` / `MMMM` |
+| day of month | `dd` | `DD` |
+| weekday name | `cccc` | `dddd` |
+| hours, minutes, seconds | `HH:mm:ss` | `HH:mm:ss` |
+| offset | `ZZ` | `Z` |
+
+See [Format tokens](/docs/format-tokens) for the full list.
+
+## Durations
+
+`Duration.fromObject(...)` and `Duration.fromISO(...)` become `neram.duration(...)`, which takes either.
+
+```js
+import { neram } from 'neramjs'
+
+neram.duration('PT1H30M').asMinutes()     // → 90
+neram.duration({ hours: 2 }).humanize()   // → '2 hours'
+```
+
+`Interval` has no direct equivalent: use `isBetween(a, b)` to test a date, and `diff` for the length. See
+[Durations](/docs/durations).
+
+## Differences to check
+
+| | Luxon | neramjs |
+|---|---|---|
+| Months | 1–12 | 0–11, as in `Date`; 1–12 in repeat rules and cron |
+| Weekday | Monday = 1 … Sunday = 7 | `day()`: Sunday = 0; `isoWeekday()`: Monday = 1 |
+| Format tokens | Unicode (`yyyy`, `dd`) | Day.js style (`YYYY`, `DD`) |
+| Relative time | `toRelative()` | `fromNow()`, `from()`, `to()`, `calendar()` |
+| Repeating events | – | RFC 5545 rules and cron in [`neramjs/recur`](/docs/recurrence) |
+| Business days | – | [built in](/docs/business-days), with holidays |
+| Size, gzipped | 21.5 KB | 13.7 KB; 20.1 KB with `neramjs/recur` |
+
+Both read time zones and locales from `Intl`, so the answers for the same input match. Luxon has many years of
+production use; neramjs is new.

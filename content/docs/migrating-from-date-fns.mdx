@@ -1,0 +1,124 @@
+---
+icon: Migrate
+title: Coming from date-fns
+description: date-fns functions and their neramjs equivalents, and what behaves differently.
+---
+
+date-fns is a set of functions that take and return `Date` objects. neramjs wraps a date in an immutable object
+with methods, so `addDays(date, 1)` becomes `neram(date).add(1, 'day')`. Time zones and locales are built in, so
+`@date-fns/tz` and the `date-fns/locale` imports go away.
+
+```diff
+- import { format, addDays } from 'date-fns'
+- import { TZDate } from '@date-fns/tz'
++ import { neram } from 'neramjs'
+
+- format(addDays(new TZDate(date, 'Asia/Tokyo'), 1), 'yyyy-MM-dd HH:mm')
++ neram(date).tz('Asia/Tokyo').add(1, 'day').format('YYYY-MM-DD HH:mm')
+```
+
+To hand a value back to code that expects a `Date`, call `.toDate()`.
+
+## Common functions
+
+| date-fns | neramjs |
+|---|---|
+| `parseISO(s)` | `neram(s)` |
+| `parse(s, 'dd/MM/yyyy', new Date())` | `neram(s, 'DD/MM/YYYY')` |
+| `format(date, 'yyyy-MM-dd')` | `neram(date).format('YYYY-MM-DD')` |
+| `addDays(date, 1)` / `subMonths(date, 2)` | `d.add(1, 'day')` / `d.subtract(2, 'month')` |
+| `startOfMonth(date)` / `endOfWeek(date)` | `d.startOf('month')` / `d.endOf('week')` |
+| `differenceInDays(a, b)` | `neram(a).diff(b, 'day')` |
+| `isBefore(a, b)` / `isAfter` / `isEqual` | `neram(a).isBefore(b)` / `isAfter` / `isSame` |
+| `isSameDay(a, b)` | `neram(a).isSame(b, 'day')` |
+| `isWithinInterval(d, { start, end })` | `neram(d).isBetween(start, end, null, '[]')` |
+| `isValid(date)` | `neram(date).isValid()` |
+| `getDay(date)` | `d.day()` (Sunday = 0, the same) |
+| `getDaysInMonth(date)` | `d.daysInMonth()` |
+| `max([a, b])` / `min` | `neram.max(a, b)` / `neram.min` |
+| `formatDistanceToNow(d, { addSuffix: true })` | `neram(d).fromNow()` |
+| `addBusinessDays(date, 5)` | `neram(date).addBusinessDays(5)`, with holidays if you need them |
+| `eachDayOfInterval({ start, end })` | a daily [repeat rule](/docs/recurrence) |
+
+```js
+import { neram } from 'neramjs'
+
+neram('04/12/2026', 'DD/MM/YYYY').format('YYYY-MM-DD')                     // → '2026-12-04'
+neram('2026-12-04').add(1, 'day').format('YYYY-MM-DD')                       // → '2026-12-05'
+neram('2026-02-10').endOf('month').format('YYYY-MM-DD')                      // → '2026-02-28'
+neram('2026-12-10').diff('2026-12-04', 'day')                                // → 6
+neram('2026-12-05').isBetween('2026-12-01', '2026-12-10')                    // → true
+neram.max(neram('2026-01-01'), neram('2026-06-01')).format('YYYY-MM-DD')     // → '2026-06-01'
+neram.utc('2026-12-04').addBusinessDays(3, { holidays: ['2026-12-08'] }).format('ddd D MMM') // → 'Thu 10 Dec'
+```
+
+```js
+import { rrule } from 'neramjs/recur'
+
+// eachDayOfInterval({ start, end })
+rrule({ freq: 'daily', dtstart: '2026-12-01', allDay: true, tz: 'UTC', until: '2026-12-03' }).all({ as: 'local' })
+// → ['2026-12-01', '2026-12-02', '2026-12-03']
+```
+
+## Time zones
+
+`@date-fns/tz` gives a `TZDate`; in neramjs, `.tz(zone)` converts and `neram.tz(text, zone)` reads a wall time in
+a zone.
+
+| date-fns + `@date-fns/tz` | neramjs |
+|---|---|
+| `new TZDate(date, zone)` | `neram(date).tz(zone)` |
+| `TZDate.tz(zone, 2026, 11, 4, 15, 30)` | `neram.tz('2026-12-04 15:30', zone)` |
+| `formatInTimeZone(date, zone, fmt)` (date-fns-tz) | `neram(date).tz(zone).format(fmt)` |
+
+```js
+import { neram } from 'neramjs'
+
+neram('2026-12-04T09:00:00Z').tz('Asia/Tokyo').format('YYYY-MM-DD HH:mm') // → '2026-12-04 18:00'
+neram.tz('2026-12-04 15:30', 'Asia/Kolkata').toISOString()               // → '2026-12-04T10:00:00.000Z'
+```
+
+## Locales
+
+No locale imports: pass the locale's name.
+
+```diff
+- import { fr } from 'date-fns/locale'
+- format(date, 'PPPP', { locale: fr })
++ neram(date).locale('fr').format('LL')
+```
+
+```js
+import { neram } from 'neramjs'
+
+neram.tz('2026-12-04 15:30', 'Asia/Kolkata').locale('fr').format('LLLL') // → 'vendredi 4 décembre 2026 à 15:30'
+```
+
+## Format tokens
+
+| Meaning | date-fns | neramjs |
+|---|---|---|
+| year | `yyyy` | `YYYY` |
+| month, 2 digits / name | `MM` / `MMMM` | `MM` / `MMMM` |
+| day of month | `dd` | `DD` |
+| weekday name | `EEEE` | `dddd` |
+| hours, minutes, seconds | `HH:mm:ss` | `HH:mm:ss` |
+| offset | `xxx` | `Z` |
+| long localized date | `PPPP` | `LL` (`LLLL` with time) |
+
+See [Format tokens](/docs/format-tokens) for the full list.
+
+## Differences to check
+
+| | date-fns | neramjs |
+|---|---|---|
+| Values | `Date` objects | immutable `neram` objects; `.toDate()` for a `Date` |
+| Bundle | one function at a time, so small for a few functions | one object with the whole API: 13.7 KB gzipped |
+| Time zones | `@date-fns/tz` | built in |
+| Locales | import each locale object | any `Intl` locale by name |
+| Business days | Saturday–Sunday only | locale weekends and holidays |
+| Repeating events | – | RFC 5545 rules and cron in [`neramjs/recur`](/docs/recurrence) |
+| Months | 0–11 | 0–11 (the same) |
+
+If you only use a few date-fns functions and no time zones, date-fns will be smaller. neramjs pays off once you
+need time zones, locales or repeating events. date-fns has many years of production use; neramjs is new.

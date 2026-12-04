@@ -1,0 +1,83 @@
+---
+icon: Migrate
+title: Coming from Moment.js
+description: Moving from Moment.js and moment-timezone, and what behaves differently.
+---
+
+Moment.js is in maintenance mode, and its team recommends moving to a modern library. neramjs keeps Moment's
+method names and format tokens, so most code changes only its import. The one change that needs care: neramjs
+dates are **immutable**, so methods like `add()` return a new date instead of changing the one you have.
+
+```diff
+- import moment from 'moment-timezone'
++ import { neram } from 'neramjs'
+
+- moment.tz('2026-12-04 10:00', 'America/New_York').add(1, 'day').format('LLLL')
++ neram.tz('2026-12-04 10:00', 'America/New_York').add(1, 'day').format('LLLL')
+```
+
+## Immutability
+
+```diff
+  const start = moment('2026-12-04')
+- start.add(1, 'day')            // changes start
++ const next = start.add(1, 'day') // start stays the same
+```
+
+```js
+import { neram } from 'neramjs'
+
+const start = neram('2026-12-04')
+const next = start.add(1, 'day')
+
+start.format('YYYY-MM-DD') // → '2026-12-04'
+next.format('YYYY-MM-DD')  // → '2026-12-05'
+```
+
+Because nothing changes in place, `clone()` is no longer needed: pass the date around as it is.
+
+## Same names
+
+These work as they do in Moment: `format` and its tokens, `add` / `subtract`, `startOf` / `endOf`, `diff`,
+`isBefore` / `isAfter` / `isSame` / `isBetween`, `fromNow` / `from` / `to`, `calendar`, `isValid`, `locale`,
+`utc`, `tz`, `toDate`, `valueOf`, `unix`, `week` / `isoWeek`, getters and setters such as `hour()` and `month()`.
+
+```js
+import { neram } from 'neramjs'
+
+neram('2026-12-04 10:00', 'YYYY-MM-DD HH:mm').format('dddd, MMMM Do YYYY, h:mm a') // → 'Friday, December 4th 2026, 10:00 am'
+neram.tz('2026-12-04 10:00', 'America/New_York').utc().format()                   // → '2026-12-04T15:00:00+00:00'
+neram('2026-02-30').isValid()                                                     // → false
+```
+
+## Changes
+
+| Moment.js | neramjs |
+|---|---|
+| `import moment from 'moment'` | `import { neram } from 'neramjs'` |
+| `moment-timezone` | built in: `neram.tz(text, zone)` and `.tz(zone)` |
+| `moment.tz.guess()` | `neram.guess()` |
+| `import 'moment/locale/fr'` then `moment.locale('fr')` | `neram.locale('fr')`, no import |
+| `m.clone()` | not needed |
+| `moment.duration(90, 'minutes').hours()` | `neram.duration(90, 'minutes').normalize().hours` |
+
+```js
+import { neram } from 'neramjs'
+
+neram.duration(90, 'minutes').normalize().hours // → 1
+neram.duration(90, 'minutes').asHours()         // → 1.5
+```
+
+## Differences to check
+
+| | Moment.js | neramjs |
+|---|---|---|
+| Mutability | `add`, `set`, `startOf` change the date | every method returns a new date |
+| Time zones | the `moment-timezone` package and its data files | built in, from `Intl` |
+| Locales | import each locale file | any `Intl` locale by name |
+| Relative time | "a few seconds ago" | "10 seconds ago", "now" |
+| Duration parts | `hours()` is normalized | `hours` is the part as given; call `normalize()` first |
+| Repeating events | – | RFC 5545 rules and cron in [`neramjs/recur`](/docs/recurrence) |
+| Size, gzipped | about 18 KB, plus moment-timezone and its data | 13.7 KB, no data files |
+
+For the rest of the API, which neramjs shares with Day.js, see [Coming from Day.js](/docs/migrating-from-dayjs).

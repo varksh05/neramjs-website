@@ -61,9 +61,9 @@ const features = [
     href: '/docs/backend-and-frontend',
   },
   {
-    title: 'The Day.js API',
+    title: 'Easy to switch',
     icon: 'Migrate' as IconName,
-    body: 'Same methods, plugins built in. Change one import and check a short list of differences.',
+    body: 'The Day.js and Moment.js API, with plugins built in. Step-by-step guides for Day.js, Moment.js, Luxon and date-fns.',
     href: '/docs/migrating-from-dayjs',
   },
 ];

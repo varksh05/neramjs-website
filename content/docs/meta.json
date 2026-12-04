@@ -26,8 +26,12 @@
     "recur-api",
     "errors",
     "conventions",
-    "---More---",
+    "---Switching from…---",
     "migrating-from-dayjs",
+    "migrating-from-moment",
+    "migrating-from-luxon",
+    "migrating-from-date-fns",
+    "---More---",
     "performance",
     "benchmarks",
     "comparison"
