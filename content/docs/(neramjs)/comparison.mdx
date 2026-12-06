@@ -1,20 +1,45 @@
 ---
 icon: Exchange
 title: "Compared with other libraries"
-description: "neramjs next to Day.js, Luxon and date-fns: features and bundle size."
+description: "neramjs next to Luxon, Day.js and date-fns: features, correctness and bundle size."
 ---
 
-Measured with esbuild (minified, gzipped) using Day.js 1.11, Luxon 3.7 and date-fns 4.4.
+Compared with Luxon 3.7, Day.js 1.11 (with its `utc` and `timezone` plugins) and date-fns 4.4 (with
+`@date-fns/tz`).
 
-| | neramjs | Day.js | Luxon | date-fns |
+| | neramjs | Luxon | Day.js | date-fns |
 |---|---|---|---|---|
 | Style | chainable, immutable | chainable, immutable | chainable, immutable | functions on `Date` |
-| Time zones | built in | utc + timezone plugins | built in | `@date-fns/tz` |
-| Languages | any `Intl` locale | import locale files | any `Intl` locale | import locale objects |
-| `'2026-02-30'` | invalid | rolls over to Mar 2 | invalid | invalid (`parseISO`) |
-| Recurring events and cron | `@neramjs/recur` and `@neramjs/cron` | – | – | – |
+| Time zones | built in | built in | `utc` + `timezone` plugins | `@date-fns/tz` |
+| Languages | any `Intl` locale | any `Intl` locale | import locale files | import locale objects |
+| `'2026-02-30'` | invalid | invalid | rolls over to Mar 2 | invalid (`parseISO`) |
+| A weekly 09:00 series across a clock change | stays at 09:00 | stays at 09:00 | moves to 10:00 | stays at 09:00 |
+| Repeat rules (RFC 5545) | `@neramjs/recur` | – | – | – |
+| Cron | `@neramjs/cron` | – | – | – |
+| Booking slots | `@neramjs/slots` | – | – | – |
 | Business days | built in, locale weekends | – | – | Sat–Sun only |
-| Size | 14.2 KB; +6.6 KB with `@neramjs/recur`, +2.6 KB with `@neramjs/cron` | 3.3 KB core; 8.8 KB with 7 common plugins | 22.0 KB | 11.6 KB for 5 functions + tz; grows with use |
+
+The weekly series row comes from the [booking-app benchmark](/docs/benchmarks#correctness): Day.js keeps the UTC
+offset the series started with, so after the March clock change 45% of its sessions are an hour late.
+
+## Bundle size
+
+Bundled with esbuild (minified, ESM, browser) and gzipped. Run it yourself with `npm run bench:size` in the
+[website repository](https://github.com/varksh05/neramjs-website).
+
+| | neramjs | Luxon | Day.js | date-fns |
+|---|---|---|---|---|
+| One time-zone conversion and format | 14.2 KB | 22.0 KB | 5.0 KB | 7.2 KB |
+| The booking app's date code | 14.3 KB | 22.2 KB | 5.2 KB | 7.5 KB |
+
+neramjs is one class with the whole API, so its size barely changes as an app uses more of it. Day.js grows with
+each plugin and date-fns with each function you import. The optional packages add only what you install:
+
+| Package | Adds, gzipped |
+|---|---|
+| `@neramjs/recur` | 6.6 KB |
+| `@neramjs/cron` | 2.6 KB |
+| `@neramjs/slots` | 6.6 KB |
 
 Day.js has the smallest core and the largest plugin ecosystem; date-fns tree-shakes per function; Luxon is a
 mature time-zone-first library. neramjs is new (0.x), while those three have years of production use.
