@@ -3,7 +3,7 @@ import type { Bar } from '@/components/bar-chart';
 /**
  * The booking-app benchmark: the date code a clinic's booking app runs on each request (scripts/bench-app/), in
  * America/New_York, on 400 different dates over 2027–2028. Milliseconds per 1,000 requests, median of 7 runs
- * averaged over 3 processes per library. Apple M4, Node 24.20; neramjs 0.3.0, @neramjs/recur 0.3.0,
+ * averaged over 3 processes per library. Apple M4, Node 24.20; neramjs 0.3.1, @neramjs/recur 0.3.1,
  * @neramjs/slots 0.1.0, Luxon 3.7.2, Day.js 1.11.23 with utc + timezone, date-fns 4.4.0 with @date-fns/tz 1.5.0.
  * From `npm run bench:app`; sizes from `npm run bench:size`. Shown on the home page and on /docs/benchmarks:
  * update both captions if these change.

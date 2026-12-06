@@ -15,7 +15,7 @@ is timed on one input repeated thousands of times, so a library's caches only he
 server.
 
 <Callout title="How it was measured">
-Apple M4, Node 24.20. neramjs 0.3.0 with `@neramjs/recur` 0.3.0 and `@neramjs/slots` 0.1.0, Luxon 3.7.2, Day.js
+Apple M4, Node 24.20. neramjs 0.3.1 with `@neramjs/recur` 0.3.1 and `@neramjs/slots` 0.1.0, Luxon 3.7.2, Day.js
 1.11.23 with its `utc` and `timezone` plugins, date-fns 4.4.0 with `@date-fns/tz` 1.5.0. Each library runs in its
 own Node process. Each figure is the median of 7 timed runs after a warm-up, averaged over 3 processes, in
 milliseconds per 1,000 requests. Run it yourself with `npm run bench:app` in the
