@@ -1,0 +1,81 @@
+---
+icon: Calendar
+title: Listing slots
+description: List the free slots in a range or the next few, count them, draw a day and pick an output format.
+---
+
+## The next slots, and counts
+
+You can ask for slots in two ways:
+
+- **By range:** `slots(from, to)` gives every slot that starts between two times. Add `limit` to cap the list.
+- **By count:** `slots(from, { limit })` gives the next `limit` slots, however many days ahead they are.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30, gap: 10,
+  hours: { 'mon-sat': ['09:00-13:00', '17:00-19:00'] },
+})
+const now = '2026-12-07T08:00'
+
+shop.slots('2026-12-08T18:00', { now, limit: 4, as: 'local' }).map((s) => s.start)
+// → ['2026-12-08T18:20:00', '2026-12-09T09:00:00', '2026-12-09T09:40:00', '2026-12-09T10:20:00']
+
+shop.slots('2026-12-08', '2026-12-15', { now, limit: 3, as: 'local' }).map((s) => s.start)
+// → ['2026-12-08T09:00:00', '2026-12-08T09:40:00', '2026-12-08T10:20:00']
+
+shop.next('2026-12-08T13:00', { now, as: 'local' })
+// → { start: '2026-12-08T17:00:00', end: '2026-12-08T17:30:00', label: null }
+
+shop.count('2026-12-08', '2026-12-09', { now }) // → 9
+```
+
+The count form and `next()` search up to `maxAdvance`, or 400 days when there's no `maxAdvance`, so they never
+run forever. The count form can return fewer than `limit` slots, and `next()` returns `null` when nothing is
+free. With `includeTaken`, booked slots count towards `limit`.
+
+`count()` gives the same number as `slots(from, to).length`, without building the list.
+
+## A day view
+
+`hoursOn()` gives the windows and breaks for one date, to draw a timeline. It returns `null` for a date that
+doesn't exist.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const clinic = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  hours: { mon: [{ time: '10:00-16:00', duration: 45, label: 'Monday clinic', breaks: ['12:30-13:15'] }] },
+  breaks: { daily: ['11:00-11:15'] },
+})
+
+clinic.hoursOn('2026-12-07')
+// → { date: '2026-12-07', period: null, closed: false, open: [{ from: '10:00', to: '11:00', duration: 45, step: 45, label: 'Monday clinic' }, { from: '11:15', to: '12:30', duration: 45, step: 45, label: 'Monday clinic' }, { from: '13:15', to: '16:00', duration: 45, step: 45, label: 'Monday clinic' }], breaks: [{ from: '11:00', to: '11:15' }, { from: '12:30', to: '13:15' }] }
+
+clinic.hoursOn('2026-12-08') // → { date: '2026-12-08', period: null, closed: true, open: [], breaks: [] }
+clinic.hoursOn('2026-02-30') // → null
+```
+
+## Output formats
+
+`as` takes the same values as in [`@neramjs/recur` and `@neramjs/cron`](/docs/recur/output-formats). If you leave it out, you get neramjs
+values in the engine's zone.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'Asia/Kolkata', duration: 30, hours: { daily: ['09:00-10:00'] } })
+const first = (as) => shop.slots('2026-12-08', '2026-12-09', { now: '2026-12-07T08:00', as })[0].start
+
+first('iso')    // → '2026-12-08T03:30:00.000Z'
+first('local')  // → '2026-12-08T09:00:00'
+first('zoned')  // → '2026-12-08T09:00:00+05:30[Asia/Kolkata]'
+first('epoch')  // → 1796700600000
+first((d) => d.tz('Europe/London').format('ddd h:mm A')) // → 'Tue 3:30 AM'
+first().format('ddd HH:mm')                              // → 'Tue 09:00'
+```
+
+Use a function to show slots in the visitor's own zone. The engine keeps working in the business's zone.

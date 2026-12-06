@@ -1,0 +1,45 @@
+---
+icon: Speed
+title: Check a time
+description: Find out whether a time can be booked, and if not, why not.
+---
+
+`check()` doesn't list any slots. It finds the window the time falls in and looks at that window's grid, so a
+check takes well under a microsecond.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30, gap: 10,
+  hours: { 'mon-sat': ['09:00-13:00'] },
+  minNotice: 'PT2H', maxAdvance: 'P30D',
+})
+const now = '2026-12-07T08:00'
+
+shop.check('2026-12-08T09:40', { now })
+// → { ok: true, reason: null, start: 1796703000000, end: 1796704800000, duration: 30, label: null }
+
+shop.check('2026-12-08T09:45', { now }).reason // → 'off-grid'
+shop.check('2026-12-08T14:00', { now }).reason // → 'outside-hours'
+shop.check('2026-12-13T10:00', { now }).reason // → 'closed'
+shop.check('2026-12-07T09:00', { now }).reason // → 'too-soon'
+shop.check('2027-02-01T09:00', { now }).reason // → 'too-far'
+shop.check('not a time', { now }).reason       // → 'invalid'
+```
+
+`start` and `end` are epoch milliseconds. A time can be a wall time in the engine's zone (`'2026-12-08T09:40'`), an
+ISO string with an offset, a `Date`, epoch milliseconds, or a neramjs value.
+
+| Reason | Meaning |
+|---|---|
+| `invalid` | Not a valid time. |
+| `closed` | The day has no opening hours. |
+| `outside-hours` | Not inside a window, or the slot would run past the window's end. |
+| `off-grid` | Inside a window, but not at a slot start. |
+| `too-soon` | Earlier than `now` + `minNotice`. |
+| `too-far` | Later than `now` + `maxAdvance`. |
+| `blocked` | Inside a `blocked` range. |
+| `booked` | Overlaps a booking. |
+| `stale-config` | From `verify()` only: the request was made with old rules. |
+| `mismatch` | From `verify()` only: the request's end time doesn't match the slot. |

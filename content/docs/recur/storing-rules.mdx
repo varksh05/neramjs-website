@@ -50,7 +50,7 @@ event.with({ until: '2026-12-31' }).isInfinite() // → false
 
 ## Moved occurrences
 
-JSON keeps each [override](/docs/recurrence#move-one-occurrence) as it is. RFC 5545 text has no field for
+JSON keeps each [override](/docs/recur#move-one-occurrence) as it is. RFC 5545 text has no field for
 a single moved time, so `toString()` writes the original time as an `EXDATE` and the new time as an `RDATE`.
 Both give the same dates. Only JSON keeps the link to the original time and the override's own `duration`.
 
@@ -88,4 +88,4 @@ WHERE series_start <= :to
 
 For reminders and notifications, save only the next few occurrences (`take(5, { as: 'record' })`) and add more
 as they pass. `'record'` gives `{ utc, local, tz, epoch, allDay }`, ready to insert as rows. See
-[Output formats](/docs/output-formats).
+[Output formats](/docs/recur/output-formats).

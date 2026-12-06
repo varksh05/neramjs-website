@@ -1,0 +1,25 @@
+---
+icon: Api
+title: API
+description: Every function and method in @neramjs/slots.
+---
+
+| Method | Returns |
+|---|---|
+| `createSlotEngine(config)` | An engine. Throws `SlotConfigError` listing every problem in the config. |
+| `validateConfig(config)` | `{ ok, issues: [{ path, message }] }`, without throwing |
+| `engine.slots(from, to, { now, bookings, includeTaken, as, limit })` | Slots starting in `[from, to)`, as `{ start, end, label, taken? }`. At most `limit` of them. |
+| `engine.slots(from, { now, bookings, includeTaken, as, limit })` | The next `limit` slots from `from` |
+| `engine.count(from, to, { now, bookings })` | The number of free slots |
+| `engine.next(time, { now, bookings, as })` | The first free slot at or after `time`, or `null` |
+| `engine.check(time, { now, bookings })` | `{ ok, reason, start, end, duration, label }` |
+| `engine.isSlot(time, { now, bookings })` | `true` or `false` |
+| `engine.verify({ start, end?, version? }, { now, bookings })` | Same as `check()`, plus `stale-config` and `mismatch` |
+| `engine.hoursOn(date)` | `{ date, period, closed, open, breaks }`, or `null` |
+| `engine.prepare(bookings)` | Sorted, merged bookings to reuse across calls |
+| `engine.toInstant(time)` | Epoch milliseconds, or `NaN` |
+| `engine.config`, `engine.version` | The normalised config and its hash |
+| `engine.tz` | The engine's zone |
+
+`now` defaults to the current time. Pass it explicitly in tests, or when the server's clock is the one that
+counts.

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/docs/recurrence",
+      "destination": "/docs/recur/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/recurrence/",
+      "destination": "/docs/recur/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/storing-rules",
+      "destination": "/docs/recur/storing-rules/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/storing-rules/",
+      "destination": "/docs/recur/storing-rules/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/calendar-views",
+      "destination": "/docs/recur/calendar-views/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/calendar-views/",
+      "destination": "/docs/recur/calendar-views/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/output-formats",
+      "destination": "/docs/recur/output-formats/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/output-formats/",
+      "destination": "/docs/recur/output-formats/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/recur-api",
+      "destination": "/docs/recur/api/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/recur-api/",
+      "destination": "/docs/recur/api/",
+      "permanent": true
+    }
+  ]
+}

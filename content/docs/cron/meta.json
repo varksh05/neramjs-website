@@ -1,0 +1,12 @@
+{
+  "title": "@neramjs/cron",
+  "description": "Cron schedules in any time zone",
+  "icon": "Timer",
+  "root": true,
+  "pages": [
+    "---Guides---",
+    "index",
+    "---Reference---",
+    "api"
+  ]
+}

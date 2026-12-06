@@ -27,14 +27,18 @@ export function BarChart({
   unit: string;
   bars: Bar[];
   lowerIsBetter?: boolean;
-  digits?: number;
+  /** Decimal places, or 'auto': 2 below 1, 1 below 10, none from 10, for values that span a wide range. */
+  digits?: number | 'auto';
   caption?: string;
   /** How a worse bar compares, for screen readers: "slower", "larger"… */
   worse?: string;
 }) {
   const max = Math.max(...bars.map((b) => b.value));
   const best = lowerIsBetter ? Math.min(...bars.map((b) => b.value)) : max;
-  const fmt = (v: number) => v.toLocaleString('en', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const fmt = (v: number) => {
+    const d = digits === 'auto' ? (v < 1 ? 2 : v < 10 ? 1 : 0) : digits;
+    return v.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
   return (
     <figure className="not-prose my-6 rounded-xl border bg-fd-card p-4">
       <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

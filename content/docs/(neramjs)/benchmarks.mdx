@@ -1,0 +1,197 @@
+---
+icon: Chart
+title: Benchmarks in a real app
+description: neramjs, Luxon, Day.js and date-fns doing a booking app's date work, for speed, correctness and bundle size.
+---
+
+import { benchmarks, wrongAnswers } from '@/lib/benchmarks';
+
+The numbers on [Performance](/docs/performance) measure single operations. This page measures the date code a
+booking app runs on each request. The app is a clinic in `America/New_York`, so daylight saving is part of the
+test. The same four requests are written once for each library, timed, and checked against the right answers.
+
+Every request is on a different date: 400 dates over 2027 and 2028, with both years' clock changes inside. Nothing
+is timed on one input repeated thousands of times, so a library's caches only help as much as they would on a real
+server.
+
+<Callout title="How it was measured">
+Apple M4, Node 24.20. neramjs 0.3.0 with `@neramjs/recur` 0.3.0 and `@neramjs/slots` 0.1.0, Luxon 3.7.2, Day.js
+1.11.23 with its `utc` and `timezone` plugins, date-fns 4.4.0 with `@date-fns/tz` 1.5.0. Each library runs in its
+own Node process. Each figure is the median of 7 timed runs after a warm-up, averaged over 3 processes, in
+milliseconds per 1,000 requests. Run it yourself with `npm run bench:app` in the
+[website repository](https://github.com/varksh05/neramjs-website); the code is in `scripts/bench-app/`.
+</Callout>
+
+## Speed
+
+### Show a week of appointments
+
+35 appointments from the database, stored as UTC ISO strings, shown in the clinic's zone as `YYYY-MM-DD HH:mm`.
+This is what a calendar page or an API response does.
+
+<BarChart
+  title="Show a week: 35 appointments"
+  unit="ms"
+  lowerIsBetter
+  digits="auto"
+  bars={benchmarks.showWeek}
+  caption="ms per 1,000 requests. neramjs is 13× faster than Luxon, 17× faster than date-fns and 84× faster than Day.js."
+/>
+
+### Book a time
+
+A visitor picks `2027-03-15T09:30` on the clinic's calendar. The app reads it as a wall time in the clinic's zone,
+stores it as UTC, and checks the weekday.
+
+<BarChart
+  title="Book a time"
+  unit="ms"
+  lowerIsBetter
+  digits="auto"
+  bars={benchmarks.book}
+  caption="ms per 1,000 requests. neramjs is 10× faster than date-fns, 12× faster than Luxon and 14× faster than Day.js."
+/>
+
+### A day's free slots
+
+The 16 half-hour slots from 09:00 to 17:00 on one date, as times. With
+[`@neramjs/slots`](/docs/slots), the slots come from the clinic's opening hours, with breaks, holidays and
+bookings handled for you.
+
+<BarChart
+  title="A day's slots: 16 times"
+  unit="ms"
+  lowerIsBetter
+  digits="auto"
+  bars={benchmarks.daySlots}
+  caption="ms per 1,000 requests. neramjs is 9× faster than Day.js, 34× faster than date-fns and 100× faster than Luxon."
+/>
+
+### A weekly session for a year
+
+A session every week at 09:00 for a year: 52 times, stored as UTC. With [`@neramjs/recur`](/docs/recur), it's a
+calendar repeat rule (`rrule({ freq: 'weekly', dtstart, tz, count: 52 })`), which also handles cancelled and moved
+sessions.
+
+<BarChart
+  title="A weekly series: 52 times"
+  unit="ms"
+  lowerIsBetter
+  digits="auto"
+  bars={benchmarks.weeklySeries}
+  caption="ms per 1,000 requests. neramjs is 9.5× faster than date-fns and 12× faster than Luxon. Day.js is fast here but wrong for 45% of the sessions."
+/>
+
+## Correctness
+
+Before anything is timed, every answer is checked against a reference built only on the runtime's `Intl`, which
+none of the libraries use for this.
+
+| Request | neramjs | Luxon | Day.js | date-fns |
+|---|---|---|---|---|
+| Show a week (14,000 times) | all right | all right | all right | all right |
+| Book a time (400 times) | all right | all right | all right | all right |
+| A day's slots (6,400 times) | all right | all right | all right | all right |
+| A weekly series (20,800 times) | all right | all right | **{wrongAnswers.dayjsWeeklySeries.wrong.toLocaleString('en')} wrong** | all right |
+
+Day.js keeps the UTC offset the series started with. A session that starts in winter at 09:00 moves to 10:00 when
+the clocks go forward in March: `2027-03-19T14:00Z` where `13:00Z` is right. `@neramjs/recur` and the neramjs code
+above both keep it at 09:00, as Luxon and date-fns do.
+
+## Bundle size
+
+The same booking-app code, bundled with esbuild (minified, ESM, browser) and gzipped. Run it yourself with
+`npm run bench:size`.
+
+<BarChart
+  title="Bundle size of the booking app's date code"
+  unit="KB"
+  lowerIsBetter
+  worse="larger"
+  digits={1}
+  bars={benchmarks.bundleSize}
+  caption="gzipped. Day.js and date-fns are smaller; Luxon is larger than neramjs."
+/>
+
+neramjs is bigger than Day.js and date-fns. It ships one class with the whole API (time zones, every locale
+through `Intl`, durations, business days), so a bundler can't drop the parts an app doesn't use. Its size stays the
+same as the app uses more of it, while Day.js grows with each plugin and date-fns with each function. If size
+matters more than speed and correct daylight-saving handling, Day.js or date-fns will be smaller.
+
+The optional packages add only what you install:
+
+<BarChart
+  title="neramjs with each optional package"
+  unit="KB"
+  worse="larger"
+  lowerIsBetter
+  digits={1}
+  bars={benchmarks.packageSize}
+  caption="gzipped, bundled with esbuild. @neramjs/recur and @neramjs/slots together add 13.4 KB."
+/>
+
+## The code that was timed
+
+<Tabs items={['neramjs', 'Luxon', 'Day.js', 'date-fns']}>
+<Tab value="neramjs">
+```ts
+const ZONE = 'America/New_York'
+
+isos.map((iso) => neram(iso).tz(ZONE).format('YYYY-MM-DD HH:mm'))   // show a week
+
+const d = neram.tz(wall, ZONE)                                       // book a time
+;[d.toISOString(), d.day()]
+
+const open = neram.tz(`${date}T09:00`, ZONE)                         // a day's slots
+Array.from({ length: 16 }, (_, i) => +open.add(30 * i, 'minute'))
+
+const first = neram.tz(wall, ZONE)                                   // a weekly series
+Array.from({ length: 52 }, (_, i) => first.add(7 * i, 'day').toISOString())
+```
+</Tab>
+<Tab value="Luxon">
+```ts
+isos.map((iso) => DateTime.fromISO(iso, { zone: ZONE }).toFormat('yyyy-MM-dd HH:mm'))
+
+const d = DateTime.fromISO(wall, { zone: ZONE })
+;[d.toUTC().toISO(), d.weekday % 7]
+
+const open = DateTime.fromISO(`${date}T09:00`, { zone: ZONE })
+Array.from({ length: 16 }, (_, i) => open.plus({ minutes: 30 * i }).toMillis())
+
+const first = DateTime.fromISO(wall, { zone: ZONE })
+Array.from({ length: 52 }, (_, i) => first.plus({ days: 7 * i }).toUTC().toISO())
+```
+</Tab>
+<Tab value="Day.js">
+```ts
+isos.map((iso) => dayjs(iso).tz(ZONE).format('YYYY-MM-DD HH:mm'))
+
+const d = dayjs.tz(wall, ZONE)
+;[d.toISOString(), d.day()]
+
+const open = dayjs.tz(`${date}T09:00`, ZONE)
+Array.from({ length: 16 }, (_, i) => open.add(30 * i, 'minute').valueOf())
+
+const first = dayjs.tz(wall, ZONE)
+Array.from({ length: 52 }, (_, i) => first.add(7 * i, 'day').toISOString())
+```
+</Tab>
+<Tab value="date-fns">
+```ts
+isos.map((iso) => format(new TZDate(iso, ZONE), 'yyyy-MM-dd HH:mm'))
+
+const d = TZDate.tz(ZONE, y, m, day, h, min)
+;[new Date(+d).toISOString(), getDay(d)]
+
+const open = TZDate.tz(ZONE, y, m, day, 9, 0)
+Array.from({ length: 16 }, (_, i) => +addMinutes(open, 30 * i))
+
+const first = TZDate.tz(ZONE, y, m, day, 9, 0)
+Array.from({ length: 52 }, (_, i) => new Date(+addDays(first, 7 * i)).toISOString())
+```
+</Tab>
+</Tabs>
+
+See [Compared with other libraries](/docs/comparison) for features, and [Performance](/docs/performance) for
+single-operation numbers and where the speed comes from.

@@ -1,37 +1,63 @@
 import type { Bar } from '@/components/bar-chart';
 
 /**
- * Results of the booking-app benchmark (Apple M4, Node 24.20; neramjs 0.2.0, Luxon 3.7.2, Day.js 1.11.23 with
- * utc + timezone, date-fns 4.4.0 with @date-fns/tz 1.5.0). Median of 5 runs of 10,000 iterations, averaged over
- * 3 processes. Shown on the home page and on /docs/benchmarks; update both captions if these change.
+ * The booking-app benchmark: the date code a clinic's booking app runs on each request (scripts/bench-app/), in
+ * America/New_York, on 400 different dates over 2027–2028. Milliseconds per 1,000 requests, median of 7 runs
+ * averaged over 3 processes per library. Apple M4, Node 24.20; neramjs 0.3.0, @neramjs/recur 0.3.0,
+ * @neramjs/slots 0.1.0, Luxon 3.7.2, Day.js 1.11.23 with utc + timezone, date-fns 4.4.0 with @date-fns/tz 1.5.0.
+ * From `npm run bench:app`; sizes from `npm run bench:size`. Shown on the home page and on /docs/benchmarks:
+ * update both captions if these change.
  */
 export const benchmarks = {
-  parseFormat: [
-    { label: 'neramjs', value: 4.8, highlight: true },
-    { label: 'Day.js', value: 14.8 },
-    { label: 'date-fns', value: 16.0 },
-    { label: 'Luxon', value: 27.7 },
+  /** 35 appointments (UTC ISO strings from the database) shown in the clinic's zone. */
+  showWeek: [
+    { label: 'neramjs', value: 12.4, highlight: true },
+    { label: 'Luxon', value: 158 },
+    { label: 'date-fns + tz', value: 210 },
+    { label: 'Day.js', value: 1038 },
   ],
-  timeZone: [
-    { label: 'neramjs', value: 4.4, highlight: true },
-    { label: 'Luxon', value: 45.8 },
-    { label: 'date-fns + tz', value: 55.8 },
-    { label: 'Day.js', value: 279.1 },
+  /** A wall time a visitor picked, stored as UTC, with its weekday. */
+  book: [
+    { label: 'neramjs', value: 0.69, highlight: true },
+    { label: 'date-fns + tz', value: 7.2 },
+    { label: 'Luxon', value: 8.0 },
+    { label: 'Day.js', value: 9.6 },
   ],
-  weeklyDates: [
-    { label: 'neramjs', value: 0.31, highlight: true },
-    { label: 'date-fns', value: 0.72 },
-    { label: 'Day.js', value: 1.27 },
-    { label: 'Luxon', value: 1.39 },
+  /** The 16 half-hour slots from 09:00 to 17:00 on one date. */
+  daySlots: [
+    { label: 'neramjs', value: 1.3, highlight: true },
+    { label: '@neramjs/slots', value: 2.1, highlight: true, note: 'from opening hours' },
+    { label: 'Day.js', value: 12 },
+    { label: 'date-fns + tz', value: 44 },
+    { label: 'Luxon', value: 132 },
   ],
+  /** A 09:00 session every week for a year (52 dates), as UTC. */
+  weeklySeries: [
+    { label: 'neramjs', value: 31, highlight: true },
+    { label: '@neramjs/recur', value: 50, highlight: true, note: 'RFC 5545 rule' },
+    { label: 'Day.js', value: 60, note: '45% wrong' },
+    { label: 'date-fns + tz', value: 294 },
+    { label: 'Luxon', value: 379 },
+  ],
+  /** KB gzipped: the booking app's date code, bundled with esbuild (minified, ESM, browser). */
   bundleSize: [
-    { label: 'Day.js + plugins', value: 4.9 },
-    { label: 'date-fns + tz', value: 7.0 },
-    { label: 'neramjs', value: 13.7, highlight: true },
-    { label: 'neramjs + recur', value: 20.1, highlight: true },
-    { label: 'Luxon', value: 21.5 },
+    { label: 'Day.js + plugins', value: 5.2 },
+    { label: 'date-fns + tz', value: 7.5 },
+    { label: 'neramjs', value: 14.3, highlight: true },
+    { label: 'Luxon', value: 22.2 },
+    { label: 'neramjs + packages', value: 27.7, highlight: true, note: 'recur + slots' },
+  ],
+  /** KB gzipped: neramjs with each optional package. */
+  packageSize: [
+    { label: 'neramjs', value: 14.2, highlight: true },
+    { label: '+ @neramjs/cron', value: 16.8, highlight: true },
+    { label: '+ @neramjs/recur', value: 20.8, highlight: true },
+    { label: '+ @neramjs/slots', value: 20.8, highlight: true },
   ],
 } satisfies Record<string, Bar[]>;
+
+/** Wrong answers in the booking-app benchmark, out of every answer each library gave. */
+export const wrongAnswers = { dayjsWeeklySeries: { wrong: 9440, of: 20800 } };
 
 /**
  * Single operations, milliseconds for 10,000 (lower is better), on 1,000 different instants in America/New_York.

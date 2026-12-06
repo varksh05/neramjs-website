@@ -1,0 +1,112 @@
+---
+icon: Clock
+title: Opening hours
+description: Describe windows, breaks, holidays, special dates and hours for a date range.
+---
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const clinic = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  duration: 30, gap: 10,                         // defaults for windows that don't set their own
+  hours: {
+    'tue-sat': [
+      { time: '09:00-13:00', label: 'Morning' },
+      { time: '17:00-21:00', duration: 15, gap: 5, label: 'Evening' },
+    ],
+    mon: [{ time: '10:00-16:00', duration: 45, label: 'Monday clinic', breaks: ['12:30-13:15'] }],
+  },
+  breaks: { daily: ['11:00-11:15'] },            // cut out of every window on those days
+  holidays: ['2026-12-25'],                      // closed all day
+  dates: { '2026-12-27': ['10:00-13:00'] },      // a Sunday that opens for once
+  minNotice: 'PT2H',                             // book at least 2 hours ahead
+  maxAdvance: 'P30D',                            // and at most 30 days ahead
+})
+
+const now = '2026-12-07T08:00'
+
+clinic.slots('2026-12-08', '2026-12-09', { now, as: 'local' }).length // → 17
+clinic.check('2026-12-08T17:20', { now }).label                       // → 'Evening'
+clinic.check('2026-12-08T17:20', { now }).duration                    // → 15
+clinic.isSlot('2026-12-27T10:00', { now })                            // → true
+clinic.check('2026-12-25T10:00', { now }).reason                      // → 'closed'
+```
+
+| Key | Meaning |
+|---|---|
+| `tz` | Required. The zone the opening hours are in. |
+| `duration`, `gap` | Default slot length and the gap between slots, in minutes. `step` sets the distance between starts directly. |
+| `hours` | Windows for each group of days. When two keys cover the same day, the later key wins. |
+| `breaks` | Breaks for each group of days. Every key that matches adds its breaks. |
+| `holidays` | Dates that are closed all day. A holiday wins over `dates`. |
+| `dates` | Special hours for one date. `[]` closes it, a list of windows opens it. |
+| `periods` | Other hours between two dates, or from a date onwards. See [Hours for a date range](#hours-for-a-date-range). |
+| `blocked` | One-off ranges that can't be booked, as `{ start, end }`. |
+| `minNotice`, `maxAdvance` | How soon and how far ahead people can book. |
+
+Lengths can be minutes (`30`), ISO 8601 durations (`'PT2H'`), or duration objects (`{ hours: 2 }`).
+
+**Day keys.** You can use `mon`, `mon-fri`, `sat,sun`, `fri-mon` (wraps over the weekend) or `daily`.
+
+**Windows.** A window is `'09:00-13:00'`, which uses the defaults, or an object:
+`{ time, duration, gap, step, label, breaks }`. You can write `from` and `to` in place of `time`. A window
+that sets its own `duration` or `gap` gets its own grid.
+
+**Breaks.** A break cuts its window into two parts, and slots restart right after it. With 30-minute slots 10
+minutes apart and a break at 11:00–11:15, the morning gives 09:00, 09:40, 10:20, 11:15, 11:55.
+
+## Hours for a date range
+
+`periods` changes the hours for a stretch of dates. A period with `until` is temporary: the normal hours come
+back the day after it ends. A period without `until` is permanent from its `from` date onwards. Both dates are
+included.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30,
+  hours: { 'mon-fri': ['09:00-12:00'] },                     // the hours until the end of 2026
+  periods: [
+    // permanent: open on Saturdays too from 1 January
+    { from: '2027-01-01', label: 'New hours', hours: { 'mon-sat': ['10:00-13:00'] } },
+    // temporary: early summer hours, with 20-minute slots
+    { from: '2027-04-01', until: '2027-06-30', label: 'Summer', duration: 20, hours: { 'mon-sat': ['07:00-10:00'] } },
+  ],
+})
+
+shop.hoursOn('2026-12-08').open // → [{ from: '09:00', to: '12:00', duration: 30, step: 30 }]
+shop.hoursOn('2027-01-02').open // → [{ from: '10:00', to: '13:00', duration: 30, step: 30 }]
+shop.hoursOn('2027-05-03').open // → [{ from: '07:00', to: '10:00', duration: 20, step: 20 }]
+
+shop.hoursOn('2027-06-30').period // → 'Summer'
+shop.hoursOn('2027-07-01').period // → 'New hours'
+shop.hoursOn('2026-12-08').period // → null
+```
+
+When periods overlap, the one that starts later wins for the days they share. That's how the summer period
+above sits inside the permanent one.
+
+A period takes the same keys as the top of the config: `hours`, `breaks`, `duration`, `gap` and `step`.
+
+- **`hours`** is required.
+- **`breaks`:** without its own, a period keeps the config's breaks. `breaks: {}` removes them.
+- **Slot length:** a period that sets its own `duration`, `gap` or `step` gets its own grid, as a window does.
+- **`label`** is optional. `hoursOn()` returns it as `period`.
+
+For any day, the engine uses the first of these that applies:
+
+1. `holidays`
+2. `dates`
+3. the period in force that day
+4. the normal `hours`
+
+## Daylight saving time
+
+Opening hours are wall times in `tz`. When clocks change, the engine follows the
+[neramjs rules](/docs/rules):
+
+- A slot at a time the clocks skip doesn't exist, so it isn't offered.
+- A time that happens twice counts once, at its first occurrence.
+- A slot's length is real elapsed time, so a 30-minute slot is always 30 minutes long.

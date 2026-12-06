@@ -1,0 +1,56 @@
+---
+icon: Api
+title: API
+description: Options and queries for cron().
+---
+
+## cron(expression, \{ tz, start, end \})
+
+| Option | Meaning |
+|---|---|
+| `expression` | 5 or 6 fields, or `@yearly` `@monthly` `@weekly` `@daily` `@hourly`. See [Syntax](/docs/cron#syntax). |
+| `tz` | the zone the schedule runs in (default: the system zone) |
+| `start` / `end` | no runs before `start` or after `end`; `all()` starts at `start` (default now) |
+
+Schedule methods: `toString()`, `toJSON()` (`{ expression, tz }`), `isInfinite()`, plus the queries below.
+
+## Queries
+
+Every schedule has these. They are the same as for repeat rules in `@neramjs/recur`.
+
+| Method | Returns |
+|---|---|
+| `between(from, to, { as, inclusive, limit })` | runs in the range, including both ends by default |
+| `after(date?, { as, inclusive })` | next run after `date` (default now), or `null` |
+| `before(date?, { as, inclusive })` | previous run, or `null` |
+| `take(n, { from, as })` | next `n` after `from` (default now) |
+| `all({ limit, as })` | every run; endless schedules need `limit` |
+| `instances(from, to, { duration, as })` | `{ start, end }` overlapping the range |
+| `includes(date)` | `true` if `date` is exactly a run |
+| `for (const d of schedule)` | iterate lazily |
+
+Date strings without an offset are read in the schedule's zone.
+
+## Output formats
+
+Every query takes `as`:
+
+| `as` | You get | Use it for |
+|---|---|---|
+| *(omitted)* | a neramjs value in the schedule's zone | more date math |
+| `'iso'` | `'2026-12-07T03:30:00.000Z'` | storing, APIs |
+| `'epoch'` / `'unix'` | `1796614200000` / `1796614200` | storing, sorting |
+| `'zoned'` | `'2026-12-07T09:00:00+05:30[Asia/Kolkata]'` | storing with the zone |
+| `'local'` | `'2026-12-07T09:00:00'` | display, grouping by day |
+| `'record'` | `{ utc, local, tz, epoch, allDay }` | inserting database rows |
+| `'date'` | a JavaScript `Date` | other libraries |
+| `(d) => …` | whatever the function returns | custom formats |
+
+```js
+import { cron } from '@neramjs/cron'
+
+const job = cron('0 9 * * MON', { tz: 'Asia/Kolkata' })
+
+job.after('2026-12-04', { as: 'iso' })   // → '2026-12-07T03:30:00.000Z'
+job.after('2026-12-04', { as: 'local' }) // → '2026-12-07T09:00:00'
+```

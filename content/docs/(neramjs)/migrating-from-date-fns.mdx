@@ -38,7 +38,7 @@ To hand a value back to code that expects a `Date`, call `.toDate()`.
 | `max([a, b])` / `min` | `neram.max(a, b)` / `neram.min` |
 | `formatDistanceToNow(d, { addSuffix: true })` | `neram(d).fromNow()` |
 | `addBusinessDays(date, 5)` | `neram(date).addBusinessDays(5)`, with holidays if you need them |
-| `eachDayOfInterval({ start, end })` | a daily [repeat rule](/docs/recurrence) |
+| `eachDayOfInterval({ start, end })` | a daily [repeat rule](/docs/recur) |
 
 ```js
 import { neram } from 'neramjs'
@@ -113,11 +113,11 @@ See [Format tokens](/docs/format-tokens) for the full list.
 | | date-fns | neramjs |
 |---|---|---|
 | Values | `Date` objects | immutable `neram` objects; `.toDate()` for a `Date` |
-| Bundle | one function at a time, so small for a few functions | one object with the whole API: 13.7 KB gzipped |
+| Bundle | one function at a time, so small for a few functions | one object with the whole API: 14.2 KB gzipped |
 | Time zones | `@date-fns/tz` | built in |
 | Locales | import each locale object | any `Intl` locale by name |
 | Business days | Saturday–Sunday only | locale weekends and holidays |
-| Repeating events | – | RFC 5545 rules in [`@neramjs/recur`](/docs/recurrence), cron in [`@neramjs/cron`](/docs/cron) |
+| Repeating events | – | RFC 5545 rules in [`@neramjs/recur`](/docs/recur), cron in [`@neramjs/cron`](/docs/cron) |
 | Months | 0–11 | 0–11 (the same) |
 
 If you only use a few date-fns functions and no time zones, date-fns will be smaller. neramjs pays off once you

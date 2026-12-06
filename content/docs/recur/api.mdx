@@ -1,7 +1,7 @@
 ---
 icon: CalendarCheck
-title: Recurrence API
-description: Options and queries for rrule() and cron().
+title: API
+description: Options and queries for rrule().
 ---
 
 ## rrule(options | text | json, defaults?)
@@ -19,20 +19,14 @@ description: Options and queries for rrule() and cron().
 | `byYearDay`, `byWeekNo`, `byHour`, `byMinute`, `bySecond`, `bySetPos`, `wkst` | RFC 5545 parts |
 | `allDay` | occurrences are dates |
 | `exdate` / `rdate` | cancelled dates / extra dates |
-| `overrides` | moved occurrences: `[{ original, start, duration? }]`; see [Move one occurrence](/docs/recurrence#move-one-occurrence) |
+| `overrides` | moved occurrences: `[{ original, start, duration? }]`; see [Move one occurrence](/docs/recur#move-one-occurrence) |
 
 Rule methods: `toString()`, `toJSON()`, `toText(locale?)`, `with(changes)`, `isInfinite()`, plus the queries below.
 `parseRRule(text)` returns the options without creating a rule.
 
-## cron(expression, \{ tz, start, end \})
-
-5 or 6 fields. Supports `*` `,` `-` `/`, names (`JAN`, `MON`), `7` as Sunday, ranges that wrap (`FRI-MON`),
-`@yearly` `@monthly` `@weekly` `@daily` `@hourly`, and `L` `L-2` `15W` `LW` `5L` `5#3`.
-When both day fields are set, either may match, as in standard cron. See [Cron](/docs/cron).
-
 ## Queries
 
-Repeat rules and cron schedules share these.
+Every rule has these. Cron schedules from `@neramjs/cron` have the same ones.
 
 | Method | Returns |
 |---|---|
@@ -46,4 +40,4 @@ Repeat rules and cron schedules share these.
 | `for (const d of schedule)` | iterate lazily |
 
 Date strings without an offset are read in the schedule's zone. For `as`, see
-[Output formats](/docs/output-formats).
+[Output formats](/docs/recur/output-formats).

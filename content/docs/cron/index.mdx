@@ -1,6 +1,6 @@
 ---
-icon: Clock
-title: Cron
+icon: Timer
+title: Cron schedules
 description: Run background jobs on cron schedules in any time zone.
 ---
 
@@ -41,12 +41,12 @@ cron('0 10 * * FRI#3', { tz: 'UTC' }).after('2026-12-01', { as: 'local' }) // â†
 `@yearly` `@monthly` `@weekly` `@daily` `@hourly`, and `L` `L-2` `15W` `LW` `5L` `5#3`.
 When both day fields are set, either may match, as in standard cron.
 
-Options: `cron(expression, { tz, start, end })`. Times are evaluated in `tz`, so `0 9 * * *` runs at 9:00 there
+Options: `cron(expression, { tz, start, end })`. Every query is listed in the [API](/docs/cron/api). Times are evaluated in `tz`, so `0 9 * * *` runs at 9:00 there
 before and after daylight-saving changes.
 
 ## Repeat rule or cron?
 
 <Cards>
-  <Card icon={<Icon name="Repeat" />} title="Repeat rule" href="/docs/recurrence" description="For calendar events: a start date, an end, counts, cancelled dates and all-day events." />
-  <Card icon={<Icon name="Clock" />} title="Cron" href="/docs/cron" description="For background jobs, such as sending a digest every morning." />
+  <Card icon={<Icon name="Repeat" />} title="Repeat rule" href="/docs/recur" description="For calendar events: a start date, an end, counts, cancelled dates and all-day events." />
+  <Card icon={<Icon name="Timer" />} title="Cron" href="/docs/cron" description="For background jobs, such as sending a digest every morning." />
 </Cards>

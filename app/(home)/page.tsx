@@ -42,21 +42,21 @@ const features = [
     href: '/docs/locales',
   },
   {
-    title: 'Recurring events',
-    icon: 'Repeat' as IconName,
-    body: 'RFC 5545 repeat rules, as in Google Calendar and Outlook, in any zone. Store the rule, expand it when you need dates.',
-    href: '/docs/recurrence',
+    title: 'Business days',
+    icon: 'Briefcase' as IconName,
+    body: 'Skip weekends and holidays, with weekends that follow the locale: Friday and Saturday where that is the weekend.',
+    href: '/docs/business-days',
   },
   {
-    title: 'Cron',
-    icon: 'Clock' as IconName,
-    body: 'Five- and six-field cron with L, W and #, evaluated in the zone you name so 9:00 stays 9:00.',
-    href: '/docs/cron',
+    title: 'Durations',
+    icon: 'Timer' as IconName,
+    body: 'Lengths of time with ISO 8601 parsing, arithmetic and formatting, and text such as "2 hours" in any language.',
+    href: '/docs/durations',
   },
   {
     title: 'Server and browser agree',
     icon: 'Server' as IconName,
-    body: 'Week rules, math and recurrence are computed by neramjs itself, so what you store never depends on the runtime.',
+    body: 'Week rules and date maths are computed by neramjs itself, so what you store never depends on the runtime.',
     href: '/docs/backend-and-frontend',
   },
   {
@@ -67,10 +67,42 @@ const features = [
   },
 ];
 
+/** The optional packages, each with its own docs section. Sizes from npm run bench:size. */
+const packages = [
+  {
+    name: 'neramjs',
+    icon: 'Clock' as IconName,
+    size: '14.2 KB',
+    body: 'Dates, time zones, formatting, durations and business days. Everything else builds on it.',
+    href: '/docs',
+  },
+  {
+    name: '@neramjs/recur',
+    icon: 'Repeat' as IconName,
+    size: '+6.6 KB',
+    body: 'Calendar repeat rules (RFC 5545), as in Google Calendar and Outlook. Store the rule, list its dates when you need them.',
+    href: '/docs/recur',
+  },
+  {
+    name: '@neramjs/cron',
+    icon: 'Timer' as IconName,
+    size: '+2.6 KB',
+    body: 'Five- and six-field cron with L, W and #, run in the zone you name, so 9:00 stays 9:00.',
+    href: '/docs/cron',
+  },
+  {
+    name: '@neramjs/slots',
+    icon: 'CalendarCheck' as IconName,
+    size: '+6.6 KB',
+    body: 'Bookable slots from opening hours. Check a time in under a microsecond, with the same config in the browser and on the server.',
+    href: '/docs/slots',
+  },
+];
+
 const stats = [
   { icon: FlashIcon, value: '13–240×', label: 'faster time-zone conversion than date-fns, Luxon and Day.js, on days already seen' },
-  { icon: Package01Icon, value: '13.7 KB', label: 'gzipped, with no dependencies' },
-  { icon: RepeatIcon, value: 'RRULE + cron', label: 'calendar repeat rules and cron, built in' },
+  { icon: Package01Icon, value: '14.2 KB', label: 'gzipped, with no dependencies' },
+  { icon: RepeatIcon, value: 'RRULE, cron, slots', label: 'optional packages for repeat rules, cron jobs and booking slots' },
   { icon: CheckmarkCircle02Icon, value: '0', label: 'plugins or locale files to import' },
 ];
 
@@ -87,7 +119,11 @@ const comparison: { feature: string; cells: [Support, string][] }[] = [
   },
   {
     feature: 'Repeat rules and cron',
-    cells: [['yes', 'RFC 5545 + cron'], ['no', '–'], ['no', '–'], ['no', '–']],
+    cells: [['yes', '@neramjs/recur, /cron'], ['no', '–'], ['no', '–'], ['no', '–']],
+  },
+  {
+    feature: 'Booking slots',
+    cells: [['yes', '@neramjs/slots'], ['no', '–'], ['no', '–'], ['no', '–']],
   },
   {
     feature: 'Business days',
@@ -158,11 +194,11 @@ export default function HomePage() {
           </p>
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">
             Dates, time zones and recurring events.{' '}
-            <span className="text-fd-primary">One import.</span>
+            <span className="text-fd-primary">Install only what you use.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-fd-muted-foreground sm:mx-0">
-            A fast date library for JavaScript and TypeScript: real time zones, every language, and calendar
-            repeat rules that give the same answer on the server and in the browser. With a familiar, chainable API.
+            A fast date library for JavaScript and TypeScript: real time zones and every language, with a familiar,
+            chainable API. Add repeat rules, cron or booking slots as small packages when your app needs them.
           </p>
           {/* the buttons and the install row share one width: the buttons' width from sm, full width on phones */}
           <div className="mt-8 flex flex-col gap-3 sm:w-fit">
@@ -230,7 +266,7 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto w-full max-w-6xl px-6 pb-20" aria-labelledby="features-heading">
-        <SectionHeading id="features-heading" eyebrow="What you get" title="Everything dates need, in one package" />
+        <SectionHeading id="features-heading" eyebrow="What you get" title="Everything dates need, in one import" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f) => (
             <Link
@@ -251,6 +287,39 @@ export default function HomePage() {
                 />
               </h3>
               <p className="mt-2 text-sm text-fd-muted-foreground">{f.body}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-6 pb-20" aria-labelledby="packages-heading">
+        <SectionHeading id="packages-heading" eyebrow="Packages" title="Add only what your app needs" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {packages.map((p) => (
+            <Link
+              key={p.name}
+              href={p.href}
+              className="group flex flex-col rounded-2xl border bg-fd-card p-6 transition-colors hover:border-fd-primary/50 hover:bg-fd-accent"
+            >
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <span className="inline-flex rounded-lg border bg-fd-background p-2 text-fd-primary">
+                  <Icon name={p.icon} />
+                </span>
+                <span className="text-xs tabular-nums text-fd-muted-foreground">{p.size} gzipped</span>
+              </div>
+              <h3 className="flex items-center gap-1.5 font-mono text-sm font-semibold">
+                {p.name}
+                <HugeiconsIcon
+                  icon={ArrowRight02Icon}
+                  size={16}
+                  aria-hidden="true"
+                  className="text-fd-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                />
+              </h3>
+              <p className="mt-2 flex-1 text-sm text-fd-muted-foreground">{p.body}</p>
+              <code className="mt-4 rounded-md border bg-fd-background px-2.5 py-1.5 font-mono text-xs text-fd-foreground">
+                npm i {p.name === 'neramjs' ? 'neramjs' : `neramjs ${p.name}`}
+              </code>
             </Link>
           ))}
         </div>
@@ -300,10 +369,10 @@ export default function HomePage() {
                 <th scope="row" className="p-4 text-start font-medium">
                   Size, gzipped
                 </th>
-                <td className="bg-fd-primary/5 p-4 tabular-nums">13.7 KB</td>
-                <td className="p-4 tabular-nums text-fd-muted-foreground">21.5 KB</td>
-                <td className="p-4 tabular-nums text-fd-muted-foreground">4.9 KB</td>
-                <td className="p-4 tabular-nums text-fd-muted-foreground">7.0 KB</td>
+                <td className="bg-fd-primary/5 p-4 tabular-nums">14.2 KB</td>
+                <td className="p-4 tabular-nums text-fd-muted-foreground">22.0 KB</td>
+                <td className="p-4 tabular-nums text-fd-muted-foreground">5.0 KB</td>
+                <td className="p-4 tabular-nums text-fd-muted-foreground">7.2 KB</td>
               </tr>
             </tbody>
           </table>
@@ -333,13 +402,13 @@ export default function HomePage() {
             caption="Milliseconds for 10,000 conversions, on 1,000 different dates in America/New_York."
           />
           <BarChart
-            title="Booking app: parse, convert and format"
+            title="Booking app: show a week of appointments"
             unit="ms"
             lowerIsBetter
-            digits={1}
+            digits="auto"
             worse="slower"
-            bars={benchmarks.timeZone}
-            caption="Milliseconds for 10,000, showing UTC times in Asia/Kolkata inside a real booking app."
+            bars={benchmarks.showWeek}
+            caption="Milliseconds per 1,000 requests, each showing 35 appointments in America/New_York, on 400 different dates."
           />
         </div>
         <p className="text-center text-sm text-fd-muted-foreground sm:text-left">
@@ -359,7 +428,8 @@ export default function HomePage() {
               Start in a minute
             </h2>
             <p className="mx-auto mt-2 max-w-md text-fd-muted-foreground sm:mx-0">
-              One install, no plugins to register and no locale files to import.
+              One install for dates, with no plugins to register and no locale files to import. Add recur, cron or
+              slots when you need them.
             </p>
           </div>
           <div className="flex w-full flex-col gap-3 text-left md:w-auto md:min-w-80">

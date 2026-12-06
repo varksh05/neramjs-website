@@ -1,0 +1,47 @@
+---
+icon: Alert
+title: Config problems
+description: Every mistake in a config at once, with its path, plus a JSON Schema and TypeScript types.
+---
+
+`createSlotEngine()` checks the whole config and throws a `SlotConfigError` listing **every** problem, each with
+its path. `SlotConfigError` is a `RangeError`, as with bad settings anywhere in neramjs. To show the problems in an
+admin form without throwing, use `validateConfig()`.
+
+```js
+import { createSlotEngine, validateConfig, SlotConfigError } from '@neramjs/slots'
+
+const config = { tz: 'Asia/Kolkata', duraton: 30, hours: { mon: ['17:00-09:00'] }, minNotice: 'PT2H', maxAdvance: 'PT1H' }
+
+validateConfig(config).issues.map((i) => i.path)
+// → ['duraton', 'maxAdvance', 'hours.mon[0]', 'hours.mon[0].duration']
+
+validateConfig(config).issues[0].message // → 'unknown key: did you mean "duration"?'
+
+let error
+try {
+  createSlotEngine(config)
+} catch (e) {
+  error = e
+}
+error instanceof SlotConfigError // → true
+error instanceof RangeError      // → true
+error.issues.length              // → 4
+```
+
+Besides values that can't be read, it reports settings that are almost certainly mistakes:
+
+- an unknown key, with a suggestion when it's close to a real one
+- `maxAdvance` shorter than `minNotice`, or `step` shorter than `duration`
+- a window that can never offer a slot, because the slot is longer than the window or than every part between breaks
+- a break that falls outside the opening hours on every day it covers
+- a date that's both a holiday and in `dates`, and two periods that start on the same day
+- a `blocked` range that isn't a time, or ends before it starts
+
+A bad time or date passed to a query never throws: it gives the reason `invalid`, or `null` from `hoursOn()`. A
+bad option, such as an unknown `as` or `limit: 0`, throws a `RangeError`.
+
+**JSON Schema.** `@neramjs/slots/schema.json` describes the config, for form builders and editor autocomplete.
+
+**TypeScript.** The package has full types. Day keys and time ranges are checked as you type, and the type of each
+slot follows `as`: `{ as: 'iso' }` gives `Slot<string>[]`, and a function gives whatever it returns.

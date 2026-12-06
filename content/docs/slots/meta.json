@@ -1,0 +1,19 @@
+{
+  "title": "@neramjs/slots",
+  "description": "Booking slots from opening hours",
+  "icon": "CalendarCheck",
+  "root": true,
+  "pages": [
+    "---Getting started---",
+    "index",
+    "---Guides---",
+    "opening-hours",
+    "checking",
+    "bookings",
+    "listing",
+    "sync",
+    "config",
+    "---Reference---",
+    "api"
+  ]
+}

@@ -14,7 +14,7 @@ Measured with esbuild (minified, gzipped) using Day.js 1.11, Luxon 3.7 and date-
 | `'2026-02-30'` | invalid | rolls over to Mar 2 | invalid | invalid (`parseISO`) |
 | Recurring events and cron | `@neramjs/recur` and `@neramjs/cron` | – | – | – |
 | Business days | built in, locale weekends | – | – | Sat–Sun only |
-| Size | 13.5 KB; +6.7 KB with `@neramjs/recur`, +2.7 KB with `@neramjs/cron` | 3.3 KB core; 8.8 KB with 7 common plugins | 21.5 KB | 11.6 KB for 5 functions + tz; grows with use |
+| Size | 14.2 KB; +6.6 KB with `@neramjs/recur`, +2.6 KB with `@neramjs/cron` | 3.3 KB core; 8.8 KB with 7 common plugins | 22.0 KB | 11.6 KB for 5 functions + tz; grows with use |
 
 Day.js has the smallest core and the largest plugin ecosystem; date-fns tree-shakes per function; Luxon is a
 mature time-zone-first library. neramjs is new (0.x), while those three have years of production use.

@@ -1,0 +1,39 @@
+---
+icon: Server
+title: Frontend and backend
+description: Run the same config in the browser and on the server, and check each booking again before saving it.
+---
+
+The backend owns the rules. It builds the engine and sends `engine.config` and `engine.version` to the
+browser. `engine.config` is the normalised config: every weekday spelled out, and breaks already cut out.
+Building an engine from it in the browser gives the same version.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+// Server
+const server = createSlotEngine({ tz: 'Asia/Kolkata', duration: 15, gap: 5, hours: { 'tue-sat': ['17:00-21:00'] } })
+const payload = JSON.stringify({ config: server.config, version: server.version })
+
+// Browser
+const { config, version } = JSON.parse(payload)
+const browser = createSlotEngine(config)
+browser.version === version // → true
+
+// The browser sends what the visitor picked, with the version it used
+const request = { start: '2026-12-08T17:20', end: '2026-12-08T17:35', version }
+const now = '2026-12-07T08:00'
+
+// Server: check it again against the latest bookings before saving
+server.verify(request, { now }).ok                                    // → true
+server.verify({ ...request, end: '2026-12-08T18:20' }, { now }).reason // → 'mismatch'
+server.verify({ ...request, version: 'old' }, { now }).reason          // → 'stale-config'
+```
+
+Save the `start` and `end` that `verify()` returns, not the ones the browser sent. When you get
+`stale-config`, the browser should reload the config.
+
+<Callout title="verify() is not a lock">
+Two requests for the same slot can arrive at the same moment, and both can pass `verify()`. Run the check and
+the insert inside one database transaction, or add a constraint that rejects overlapping bookings.
+</Callout>

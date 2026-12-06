@@ -1,0 +1,58 @@
+---
+icon: CalendarCheck
+title: Booking slots
+description: Turn opening hours into bookable time slots, check a time in microseconds, and keep the frontend and backend in step with one config.
+---
+
+```bash
+npm i neramjs @neramjs/slots
+```
+
+`@neramjs/slots` is a separate package, so apps that don't take bookings don't download it. It builds on
+neramjs for time zones and daylight saving.
+
+You describe opening hours once, as plain JSON. The engine then answers:
+
+- which slots are free between two dates, or the next 10 free slots
+- whether a time can be booked, and if not, why not
+- the next free slot
+- the opening hours and breaks for one day
+
+The same config runs in the browser and on the server, so both always agree on which slots exist.
+
+## Your first slots
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const clinic = createSlotEngine({
+  tz: 'Asia/Kolkata',               // required: the zone the opening hours are in
+  duration: 30, gap: 10,            // 30-minute slots, 10 minutes apart
+  hours: { 'mon-fri': ['09:00-12:00'] },
+})
+
+const now = '2026-12-07T08:00'      // pinned for the example; leave it out to use the current time
+
+clinic.slots('2026-12-08', '2026-12-09', { now, as: (d) => d.format('HH:mm') }).map((s) => s.start)
+// → ['09:00', '09:40', '10:20', '11:00']
+
+clinic.isSlot('2026-12-08T09:40', { now }) // → true
+clinic.isSlot('2026-12-08T09:45', { now }) // → false
+```
+
+A slot is offered only if it ends before its window closes. The 11:40 slot would end at 12:10, so it isn't listed.
+
+## Next steps
+
+<Cards>
+  <Card icon={<Icon name="Clock" />} title="Opening hours" href="/docs/slots/opening-hours" description="Windows, breaks, holidays, special dates and hours for a date range." />
+  <Card icon={<Icon name="Speed" />} title="Check a time" href="/docs/slots/checking" description="Whether a time can be booked, and why not." />
+  <Card icon={<Icon name="Database" />} title="Bookings and busy times" href="/docs/slots/bookings" description="Leave out booked slots and busy times from other calendars." />
+  <Card icon={<Icon name="Server" />} title="Frontend and backend" href="/docs/slots/sync" description="One config in the browser and on the server, checked again before saving." />
+</Cards>
+
+## Limits in 0.1
+
+- Windows can't cross midnight, so `22:00-02:00` isn't supported yet.
+- Each slot holds one booking. There's no capacity setting yet.
+- Storage, payments and notifications are up to your app. The engine only answers which times can be booked.
