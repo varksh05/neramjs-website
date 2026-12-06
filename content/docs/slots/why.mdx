@@ -17,10 +17,14 @@ tested, and shared by both sides.
 | Why a time can't be booked | usually a boolean | one of eleven reasons: `closed`, `off-grid`, `too-soon`, `booked`… |
 | Browser and server agree | two copies of the rules | one config, one `version`; `verify()` rejects an old one |
 | Config mistakes | found by customers | every problem listed at once, with its path |
-| Checking one time | lists the day, then searches it | about 0.2 µs: finds the window and looks at its grid |
+| Checking one time | lists the day, then searches it: about 2 µs | about 0.2 µs: finds the window and looks at its grid |
 
-The speed figure is from `npm run bench` in the package, on an Apple M4 with Node.js 24.20: see
-[Performance](/docs/slots/performance) for the method and the limits of that number.
+Both speed figures are from `npm run bench:slots` in the website's repository, on an Apple M4 with Node.js 24.20.
+Both use the slots package, so they compare the two approaches, not two libraries. See
+[Performance](/docs/slots/performance#compared-with-listing-the-day) for the workload and the limits of the numbers.
+
+What slots handles and what stays with your app is set out on
+[What is Slots?](/docs/slots#what-slots-does-and-what-your-app-does).
 
 ## Compared with a hosted booking service
 

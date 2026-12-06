@@ -4,6 +4,8 @@ title: Booking expiration
 description: How holds lapse on their own, the exact boundary, and optional clean-up with a scheduled job.
 ---
 
+<Callout title="See it working">A hold that runs out, as part of a whole booking service: [Complete example](/docs/slots/full-example#payment-and-confirm).</Callout>
+
 A hold has `heldUntil`. Once `now` reaches it, the hold stops counting, with no job and no write:
 [`active()`](/docs/slots/api/hold#active), [`hold()`](/docs/slots/api/hold) and [`reschedule()`](/docs/slots/api/reschedule)
 all leave it out, and [`confirm()`](/docs/slots/api/confirm) refuses it with `'expired'`.

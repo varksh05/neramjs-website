@@ -4,6 +4,8 @@ title: Concurrency and transactions
 description: Why verify() isn't a lock, and how to stop two customers booking the same slot, with SQLite and PostgreSQL examples.
 ---
 
+<Callout title="See it working">A hold inside a SQLite transaction, as part of a whole booking service: [Complete example](/docs/slots/full-example#holding-a-slot).</Callout>
+
 `verify()` answers "is this time free, given these bookings?" It can't know about a booking another request is
 saving at the same moment. Two customers who press "Book" together can both pass `verify()`, and both rows get saved.
 Slots holds no state, so stopping that is your database's job.

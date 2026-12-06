@@ -23,6 +23,30 @@ Measured on 7 December 2026 with `@neramjs/slots` 0.3.0 and `neramjs` 0.3.1.
 The `slots()` timings for a year come from two scripts with slightly different configs, so compare rows within one
 script, not across scripts.
 
+## Compared with listing the day
+
+The usual hand-written way to check a time is to list the day's free slots and look for it. `check()` goes straight
+to the window the time falls in instead.
+
+| Approach | Every time | Inside opening hours |
+|---|---|---|
+| `check()` | 0.23 µs | 0.23 µs |
+| List the day with `slots()`, then search | 1.95 µs | 2.02 µs |
+| `check()` is faster by | 8× | 9× |
+
+- **Script:** [`scripts/bench-slots.mjs`](https://github.com/varksh05/neramjs-website/blob/main/scripts/bench-slots.mjs)
+  in the website's repository. Run `npm run bench:slots`. It prints the CPU, memory, Node.js version and package
+  versions with the results.
+- **Both sides use `@neramjs/slots`,** so this compares the two approaches, not two libraries. A loop you write
+  yourself would also need the time-zone and daylight-saving work that `slots()` already does.
+- **Workload:** the same config and 1,500 bookings as `bench.mjs` below, and 100,000 times over 2026: 22,509 inside
+  opening hours, 1,531 bookable. Before timing, both approaches are run on every time and must agree.
+- **Generous to the list:** each time's local date is worked out before timing, so the list approach isn't charged
+  for it.
+- **Timing:** one warm-up run, then the median of 7 runs over all the times, in one process.
+- **Measured:** 7 December 2026, Apple M4 with 16 GB, Node.js 24.20.0 on macOS, `@neramjs/slots` 0.3.0, `neramjs`
+  0.3.1. Two runs gave the same figures to within 0.1 µs.
+
 ## Method
 
 | | |

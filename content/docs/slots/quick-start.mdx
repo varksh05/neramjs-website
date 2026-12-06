@@ -112,6 +112,8 @@ engine.check('2027-05-03T10:00', { now }).reason // → 'too-far'
 
 ## What's next
 
+- All of this, plus a database, holds, payment, cancelling and changing the rules, in one runnable file:
+  [Complete example](/docs/slots/full-example).
 - Two patients can pass `verify()` at the same moment. Run the check and the insert in one transaction: see
   [Concurrency and transactions](/docs/slots/concurrency).
 - Hold the slot while the patient pays, then confirm it: [Booking lifecycle](/docs/slots/holds).

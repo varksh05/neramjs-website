@@ -1,0 +1,175 @@
+---
+icon: Code
+title: Complete example
+description: "One booking service from start to finish, with SQLite: the rules, the slot list, a hold inside a transaction, payment, confirm, cancel and reschedule."
+---
+
+Each guide shows one feature on its own. This page puts them together in one small booking service, so you can see
+how they connect. It's split into blocks to explain each part, but it runs as one file: copy the blocks in order into
+`clinic.js` and run `node clinic.js` (Node.js 22.13 or later, for the built-in `node:sqlite`).
+
+| Part | Guide |
+|---|---|
+| [The rules](#the-rules) | [Working hours and breaks](/docs/slots/opening-hours), [Holidays and special dates](/docs/slots/special-dates), [Time zones](/docs/slots/time-zones) |
+| [The database](#the-database) | [PostgreSQL](/docs/slots/postgresql), [Prisma and Drizzle](/docs/slots/prisma-drizzle) |
+| [Listing slots](#listing-slots) | [Basic availability](/docs/slots/basic-availability), [Frontend and backend](/docs/slots/sync) |
+| [Holding a slot](#holding-a-slot) | [Booking lifecycle](/docs/slots/holds), [Concurrency and transactions](/docs/slots/concurrency) |
+| [Payment and confirm](#payment-and-confirm) | [Payment integration](/docs/slots/payments), [Booking expiration](/docs/slots/booking-expiration) |
+| [Cancel and reschedule](#cancel-and-reschedule) | [Booking lifecycle](/docs/slots/holds#cancel-and-reschedule) |
+| [Changing the rules](#changing-the-rules) | [Frontend and backend](/docs/slots/sync) |
+
+## The rules
+
+A physiotherapy clinic in London. The rules are plain JSON, so they can live in a database row and be edited in an
+admin screen.
+
+```js title="clinic.js"
+import { DatabaseSync } from 'node:sqlite'
+import { createSlotEngine, hold, confirm, cancel, reschedule, active } from '@neramjs/slots'
+
+const rules = {
+  tz: 'Europe/London',                 // every time below is London time, across the clock changes
+  duration: 45, gap: 15,               // 45-minute appointments, 15 minutes to reset the room
+  hours: { 'mon-fri': ['09:00-17:00'], sat: ['10:00-13:00'] },
+  breaks: { 'mon-fri': ['13:00-14:00'] },
+  holidays: ['2027-04-02'],            // Good Friday
+  minNotice: 120,                      // book at least 2 hours ahead
+  maxAdvance: 'P60D',                  // and at most 60 days ahead
+}
+
+let engine = createSlotEngine(rules)   // build once; build again only when the rules change
+```
+
+## The database
+
+One table. Times are stored as epoch milliseconds, which is what the engine returns with `as: 'epoch'`.
+
+```js title="clinic.js"
+const db = new DatabaseSync(':memory:')
+db.exec(`CREATE TABLE bookings (
+  id TEXT PRIMARY KEY, start INTEGER, "end" INTEGER,
+  status TEXT, heldUntil INTEGER, record TEXT
+)`)
+
+const save = (r) =>
+  db.prepare('INSERT OR REPLACE INTO bookings VALUES (?, ?, ?, ?, ?, ?)')
+    .run(r.id, r.start, r.end, r.status, r.heldUntil ?? null, JSON.stringify(r))
+
+// The bookings that overlap a range. active() drops cancelled bookings and holds that have run out.
+const bookingsBetween = (from, to, now) =>
+  active(db.prepare('SELECT record FROM bookings WHERE start < ? AND "end" > ?').all(to, from)
+    .map((row) => JSON.parse(row.record)), { now })
+```
+
+## Listing slots
+
+The browser asks for a day. The server loads that day's bookings and lists what's free. With the same `rules`, the
+browser could list them itself; the server checks again before saving.
+
+```js title="clinic.js"
+const now = Date.parse('2027-03-29T08:00:00Z')     // pinned for the example; use Date.now() in a real server
+
+function freeSlots(date, nextDate, at = now) {
+  const from = engine.toInstant(date), to = engine.toInstant(nextDate)
+  return engine.slots(date, nextDate, { now: at, bookings: bookingsBetween(from, to, at), as: (d) => d.format('HH:mm') })
+    .map((s) => s.start)
+}
+
+freeSlots('2027-03-30', '2027-03-31')   // → ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00']
+freeSlots('2027-04-02', '2027-04-03')   // → []
+engine.check('2027-04-02T10:00', { now }).reason    // → 'closed'
+engine.check('2027-03-30T10:30', { now }).reason    // → 'off-grid'
+```
+
+London's clocks went forward on 28 March 2027, and 09:00 is still 09:00 local time. The holiday has no slots, and a
+time between slots says why it can't be booked.
+
+## Holding a slot
+
+The customer picks 10:00 and goes to pay. `hold()` runs `verify()` against the bookings still taking a place, so it
+must run inside a transaction: otherwise two customers could hold the same slot at the same moment.
+
+```js title="clinic.js"
+let nextId = 1
+
+function holdSlot(start, version, at) {
+  db.exec('BEGIN IMMEDIATE')                       // one booking at a time
+  try {
+    const day = engine.toInstant(start)
+    const result = hold(engine, { start, version }, {
+      now: at, ttl: 'PT10M', id: `b-${nextId++}`,
+      bookings: bookingsBetween(day - 86_400_000, day + 86_400_000, at),
+    })
+    if (result.ok) save(result.booking)
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+const first = holdSlot('2027-03-30T10:00', engine.version, now)
+first.ok                       // → true
+first.booking.status           // → 'held'
+first.booking.heldUntil - now  // → 600000
+
+holdSlot('2027-03-30T10:00', engine.version, now).reason   // → 'booked'
+freeSlots('2027-03-30', '2027-03-31').includes('10:00')    // → false
+```
+
+A second customer asking for the same time gets `'booked'`, and the slot is gone from the list while the hold lasts.
+
+## Payment and confirm
+
+Your payment provider tells your server the payment succeeded. Confirm the hold then. A hold that isn't confirmed
+in time stops taking a place by itself: there's no clean-up job to run.
+
+```js title="clinic.js"
+const paid = confirm(first.booking, { now: now + 4 * 60_000 })
+paid.booking.status            // → 'confirmed'
+save(paid.booking)
+
+const second = holdSlot('2027-03-30T11:00', engine.version, now)
+confirm(second.booking, { now: now + 15 * 60_000 }).reason  // → 'expired'
+freeSlots('2027-03-30', '2027-03-31', now + 15 * 60_000).includes('11:00')   // → true
+```
+
+The 11:00 hold ran out after 10 minutes, so 11:00 is free again.
+
+## Cancel and reschedule
+
+```js title="clinic.js"
+const moved = reschedule(engine, paid.booking, '2027-03-31T14:00', {
+  now, bookings: bookingsBetween(engine.toInstant('2027-03-31'), engine.toInstant('2027-04-01'), now),
+})
+moved.ok                                   // → true
+save(moved.booking)
+freeSlots('2027-03-30', '2027-03-31').includes('10:00')   // → true
+freeSlots('2027-03-31', '2027-04-01').includes('14:00')   // → false
+
+save(cancel(moved.booking, { now }).booking)
+freeSlots('2027-03-31', '2027-04-01').includes('14:00')   // → true
+```
+
+In a real server, run `reschedule()` inside the same kind of transaction as `holdSlot()`.
+
+## Changing the rules
+
+The clinic closes on Saturdays. Build a new engine; its `version` changes. A browser still showing the old slots
+sends the old version, and the server turns the request down, so the customer can reload.
+
+```js title="clinic.js"
+const oldVersion = engine.version
+engine = createSlotEngine({ ...rules, hours: { 'mon-fri': ['09:00-17:00'] } })
+
+holdSlot('2027-04-01T09:00', oldVersion, now).reason      // → 'stale-config'
+holdSlot('2027-04-01T09:00', engine.version, now).ok      // → true
+```
+
+## What's left to your app
+
+This example leaves out the parts that depend on your stack: the HTTP routes ([Express](/docs/slots/express),
+[NestJS](/docs/slots/nestjs), [Next.js](/docs/slots/react-nextjs)), the payment provider's calls
+([Payment integration](/docs/slots/payments)), and emails and reminders. See
+[What slots does, and what your app does](/docs/slots#what-slots-does-and-what-your-app-does).

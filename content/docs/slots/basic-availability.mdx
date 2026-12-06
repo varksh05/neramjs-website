@@ -4,6 +4,8 @@ title: Basic availability
 description: List free slots, find the next one, check a time and say why it can't be booked, and leave out bookings and busy times.
 ---
 
+<Callout title="See it working">Listing slots and checking times as part of a whole booking service: [Complete example](/docs/slots/full-example#listing-slots).</Callout>
+
 An engine answers four questions. All of them take the same `now` and `bookings` options.
 
 | Question | Call | Returns |
@@ -50,7 +52,8 @@ free. With `includeTaken`, booked slots count towards `limit`.
 ## Check a time
 
 `check()` doesn't list any slots. It finds the window the time falls in and looks at that window's grid, so a
-check takes well under a microsecond.
+check takes about 0.2 µs, about 9 times faster than listing the day and searching it. The hardware, workload and
+script are on [Performance](/docs/slots/performance#compared-with-listing-the-day).
 
 ```js
 import { createSlotEngine } from '@neramjs/slots'

@@ -18,7 +18,8 @@
     "prebuild": "npm run playground:lib && npm run changelogs",
     "bench:libraries": "node scripts/bench-libraries.mjs",
     "bench:app": "node scripts/bench-app.mjs",
-    "bench:size": "node scripts/bench-size.mjs"
+    "bench:size": "node scripts/bench-size.mjs",
+    "bench:slots": "node scripts/bench-slots.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

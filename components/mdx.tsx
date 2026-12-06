@@ -6,6 +6,8 @@ import { Icon } from '@/lib/icons';
 import { BarChart } from '@/components/bar-chart';
 import { Flow } from '@/components/flow';
 import { Release, ReleaseSummary } from '@/components/release';
+import { SlotTimeline } from '@/components/slot-timeline';
+import { SlotsPlayground } from '@/components/slots-playground';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -15,6 +17,8 @@ export function getMDXComponents(components?: MDXComponents) {
     Icon,
     Release,
     ReleaseSummary,
+    SlotTimeline,
+    SlotsPlayground,
     Step,
     Steps,
     Tab,

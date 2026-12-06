@@ -4,6 +4,8 @@ title: Booking lifecycle
 description: Hold a slot while the customer pays, then confirm, cancel or move it. Plain functions on the records your database stores.
 ---
 
+<Callout title="See it working">Hold, confirm, cancel and reschedule with a real database, in one file: [Complete example](/docs/slots/full-example#holding-a-slot).</Callout>
+
 Between "this time is free" and "this time is booked" there's usually a payment. `hold()` takes the place for a few
 minutes; `confirm()` makes it a booking; a hold that isn't confirmed in time gives its place back by itself. Nothing
 is stored here: each function returns a plain record for you to save, and you pass every record back in as

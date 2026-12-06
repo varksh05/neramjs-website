@@ -4,6 +4,8 @@ title: Working hours and breaks
 description: Weekly opening windows, slot length and spacing, breaks, a day view, and hours that run past midnight.
 ---
 
+<Callout title="See it working">These rules in a whole booking service, from config to saved booking: [Complete example](/docs/slots/full-example#the-rules).</Callout>
+
 Weekly hours are the base of every config. Holidays, one-off dates and seasonal hours change them for particular
 days: see [Holidays and special dates](/docs/slots/special-dates).
 
@@ -67,6 +69,63 @@ A window is `'09:00-13:00'`, which uses the config's defaults, or an object with
 Lengths can be minutes (`30`), ISO 8601 durations (`'PT2H'`) or duration objects (`{ hours: 2 }`). A window that
 sets its own `duration`, `gap` or `step` gets its own grid. A `step` shorter than `duration` gives overlapping slots,
 such as a 60-minute lesson that can start every 15 minutes.
+
+## Duration, gap and step
+
+Three settings lay out the slots in a window. They're easy to mix up:
+
+| Setting | What it is | Example |
+|---|---|---|
+| `duration` | How long one booking lasts | a 30-minute haircut |
+| `gap` | Time left empty after each slot on the grid, before the next one starts | 10 minutes to clean up |
+| `step` | Time from one slot's start to the next one's start. Set it in place of `gap`. | a new lesson can start every 15 minutes |
+
+With only `duration`, slots follow each other with no space. `gap` adds empty time after each one, so the next start
+is `duration + gap` later. `step` sets that distance directly: shorter than `duration`, the slots overlap and the
+customer picks one of them; longer, there's free time between them, as with a gap.
+
+<SlotTimeline
+  from="09:00"
+  to="11:00"
+  rows={[
+    { label: 'duration: 30', note: 'starts every 30 minutes', slots: [['09:00', '09:30'], ['09:30', '10:00'], ['10:00', '10:30'], ['10:30', '11:00']] },
+    { label: 'duration: 30, gap: 10', note: 'starts every 40 minutes; the next start would be 11:00, closing time', slots: [['09:00', '09:30'], ['09:40', '10:10'], ['10:20', '10:50']] },
+    { label: 'duration: 60, step: 15', note: 'starts every 15 minutes; the slots overlap', slots: [['09:00', '10:00'], ['09:15', '10:15'], ['09:30', '10:30'], ['09:45', '10:45'], ['10:00', '11:00']] },
+  ]}
+  caption="One window, 09:00 to 11:00, with three settings. Each bar is a slot the engine offers."
+/>
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const now = '2026-12-07T08:00'
+const grid = (timing) =>
+  createSlotEngine({ tz: 'UTC', hours: { 'mon-fri': ['09:00-11:00'] }, ...timing })
+    .slots('2026-12-08', '2026-12-09', { now, as: (d) => d.format('HH:mm') })
+    .map((s) => `${s.start}-${s.end}`)
+
+grid({ duration: 30 })            // → ['09:00-09:30', '09:30-10:00', '10:00-10:30', '10:30-11:00']
+grid({ duration: 30, gap: 10 })   // → ['09:00-09:30', '09:40-10:10', '10:20-10:50']
+grid({ duration: 60, step: 15 })  // → ['09:00-10:00', '09:15-10:15', '09:30-10:30', '09:45-10:45', '10:00-11:00']
+```
+
+Overlapping slots share time, so booking one takes the slots it overlaps too. With `duration: 60, step: 15`,
+a booking from 09:00 to 10:00 leaves only the 10:00 slot.
+
+**`gap` shapes the grid; it isn't a buffer around every booking.** A booking blocks the slots it overlaps and nothing
+more. A booking from another calendar that ends at 10:15 leaves the 10:20 slot free, five minutes later. If you need
+a buffer after every booking, store each booking with the buffer included in its `end`.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const now = '2026-12-07T08:00'
+const shop = createSlotEngine({ tz: 'UTC', duration: 30, gap: 10, hours: { 'mon-fri': ['09:00-11:00'] } })
+const bookings = [{ start: '2026-12-08T09:50', end: '2026-12-08T10:15' }]
+
+shop.slots('2026-12-08', '2026-12-09', { now, bookings, as: (d) => d.format('HH:mm') }).map((s) => s.start)
+// → ['09:00', '10:20']
+```
 
 ## Breaks
 

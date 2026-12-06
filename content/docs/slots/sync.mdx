@@ -4,6 +4,8 @@ title: Frontend and backend
 description: Run the same config in the browser and on the server, and check each booking again before saving it.
 ---
 
+<Callout title="See it working">The version check turning down an old request, in a whole booking service: [Complete example](/docs/slots/full-example#changing-the-rules).</Callout>
+
 The backend owns the rules. It builds the engine and sends `engine.config` and `engine.version` to the
 browser. `engine.config` is the normalised config: every weekday spelled out, and breaks already cut out.
 Building an engine from it in the browser gives the same version.
