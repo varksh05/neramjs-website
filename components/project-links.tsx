@@ -1,13 +1,14 @@
-import { SiGithub, SiNpm } from 'react-icons/si';
-import { npmUrl, repoUrl } from '@/lib/shared';
+import { SiGithub, SiGithubsponsors, SiNpm } from 'react-icons/si';
+import { npmUrl, repoUrl, sponsorUrl } from '@/lib/shared';
 import { cn } from '@/lib/cn';
 
 const links = [
   { href: repoUrl, label: 'neramjs on GitHub', Icon: SiGithub },
   { href: npmUrl, label: 'neramjs on npm', Icon: SiNpm },
+  { href: sponsorUrl, label: 'Sponsor neramjs', Icon: SiGithubsponsors },
 ];
 
-/** Icon links to the repository and the npm package, for the docs sidebar's bottom bar. Same icons as the home page. */
+/** Icon links to the repository, the npm package and GitHub Sponsors, for the docs sidebar's bottom bar. Same icons as the home page. */
 export function ProjectLinks({ className }: { className?: string }) {
   return (
     <div className={cn('flex items-center gap-0.5', className)}>

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { SiGithub, SiNpm } from 'react-icons/si';
+import { SiGithub, SiGithubsponsors, SiNpm } from 'react-icons/si';
 import {
   ArrowRight02Icon,
   Cancel01Icon,
@@ -12,7 +12,7 @@ import {
   PlayIcon,
 } from '@hugeicons/core-free-icons';
 import { Icon, type IconName } from '@/lib/icons';
-import { author, npmUrl, repoUrl } from '@/lib/shared';
+import { author, npmUrl, repoUrl, sponsorUrl } from '@/lib/shared';
 import { GithubStars } from '@/components/github-stars';
 import { BarChart } from '@/components/bar-chart';
 import { CountUp } from '@/components/count-up';
@@ -482,6 +482,13 @@ export default function HomePage() {
           >
             <SiNpm size={16} aria-hidden="true" />
             neramjs on npm
+          </a>
+          <a
+            href={sponsorUrl}
+            className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
+          >
+            <SiGithubsponsors size={16} aria-hidden="true" className="text-pink-500" />
+            Sponsor
           </a>
         </div>
         <p className="flex items-center gap-1.5">
