@@ -33,6 +33,8 @@ import {
   Timer01Icon,
   TranslateIcon,
 } from '@hugeicons/core-free-icons';
+import { SiDrizzle, SiExpress, SiNestjs, SiPostgresql, SiReact } from 'react-icons/si';
+import type { IconType } from 'react-icons';
 import type { LoaderPlugin } from 'fumadocs-core/source';
 
 /** Icons that pages and MDX can refer to by name (`icon: TimeZone` in frontmatter, `<Icon name="TimeZone" />`). */
@@ -71,19 +73,32 @@ export const icons = {
   UserGroup: UserGroupIcon,
 };
 
-export type IconName = keyof typeof icons;
+/** Logos of the tools an integration page is about, from Simple Icons (react-icons/si). Drawn in the text colour. */
+export const brandIcons: Record<string, IconType> = {
+  Drizzle: SiDrizzle,
+  Express: SiExpress,
+  NestJS: SiNestjs,
+  PostgreSQL: SiPostgresql,
+  React: SiReact,
+};
+
+export type IconName = keyof typeof icons | 'Drizzle' | 'Express' | 'NestJS' | 'PostgreSQL' | 'React';
+
+const isIcon = (name: string): name is IconName => name in icons || name in brandIcons;
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {
-  const icon = icons[name];
+  const Brand = brandIcons[name];
+  if (Brand) return <Brand className={className} size="1em" aria-hidden="true" />;
+  const icon = icons[name as keyof typeof icons];
   if (!icon) throw new Error(`Unknown icon "${name}". Add it to lib/icons.tsx.`);
   return <HugeiconsIcon icon={icon} className={className} />;
 }
 
-/** Turns the `icon` frontmatter of pages and folders into Hugeicons in the sidebar. */
+/** Turns the `icon` frontmatter of pages and folders into icons in the sidebar. */
 export function hugeiconsPlugin(): LoaderPlugin {
   const replace = <T extends { icon?: unknown }>(node: T): T => {
     if (typeof node.icon === 'string') {
-      if (!(node.icon in icons)) throw new Error(`Unknown icon "${node.icon}" in frontmatter. Add it to lib/icons.tsx.`);
+      if (!isIcon(node.icon)) throw new Error(`Unknown icon "${node.icon}" in frontmatter. Add it to lib/icons.tsx.`);
       node.icon = <Icon name={node.icon as IconName} />;
     }
     return node;
