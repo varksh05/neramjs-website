@@ -1,0 +1,70 @@
+---
+icon: Text
+title: Formatting
+description: Turn a date into text for people with format(), Intl options, relative time and calendar text, or into a machine format to store.
+---
+
+## For people
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.tz('2026-12-04 09:05', 'Asia/Kolkata')
+
+d.format('ddd D MMM YYYY, h:mm A')                  // → 'Fri 4 Dec 2026, 9:05 AM'
+d.format('LLLL')                                    // → 'Friday, December 4, 2026 at 9:05 AM'
+d.locale('ta').format('LL')                         // → '4 டிசம்பர், 2026'
+d.toLocaleString({ dateStyle: 'medium', timeStyle: 'short' }, 'en-GB') // → '4 Dec 2026, 09:05'
+d.from('2026-12-04T12:05+05:30')                    // → '3 hours ago'
+d.from('2026-12-01T09:05+05:30')                    // → 'in 3 days'
+d.calendar('2026-12-03T12:00+05:30')                // → 'Tomorrow at 9:05 AM'
+```
+
+| Method | Use it for |
+|---|---|
+| `format(tokens)` | a fixed layout: `'YYYY-MM-DD'`, `'h:mm A'`. See [Format tokens](/docs/format-tokens). |
+| `format('L')` … `format('LLLL')` | the locale's own date layout |
+| `toLocaleString(intlOptions?, locale?)` | any `Intl.DateTimeFormat` options, in the value's zone |
+| `from(other)`, `to(other)`, `fromNow()`, `toNow()` | "3 hours ago", "in 2 days". See [Relative time](/docs/relative-time). |
+| `calendar(reference?, { sameElse })` | "Today at 3:00 PM", "Last Friday at …", or `sameElse` (default `'L'`) for dates more than a week away |
+
+Text follows the value's locale: `d.locale('de')`, or set a default with `neram.config({ locale })`. See
+[Locales](/docs/locales).
+
+<Callout title="Don't store or compare localized text">
+Localized wording comes from the runtime's `Intl` and can change between Node and browser versions. neramjs
+replaces the narrow spaces `Intl` puts before "AM" with plain spaces, so strings compare equal more often, but
+store machine formats only. Turn the space replacement off with `neram.config({ normalizeSpaces: false })`.
+</Callout>
+
+## For machines
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.tz('2026-12-04 09:05', 'Asia/Kolkata')
+
+d.format()            // → '2026-12-04T09:05:00+05:30'
+d.toISOString()       // → '2026-12-04T03:35:00.000Z'
+d.toZonedISOString()  // → '2026-12-04T09:05:00+05:30[Asia/Kolkata]'
+d.valueOf()           // → 1796355300000
+d.unix()              // → 1796355300
+d.toJSON()            // → '2026-12-04T03:35:00.000Z'
+d.toArray()           // → [2026, 11, 4, 9, 5, 0, 0]
+d.toString()          // → 'Fri, 04 Dec 2026 03:35:00 GMT'
+```
+
+| Method | Returns | Invalid date |
+|---|---|---|
+| `format()` | ISO 8601 with the offset, no milliseconds | `'Invalid Date'` |
+| `toISOString()` | UTC ISO 8601 | throws `RangeError`, as `Date` does |
+| `toZonedISOString()` | RFC 9557: offset and zone name | `'Invalid Date'` |
+| `toJSON()` | same as `toISOString()` | `null` |
+| `valueOf()`, `unix()` | epoch milliseconds, epoch seconds | `NaN` |
+| `toDate()` | a `Date` | an invalid `Date` |
+| `toObject()`, `toArray()` | the parts in the value's zone (month 0–11) | `NaN` parts |
+| `toTemporal()` | a `Temporal.ZonedDateTime`. Throws where the runtime has no Temporal. | – |
+| `toString()` | `Date`'s UTC string | `'Invalid Date'` |
+
+Each of these reads back to the same instant with `neram(value)`. Pass `{ zone }` with `toObject()` and
+`toArray()`, since they hold wall-time parts. Only `toZonedISOString()` keeps the zone itself.

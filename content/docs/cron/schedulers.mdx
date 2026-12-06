@@ -1,0 +1,127 @@
+---
+icon: Server
+title: Scheduler integration
+description: Run jobs at the times @neramjs/cron works out, with a timer, a database column or a job queue.
+---
+
+`@neramjs/cron` tells you **when** a job runs. Something else has to run it. Pick the pattern that matches how
+your app runs.
+
+| Pattern | Good for | Survives a restart |
+|---|---|---|
+| [A timer in one process](#a-timer-in-one-process) | a single long-running server | no |
+| [A "next run" column](#a-next-run-column) | several servers, or serverless functions on a short platform cron | yes |
+| [A queue's delayed jobs](#a-queues-delayed-jobs) | apps that already use a job queue | yes |
+
+## A timer in one process
+
+Compute the delay to the next run, wait, run the job, repeat.
+
+```js
+import { cron } from '@neramjs/cron'
+
+// setTimeout can't wait longer than 2^31 − 1 ms (about 24.8 days), so long waits are split.
+const MAX_DELAY = 2 ** 31 - 1
+
+export function every(expression, tz, job) {
+  const schedule = cron(expression, { tz })
+  let timer
+  let stopped = false
+  const plan = () => {
+    if (stopped) return
+    const next = schedule.after(new Date(), { as: 'epoch' })
+    if (next === null) return
+    const wait = () => {
+      const ms = next - Date.now()
+      if (ms > MAX_DELAY) timer = setTimeout(wait, MAX_DELAY)
+      else timer = setTimeout(async () => { try { await job(next) } finally { plan() } }, Math.max(0, ms))
+    }
+    wait()
+  }
+  plan()
+  return () => { stopped = true; clearTimeout(timer) }
+}
+
+// every('0 7 * * *', 'Europe/London', sendDigest)
+```
+
+- Each wait is computed from the schedule, so daylight-saving changes are handled.
+- The next run is planned after the job finishes, so a slow job never overlaps itself.
+- A restart forgets nothing it needs: it plans the next run from now. Runs missed while the process was down
+  aren't made up.
+
+## A "next run" column
+
+Store the next run time with each job. A worker, triggered every minute by any scheduler, runs jobs that are
+due and stores their next run.
+
+```js
+import { cron } from '@neramjs/cron'
+
+// One row per job: { id, expression, tz, next_run_at } with next_run_at in UTC
+export function nextRunAt(job, after) {
+  return cron(job.expression, { tz: job.tz }).after(after, { as: 'iso' })
+}
+
+const digest = { id: 1, expression: '0 7 * * MON-FRI', tz: 'Europe/London' }
+
+nextRunAt(digest, '2026-12-04T07:00:00Z') // → '2026-12-07T07:00:00.000Z'
+```
+
+```sql
+-- the worker, every minute
+SELECT * FROM jobs WHERE next_run_at <= now() FOR UPDATE SKIP LOCKED;
+-- for each row: run it, then
+UPDATE jobs SET next_run_at = :next WHERE id = :id;
+```
+
+Compute `:next` from the run's own `next_run_at`, not from now. That keeps the schedule's times even when the
+worker is late. To skip missed runs instead of catching up, compute it from now.
+
+This pattern works on serverless platforms that only offer a fixed UTC cron: trigger the worker every minute, and
+let each job's own `tz` decide when it is due.
+
+## A queue's delayed jobs
+
+Most job queues can delay a job by some milliseconds. Use the delay to the next run, and add the following run
+when the job finishes, as in the timer pattern.
+
+```js
+import { cron } from '@neramjs/cron'
+
+export function delayUntilNext(expression, tz, now = Date.now()) {
+  const next = cron(expression, { tz }).after(now, { as: 'epoch' })
+  return next === null ? null : next - now
+}
+
+delayUntilNext('0 9 * * *', 'UTC', Date.parse('2026-12-07T08:30:00Z')) // → 1800000
+```
+
+Pass the delay to your queue's own option for delayed jobs. Many queues also have their own repeat or cron
+feature; use `@neramjs/cron` alongside it when you need a time zone per job, the Quartz extras (`L`, `W`, `#`),
+or to show users the next runs.
+
+## Show the next runs to users
+
+```js
+import { cron } from '@neramjs/cron'
+
+const digest = cron('0 7 * * MON-FRI', { tz: 'Europe/London' })
+const inKolkata = (d) => d.tz('Asia/Kolkata').format('ddd D MMM, HH:mm')
+
+digest.take(3, { from: '2026-12-04T08:00Z', as: inKolkata })
+// → ['Mon 7 Dec, 12:30', 'Tue 8 Dec, 12:30', 'Wed 9 Dec, 12:30']
+```
+
+## Validate user input
+
+A bad expression throws `RangeError` with the field and the reason, so you can show it in a form.
+
+```js
+import { cron } from '@neramjs/cron'
+
+const check = (expression) => { try { cron(expression, { tz: 'UTC' }); return null } catch (e) { return e.message } }
+
+check('0 9 * * MON-FRI') // → null
+check('0 25 * * *')      // → 'neram: cron hour value 25 is out of range 0-23'
+```

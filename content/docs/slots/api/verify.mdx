@@ -1,0 +1,60 @@
+---
+title: verify()
+description: The server's check of a booking request before saving it, including the config version and the end time.
+---
+
+```ts
+engine.verify(request: VerifyRequest, options?: QueryOptions): CheckResult<VerifyReason>
+```
+
+Run it on the server, against the latest bookings, just before you save. It does everything [`check()`](/docs/slots/api/check)
+does, and also rejects a request made with an older config or with an end time that isn't the slot's.
+
+## Parameters
+
+| `request` field | Type | Required | Meaning |
+|---|---|---|---|
+| `start` | `TimeInput` | yes | The slot start the visitor picked |
+| `end` | `TimeInput` | no | The end the browser showed. If given and it isn't the slot's end: `'mismatch'`. |
+| `version` | `string` | no | The `engine.version` the browser used. If given and it isn't the server's: `'stale-config'`. |
+| `duration`, `seats`, `type`, `session` | | no | As for `check()`. They override the same options. |
+
+`options` takes `now` and `bookings`, as for `check()`.
+
+## Returns
+
+The same `CheckResult` as `check()`. `reason` can also be `'stale-config'` or `'mismatch'`. `'stale-config'` comes
+first, before any other reason; `'mismatch'` is checked last, only for a time that is otherwise free.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const server = createSlotEngine({ tz: 'Asia/Kolkata', duration: 15, gap: 5, hours: { 'tue-sat': ['17:00-21:00'] } })
+const now = '2026-12-07T08:00'
+const request = { start: '2026-12-08T17:20', end: '2026-12-08T17:35', version: server.version }
+
+server.verify(request, { now }).ok                                     // → true
+server.verify({ ...request, end: '2026-12-08T18:20' }, { now }).reason // → 'mismatch'
+server.verify({ ...request, version: 'old' }, { now }).reason          // → 'stale-config'
+server.verify({ start: '2026-12-08T17:20' }, { now }).ok               // → true
+```
+
+Save the `start` and `end` that `verify()` returns, not the ones the browser sent. On `'stale-config'`, the browser
+should reload the config and show the slots again.
+
+<Callout type="warn" title="verify() is not a lock">
+Two requests for the same slot can arrive at the same moment, and both can pass `verify()`. Run `verify()` and the
+insert inside one transaction that serialises bookings for the same resource, or add a constraint that rejects
+overlaps. See [Concurrency and transactions](/docs/slots/concurrency).
+</Callout>
+
+## Resource engines
+
+For a [resource engine](/docs/slots/api/create-resource-engine), the request also has `service` (required) and
+`resource` (optional, `'any'` by default). The result has the `resource` that takes the booking, chosen by the
+config's `assign` rule. See [Multiple resources](/docs/slots/several-resources).
+
+## Related
+
+- [Frontend and backend](/docs/slots/sync)
+- [`hold()`](/docs/slots/api/hold), which calls `verify()` and returns a record to save

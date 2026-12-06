@@ -76,14 +76,18 @@ The repeat session is in a smaller room, so it sets its own `capacity`. Every se
 
 ## Taking the last place
 
-Check and save inside one database transaction, so two people can't both get the last place:
+On the server, `verify()` checks the request with its `seats` before you save it:
 
-```js title="server.js"
-db.exec('BEGIN IMMEDIATE')
-const result = yoga.verify(
-  { start: request.start, seats: request.seats, version: request.version },
-  { now: Date.now(), bookings: registrationsAround(request.start) },
-)
-if (result.ok) insertRegistration(request, result.start, result.end)
-db.exec('COMMIT')
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const yoga = createSlotEngine({ tz: 'Australia/Sydney', duration: 60, capacity: 12, hours: { wed: ['07:00-08:00'] }, minNotice: 'PT2H' })
+const now = '2027-03-15T09:00'
+const registrations = Array(11).fill({ start: '2027-03-17T07:00', end: '2027-03-17T08:00' })
+
+yoga.verify({ start: '2027-03-17T07:00', seats: 1, version: yoga.version }, { now, bookings: registrations }).ok     // → true
+yoga.verify({ start: '2027-03-17T07:00', seats: 2, version: yoga.version }, { now, bookings: registrations }).reason // → 'booked'
 ```
+
+Check and save inside one database transaction, so two people can't both get the last place. See
+[Concurrency and transactions](/docs/slots/concurrency) for the full pattern in SQLite and PostgreSQL.

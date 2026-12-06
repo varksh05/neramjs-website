@@ -1,0 +1,133 @@
+---
+title: slots(), next(), count(), freeTime()
+description: List free slots in a range or the next few, find the next one, count them, and get free time as ranges.
+---
+
+## slots()
+
+```ts
+engine.slots(from: TimeInput, to: TimeInput, options?: SlotsOptions): Slot[]
+engine.slots(from: TimeInput, options: SlotsOptions & { limit: number }): Slot[]
+```
+
+The slots that start in `[from, to)`, in order. The second form gives the next `limit` slots from `from`, however many
+days ahead they are.
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `now` | `TimeInput` | `Date.now()` | The current time, for `minNotice`, `maxAdvance` and `salesOpen` |
+| `bookings` | `TimeRange[] \| PreparedBookings` | none | Bookings and busy times. Slots that overlap them are left out. |
+| `includeTaken` | `boolean` | `false` | Also list booked slots (`taken: true`) and slots not on sale yet (`notOnSale: true`) |
+| `as` | format name or function | `'neram'` | How times come back. See [output formats](/docs/slots/time-zones#showing-slots-in-the-visitors-zone). |
+| `limit` | `number` | none | At most this many slots. Required without `to`. |
+| `duration` | `Length` | the window's | This booking's length. Starts stay on the window's `step`. See [Service durations](/docs/slots/service-lengths). |
+| `seats` | `number` | `1` | Places needed. See [Capacity](/docs/slots/capacity). |
+| `type` | `string` | any | Ticket type, for slots with places per type |
+
+**Returns** `Slot[]`: `{ start, end, label }`, plus `capacity` and `remaining` when the config uses capacity,
+`session` for a session with an `id`, and `taken` or `notOnSale` with `includeTaken`. With `includeTaken`, taken
+slots count towards `limit`.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30, gap: 10,
+  hours: { 'mon-sat': ['09:00-13:00', '17:00-19:00'] },
+})
+const now = '2026-12-07T08:00'
+
+shop.slots('2026-12-08T18:00', { now, limit: 4, as: 'local' }).map((s) => s.start)
+// → ['2026-12-08T18:20:00', '2026-12-09T09:00:00', '2026-12-09T09:40:00', '2026-12-09T10:20:00']
+
+shop.slots('2026-12-08', '2026-12-09', { now, as: 'local' })[0]
+// → { start: '2026-12-08T09:00:00', end: '2026-12-08T09:30:00', label: null }
+```
+
+**Errors.** Throws `RangeError` for an unknown `as`, a `limit` that isn't a whole number above 0, `slots(from)`
+without `limit`, a bad `now`, `seats` or `duration`. A `from` or `to` that isn't a time gives `[]`.
+
+**Limits.** The `limit` form searches up to `maxAdvance`, or 400 days without one, so it never runs forever. It can
+return fewer than `limit` slots.
+
+## next()
+
+```ts
+engine.next(time: TimeInput, options?: NextOptions): Slot | null
+```
+
+The first free slot that starts at or after `time`, or `null` when there's none within `maxAdvance` (or 400 days).
+Takes the options of `slots()` except `includeTaken` and `limit`.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30, gap: 10,
+  hours: { 'mon-sat': ['09:00-13:00', '17:00-19:00'] },
+  maxAdvance: 'P30D',
+})
+const now = '2026-12-07T08:00'
+
+shop.next('2026-12-08T13:00', { now, as: 'local' }) // → { start: '2026-12-08T17:00:00', end: '2026-12-08T17:30:00', label: null }
+shop.next('2027-03-01', { now })                    // → null
+```
+
+## count()
+
+```ts
+engine.count(from: TimeInput, to: TimeInput, options?: QueryOptions): number
+```
+
+The number of free slots that start in `[from, to)`: the same as `slots(from, to).length`, without building the list.
+Takes `now`, `bookings`, `duration`, `seats` and `type`.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'Asia/Kolkata', duration: 30, gap: 10, hours: { 'mon-sat': ['09:00-13:00', '17:00-19:00'] } })
+
+shop.count('2026-12-08', '2026-12-09', { now: '2026-12-07T08:00' }) // → 9
+```
+
+The resource engine has no `count()`: use `slots(service, from, to).length`.
+
+## freeTime()
+
+```ts
+import { freeTime } from '@neramjs/slots'
+freeTime(engine: SlotEngine, from: TimeInput, to: TimeInput, options?: FreeOptions): FreeRange[]
+```
+
+Free time as `{ start, end }` ranges, ignoring the slot grid: opening hours and sessions, minus breaks, blocked ranges
+and bookings, from `now + minNotice` to `now + maxAdvance`. Use it to show "free from 11:30 to 13:00". A separate
+export (0.6 KB), so apps that don't use it don't carry it.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `now`, `bookings`, `as` | as for `slots()` | |
+| `seats` | `1` | With capacity: time is free while this many places are left |
+| `type` | any | With places per type |
+
+```js
+import { createSlotEngine, freeTime } from '@neramjs/slots'
+
+const studio = createSlotEngine({
+  tz: 'Europe/London', duration: 60,
+  hours: { 'mon-fri': ['09:00-13:00', '14:00-18:00'] },
+  breaks: { daily: ['12:00-12:15'] },
+})
+const bookings = [{ start: '2027-03-15T10:00', end: '2027-03-15T11:30' }]
+
+freeTime(studio, '2027-03-15', '2027-03-16', { now: '2027-03-01T00:00', bookings, as: (d) => d.format('HH:mm') })
+// → [{ start: '09:00', end: '10:00' }, { start: '11:30', end: '12:00' }, { start: '12:15', end: '13:00' }, { start: '14:00', end: '18:00' }]
+```
+
+- Ranges that touch are merged. Time not on sale yet isn't free.
+- It takes a slot engine. For a [resource engine](/docs/slots/api/create-resource-engine), pass one resource's
+  engine: `freeTime(salon.engineFor('asha'), …)`. Passing the resource engine itself throws a `TypeError`.
+
+## Related
+
+- [`check()`](/docs/slots/api/check): one time, with a reason
+- [Basic availability](/docs/slots/basic-availability): the guide

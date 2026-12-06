@@ -1,0 +1,66 @@
+---
+title: API reference
+description: Every export of @neramjs/slots, with links to a page for each.
+---
+
+```js
+import {
+  createSlotEngine, createResourceEngine,
+  validateConfig, validateResourceConfig, SlotConfigError,
+  freeTime,
+  hold, confirm, cancel, reschedule, active,
+} from '@neramjs/slots'
+```
+
+## Engines
+
+| Export | Returns | Since |
+|---|---|---|
+| [`createSlotEngine(config, { rrule? })`](/docs/slots/api/create-slot-engine) | A `SlotEngine` for one schedule | 0.1.0 |
+| [`createResourceEngine(config, { rrule? })`](/docs/slots/api/create-resource-engine) | A `ResourceEngine` for several resources and services | 0.3.0 |
+| [`validateConfig(config, { rrule? })`](/docs/slots/api/config#validateconfig) | `{ ok, issues }`, without throwing | 0.1.0 |
+| [`validateResourceConfig(config, { rrule? })`](/docs/slots/api/config#validateresourceconfig) | `{ ok, issues }` for a resource config | 0.3.0 |
+| [`SlotConfigError`](/docs/slots/api/types-and-errors#slotconfigerror) | Thrown for a bad config | 0.1.0 |
+
+## Slot engine
+
+| Member | Returns |
+|---|---|
+| [`slots(from, to, options?)`](/docs/slots/api/slots), `slots(from, { limit })` | `Slot[]` |
+| [`next(time, options?)`](/docs/slots/api/slots#next) | `Slot \| null` |
+| [`count(from, to, options?)`](/docs/slots/api/slots#count) | `number` |
+| [`check(time, options?)`](/docs/slots/api/check) | `CheckResult` |
+| [`isSlot(time, options?)`](/docs/slots/api/check#isslot) | `boolean` |
+| [`verify(request, options?)`](/docs/slots/api/verify) | `CheckResult` with `stale-config` and `mismatch` |
+| [`hoursOn(date)`](/docs/slots/api/create-slot-engine#hourson) | `DayHours \| null` |
+| [`prepare(bookings)`](/docs/slots/api/create-slot-engine#prepare) | `PreparedBookings` |
+| [`toInstant(time)`](/docs/slots/api/create-slot-engine#toinstant) | epoch ms, or `NaN` |
+| `tz`, `config`, `version`, `toJSON()` | See [`createSlotEngine()`](/docs/slots/api/create-slot-engine#returns) |
+
+The resource engine's members are on [`createResourceEngine()`](/docs/slots/api/create-resource-engine#members).
+
+## Functions
+
+| Export | Returns | Since |
+|---|---|---|
+| [`freeTime(engine, from, to, options?)`](/docs/slots/api/slots#freetime) | Free time as `{ start, end }` ranges | 0.2.0 |
+| [`hold(engine, request, options?)`](/docs/slots/api/hold) | A `held` record | 0.3.0 |
+| [`confirm(booking, options?)`](/docs/slots/api/confirm) | A `confirmed` record, or `'expired'` | 0.3.0 |
+| [`cancel(booking, options?)`](/docs/slots/api/cancel) | A `cancelled` record | 0.3.0 |
+| [`reschedule(engine, booking, start, options?)`](/docs/slots/api/reschedule) | The record at its new time | 0.3.0 |
+| [`active(records, options?)`](/docs/slots/api/hold#active) | The records that still take a place | 0.3.0 |
+
+## Common options
+
+Every query takes these:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `now` | `Date.now()` | The current time. Pin it in tests. |
+| `bookings` | none | Bookings and busy times, as a list or [prepared](/docs/slots/api/create-slot-engine#prepare) |
+| `duration` | the window's | This booking's length (slot engine only) |
+| `seats` | `1` | Places needed |
+| `type` | any | Ticket type |
+
+Every key of the config is on [Configuration](/docs/slots/api/config). Reasons, errors and types are on
+[Types and errors](/docs/slots/api/types-and-errors). Nothing is deprecated in 0.3.0.

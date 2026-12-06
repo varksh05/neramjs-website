@@ -26,7 +26,8 @@ rrule(json).take(2, { from: '2026-12-01', as: 'local' }) // → ['2026-12-07T09:
 
 <Tabs items={['RFC 5545 text', 'JSON']}>
 <Tab value="RFC 5545 text">
-One `text` column. Readable by other calendar software, and what you need to export `.ics` files.
+One `text` column. Readable by other calendar software, and what you need to export `.ics` files. All-day
+rules don't write their zone in text: store `tz` next to it, or use JSON.
 </Tab>
 <Tab value="JSON">
 One `json` / `jsonb` column. Easy to query individual fields such as `freq` or `tz` in SQL.
@@ -50,7 +51,7 @@ event.with({ until: '2026-12-31' }).isInfinite() // → false
 
 ## Moved occurrences
 
-JSON keeps each [override](/docs/recur#move-one-occurrence) as it is. RFC 5545 text has no field for
+JSON keeps each [override](/docs/recur/moved-occurrences) as it is. RFC 5545 text has no field for
 a single moved time, so `toString()` writes the original time as an `EXDATE` and the new time as an `RDATE`.
 Both give the same dates. Only JSON keeps the link to the original time and the override's own `duration`.
 

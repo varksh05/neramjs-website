@@ -1,0 +1,58 @@
+---
+title: reschedule()
+description: Move a booking or a hold to a new time, checked against every other booking.
+---
+
+```ts
+import { reschedule } from '@neramjs/slots'
+reschedule(engine, booking: BookingRecord, start: TimeInput, options?: RescheduleOptions): LifecycleResult
+```
+
+New in 0.3.0. Checks the new start with the engine's `verify()` against every other active booking, and returns the
+record at its new time. The status stays the same. `rescheduledFrom` keeps the first start, however many times it
+moves.
+
+| Parameter | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `engine` | either engine | yes | | |
+| `booking` | a record | yes | | The booking to move |
+| `start` | `TimeInput` | yes | | The new start |
+| `options.now` | `TimeInput` | no | `Date.now()` | Text without an offset is read in the engine's zone |
+| `options.bookings` | records | no | none | Every record. The booking being moved is left out, matched by `id` or by being the same object. |
+| `options.resource` | `string` | no | the booking's | A resource engine only: move it to someone else |
+| `options.duration` | `Length` | no | the window's | A slot engine only: the new length |
+
+The booking keeps `seats`, `type`, `service` and your own fields.
+
+```js
+import { createSlotEngine, reschedule } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'UTC', duration: 30, hours: { 'mon-fri': ['09:00-12:00'] } })
+const now = '2027-04-01T09:00'
+const mine = { id: 'm', start: Date.parse('2027-04-05T09:00Z'), end: Date.parse('2027-04-05T09:30Z'), status: 'confirmed', note: 'window seat' }
+const other = { id: 'o', start: Date.parse('2027-04-05T10:00Z'), end: Date.parse('2027-04-05T10:30Z'), status: 'confirmed' }
+
+reschedule(shop, mine, '2027-04-05T10:00', { now, bookings: [mine, other] }).reason // → 'booked'
+
+const moved = reschedule(shop, mine, '2027-04-05T09:30', { now, bookings: [mine, other] }).booking
+new Date(moved.start).toISOString() // → '2027-04-05T09:30:00.000Z'
+moved.rescheduledFrom === mine.start // → true
+moved.note                           // → 'window seat'
+```
+
+| Booking | Result |
+|---|---|
+| `held` (not lapsed) or `confirmed`, new time free | `{ ok: true, booking }` |
+| new time not free | `{ ok: false, reason }`, any `verify()` reason |
+| `held`, lapsed | `{ ok: false, reason: 'expired' }` |
+| `cancelled` | `{ ok: false, reason: 'cancelled' }` |
+
+**Errors.** Throws a `RangeError` for a bad `now`.
+
+**Saving it.** Update the row in the same transaction as the check, as for a new booking: see
+[Concurrency and transactions](/docs/slots/concurrency).
+
+## Related
+
+- [`hold()`](/docs/slots/api/hold), [`cancel()`](/docs/slots/api/cancel)
+- [Booking lifecycle](/docs/slots/holds)

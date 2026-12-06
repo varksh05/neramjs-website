@@ -1,7 +1,7 @@
 ---
 icon: Calendar
 title: Calendar views
-description: Get start and end times for every occurrence that overlaps a day, week or month.
+description: Start and end times for every occurrence that overlaps a day, week or month, and rules in .ics files.
 ---
 
 `instances()` returns start and end times for every occurrence that overlaps a range. That includes one that
@@ -35,4 +35,56 @@ yoga.between(month, month.endOf('month')).map((d) => d.tz(viewerTz).format('ddd 
 ```
 
 `duration` accepts anything `neram.duration()` takes: `{ hours: 1 }`, `'PT45M'` or milliseconds. A
-[moved occurrence](/docs/recur#move-one-occurrence) with its own `duration` uses that instead.
+[moved occurrence](/docs/recur/moved-occurrences) with its own `duration` uses that instead.
+
+## Export to calendar apps
+
+An `.ics` event carries the rule lines from `toString()`. Add the event's own fields around them.
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const rule = rrule({ freq: 'weekly', byDay: 'TU', dtstart: '2026-12-01 18:00', tz: 'Asia/Kolkata', count: 10 })
+
+const ics = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'PRODID:-//Example//Yoga//EN',
+  'BEGIN:VEVENT',
+  'UID:yoga-1@example.com',
+  'DTSTAMP:20261201T000000Z',
+  'SUMMARY:Yoga',
+  ...rule.toString().split('\n'),
+  'DURATION:PT1H',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n')
+
+ics.split('\r\n').slice(7, 9)
+// → ['DTSTART;TZID=Asia/Kolkata:20261201T180000', 'RRULE:FREQ=WEEKLY;COUNT=10;BYDAY=TU']
+```
+
+`toString()` joins its lines with `\n`; RFC 5545 files use `\r\n`, so split and rejoin as above. A file that names a
+`TZID` should also include a `VTIMEZONE` block for it; most calendar apps know IANA names without one.
+
+## Import from calendar apps
+
+Pass an event's `DTSTART`, `RRULE`, `RDATE` and `EXDATE` lines to `rrule()`. Other lines are ignored, so a whole
+`VEVENT` block works too. Check [RFC 5545 compatibility](/docs/recur/rfc-5545) for what is ignored, such as
+`EXRULE` and `RECURRENCE-ID`.
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const vevent = `BEGIN:VEVENT
+UID:standup@example.com
+DTSTART;TZID=Europe/Paris:20261207T090000
+DTEND;TZID=Europe/Paris:20261207T091500
+RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=2
+END:VEVENT`
+
+rrule(vevent).instances('2026-12-01', '2027-01-01', { duration: { minutes: 15 }, as: 'local' })
+// → [{ start: '2026-12-07T09:00:00', end: '2026-12-07T09:15:00' }, { start: '2026-12-14T09:00:00', end: '2026-12-14T09:15:00' }]
+```
+
+`DTEND` is ignored: pass the event's length to `instances()` as `duration`.

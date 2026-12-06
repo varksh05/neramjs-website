@@ -1,0 +1,162 @@
+---
+icon: TimeZone
+title: Time zones and DST
+description: Which zone the hours are in, how times you pass in are read, showing slots in the visitor's zone, and what clock changes do.
+---
+
+Every engine has one zone, `tz`. Opening hours, `dates`, `holidays` and `blocked` ranges are all wall times in that
+zone. The server's zone and the visitor's zone never change which slots exist.
+
+## Times you pass in
+
+Any time argument (`from`, `to`, `now`, a time to check, a booking's `start` and `end`) can be:
+
+| Input | Read as |
+|---|---|
+| `'2027-03-29T09:00'` | a wall time in the engine's zone |
+| `'2027-03-29'` | midnight in the engine's zone (in zones that skip midnight, see [DST edge cases](/docs/slots/dst-edge-cases#when-midnight-doesnt-exist)) |
+| `'2027-03-29T08:00Z'`, `'2027-03-29T10:00+02:00'` | that instant |
+| a `Date`, epoch milliseconds, a neramjs value | that instant |
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const london = createSlotEngine({ tz: 'Europe/London', duration: 60, hours: { daily: ['09:00-10:00'] } })
+
+london.toInstant('2027-03-29T09:00')                 // → 1806307200000
+london.toInstant('2027-03-29T08:00Z')                // → 1806307200000
+london.toInstant(new Date('2027-03-29T08:00:00Z'))   // → 1806307200000
+london.toInstant('not a time')                       // → null
+```
+
+On 29 March 2027 London is on summer time (UTC+1), so 09:00 there is 08:00 UTC. A bad time gives `NaN`, which JSON
+prints as `null`; queries give the reason `'invalid'` instead of throwing.
+
+Results come back as epoch milliseconds from `check()` and `verify()`, and in the format you ask for with `as` from
+`slots()` and `next()`.
+
+## Showing slots in the visitor's zone
+
+The engine works in the business's zone. To show a visitor in New York when a London slot is for them, convert each
+time with an `as` function:
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const london = createSlotEngine({ tz: 'Europe/London', duration: 60, hours: { daily: ['09:00-10:00'] } })
+const now = '2027-03-01T00:00'
+
+const [slot] = london.slots('2027-03-29', '2027-03-30', { now, as: (d) => d.tz('America/New_York').format('ddd HH:mm z') })
+slot.start // → 'Mon 04:00 EDT'
+
+london.slots('2027-03-29', '2027-03-30', { now, as: 'record' })[0].start
+// → { utc: '2027-03-29T08:00:00.000Z', local: '2027-03-29T09:00:00', tz: 'Europe/London', epoch: 1806307200000, allDay: false }
+```
+
+| `as` | Gives |
+|---|---|
+| left out, `'neram'` | a neramjs value in the engine's zone |
+| `'iso'` | UTC ISO text, `'2027-03-29T08:00:00.000Z'` |
+| `'local'` | wall time in the engine's zone, `'2027-03-29T09:00:00'` |
+| `'zoned'` | wall time with offset and zone, `'2027-03-29T09:00:00+01:00[Europe/London]'` |
+| `'epoch'`, `'unix'` | milliseconds, seconds |
+| `'date'` | a `Date` |
+| `'record'` | all of the above as plain JSON, the same shape as recur and cron |
+| a function | whatever it returns, given each time as a neramjs value |
+
+The same slot, a 09:00 opening in India, in each format:
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'Asia/Kolkata', duration: 30, hours: { daily: ['09:00-10:00'] } })
+const first = (as) => shop.slots('2026-12-08', '2026-12-09', { now: '2026-12-07T08:00', as })[0].start
+
+first('iso')    // → '2026-12-08T03:30:00.000Z'
+first('local')  // → '2026-12-08T09:00:00'
+first('zoned')  // → '2026-12-08T09:00:00+05:30[Asia/Kolkata]'
+first('epoch')  // → 1796700600000
+first((d) => d.tz('Europe/London').format('ddd h:mm A')) // → 'Tue 3:30 AM'
+first().format('ddd HH:mm')                              // → 'Tue 09:00'
+```
+
+Store `'iso'` or `'epoch'`. Show `'local'` to staff, and a function's result to visitors.
+
+## Daylight saving time
+
+Hours are wall times, so a 09:00 opening stays 09:00 local time when the clocks change. The UTC time moves instead:
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const london = createSlotEngine({ tz: 'Europe/London', duration: 60, hours: { daily: ['09:00-10:00'] } })
+const now = '2027-03-01T00:00'
+const first = (date) => london.next(date, { now, as: 'iso' }).start
+
+first('2027-03-27') // → '2027-03-27T09:00:00.000Z'
+first('2027-03-28') // → '2027-03-28T08:00:00.000Z'
+```
+
+The clocks go forward on Sunday 28 March, so 09:00 in London is 09:00 UTC on Saturday and 08:00 UTC on Sunday.
+
+### Clocks going forward
+
+In London, 01:00 to 02:00 on 28 March 2027 doesn't happen: the clocks jump from 01:00 to 02:00. A window across that
+hour loses it.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const night = createSlotEngine({ tz: 'Europe/London', duration: 30, hours: { daily: ['00:00-04:00'] } })
+const now = '2027-03-01T00:00'
+const show = (d) => d.format('HH:mm Z')
+
+night.slots('2027-03-28', '2027-03-29', { now, as: show }).map((s) => s.start)
+// → ['00:00 +00:00', '00:30 +00:00', '02:00 +01:00', '02:30 +01:00', '03:00 +01:00', '03:30 +01:00']
+
+night.check('2027-03-28T01:30', { now }).reason // → 'invalid'
+```
+
+A wall time the clocks skip isn't a time, so `check()` says `'invalid'`. The 00:30 slot ends at 01:00 GMT, which is
+02:00 BST, and the next slot starts there.
+
+### Clocks going back
+
+On 31 October 2027 the hour from 01:00 to 02:00 happens twice. The slot grid is in wall time, so each wall time is
+offered once, at its first occurrence.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const night = createSlotEngine({ tz: 'Europe/London', duration: 30, hours: { daily: ['00:00-04:00'] } })
+const now = '2027-10-01T00:00'
+const show = (d) => d.format('HH:mm Z')
+
+night.slots('2027-10-31', '2027-11-01', { now, as: show }).map((s) => s.start)
+// → ['00:00 +01:00', '00:30 +01:00', '01:00 +01:00', '01:30 +01:00', '02:00 +00:00', '02:30 +00:00', '03:00 +00:00', '03:30 +00:00']
+
+new Date(night.check('2027-10-31T01:00', { now }).start).toISOString() // → '2027-10-31T00:00:00.000Z'
+night.check('2027-10-31T01:00+00:00', { now }).reason                  // → 'off-grid'
+```
+
+- `'01:00'` without an offset means the first 01:00 (BST).
+- The second 01:00 (GMT) is inside the window but isn't a slot start, so it's `'off-grid'`. No slot starts in the
+  repeated hour; the window has one real hour more, but it's not offered.
+- Slot lengths are real elapsed time. Every slot above is 30 minutes long.
+
+### Overnight windows
+
+In a window that runs past midnight, times after midnight follow the next day's clock change. A Saturday
+`'22:00-04:00'` window in London on 27 March 2027 loses 01:00, as above. See
+[Late nights](/docs/slots/opening-hours#late-nights).
+
+## Mistakes to avoid
+
+- **Storing wall times.** Save `verify()`'s `start` and `end` (epoch milliseconds) or `'iso'` text. Wall time without
+  a zone is ambiguous in the repeated hour.
+- **Using the server's zone.** `tz` is required so that the server's zone never decides. A server in UTC and a
+  browser in Tokyo build the same slots from the same config.
+- **Fixed UTC hours.** A config written in UTC (`tz: 'UTC'`) for a business in London opens an hour late (local
+  time) all summer. Name the business's zone.
+- **Old time-zone data.** Zone rules come from the runtime's `Intl`. A government that changes its rules needs an
+  updated Node.js or browser. See [neramjs time zones](/docs/time-zones).

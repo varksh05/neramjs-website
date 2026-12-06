@@ -1,26 +1,16 @@
 ---
 icon: CalendarCheck
-title: Booking slots
-description: Turn opening hours into bookable time slots, check a time in microseconds, and keep the frontend and backend in step with one config.
+title: What is Slots?
+description: Turn opening hours into bookable time slots, check a time in under a microsecond, and keep the frontend and backend in step with one config.
 ---
+
+`@neramjs/slots` works out which times can be booked. You describe opening hours once, as plain JSON: weekly
+hours, breaks, holidays, special dates, slot length. The engine then lists free slots, checks a time, and says why
+a time can't be booked.
 
 ```bash
 npm i neramjs @neramjs/slots
 ```
-
-`@neramjs/slots` is a separate package, so apps that don't take bookings don't download it. It builds on
-neramjs for time zones and daylight saving.
-
-You describe opening hours once, as plain JSON. The engine then answers:
-
-- which slots are free between two dates, or the next 10 free slots
-- whether a time can be booked, and if not, why not
-- the next free slot
-- the opening hours and breaks for one day
-
-The same config runs in the browser and on the server, so both always agree on which slots exist.
-
-## Your first slots
 
 ```js
 import { createSlotEngine } from '@neramjs/slots'
@@ -36,27 +26,90 @@ const now = '2026-12-07T08:00'      // pinned for the example; leave it out to u
 clinic.slots('2026-12-08', '2026-12-09', { now, as: (d) => d.format('HH:mm') }).map((s) => s.start)
 // → ['09:00', '09:40', '10:20', '11:00']
 
-clinic.isSlot('2026-12-08T09:40', { now }) // → true
-clinic.isSlot('2026-12-08T09:45', { now }) // → false
+clinic.check('2026-12-08T09:45', { now }).reason // → 'off-grid'
 ```
 
-A slot is offered only if it ends before its window closes. The 11:40 slot would end at 12:10, so it isn't listed.
+A slot is offered only if it ends inside its window. The 11:40 slot would end at 12:10, so it isn't listed. 09:45
+is inside the hours but isn't a slot start, so `check()` says `'off-grid'`.
 
-## Next steps
+## The problem it solves
+
+Every booking app writes the same loop: walk the opening hours, cut out breaks and holidays, skip what's booked,
+and convert between the business's zone and the visitor's. The hard parts are easy to get wrong:
+
+- **Daylight saving.** A clinic that opens at 09:00 in London opens at 09:00 local time all year, not at a fixed
+  UTC hour. The engine reads every time in the config's `tz` and handles the clock changes.
+- **Two copies of the rules.** The browser lists slots and the server saves bookings. If they disagree, people book
+  times that don't exist. Here both build the same engine from the same JSON, and `verify()` rejects a request made
+  with an older config.
+- **Saying why.** "Not available" isn't enough for a form. `check()` gives one of eleven [reason
+  codes](/docs/slots/api/types-and-errors#reason-codes): `closed`, `too-soon`, `booked` and so on.
+
+## When to use it, and when not to
+
+| Use slots for | Use something else for |
+|---|---|
+| appointments, classes, court and room hire, shows: anything booked in fixed slots | storing bookings, locking rows, sending reminders: your database and job queue |
+| a single schedule, or many staff, rooms or bays with their own hours | taking payments: your payment provider. Slots gives [holds](/docs/slots/holds) to pair with it. |
+| the same rules in the browser and on the server | picking a seat (F7 or F8): a seat map in your database. Slots counts [places](/docs/slots/capacity), not seat numbers. |
+| repeating events with exceptions | "every other Tuesday" as an event series: [`@neramjs/recur`](/docs/recur). Slots uses recur for [repeat rules](/docs/slots/recurring) in hours. |
+
+## Main concepts
+
+| Concept | What it is |
+|---|---|
+| Config | Plain JSON: `tz`, `hours`, `breaks`, `holidays`, `dates`, `periods`, slot `duration`, `gap` or `step`, `minNotice`, `maxAdvance`. See [Configuration](/docs/slots/api/config). |
+| Engine | What `createSlotEngine(config)` returns. It's immutable: build a new one when the rules change. |
+| Window | One stretch of opening hours, such as `'09:00-12:00'`. Slots are laid out on a grid inside it. |
+| Slot | A start and end on that grid that doesn't run past the window or into a break. |
+| Booking | Any `{ start, end }` range you pass in: a saved booking, a hold, or a busy time from another calendar. |
+| Reason | Why a time can't be booked, from `check()` and `verify()`. |
+| Version | A hash of the normalised config. The browser sends it back; the server rejects an old one. |
+
+<Flow
+  steps={[
+    { label: 'Config', note: 'plain JSON' },
+    { label: 'createSlotEngine()', note: 'checks it, builds the engine' },
+    [{ label: 'slots(), next(), count()', note: 'list' }, { label: 'check()', note: 'one time, with a reason' }, { label: 'verify()', note: 'on the server, before saving' }],
+    { label: 'Your database', note: 'saves the booking', muted: true },
+  ]}
+  caption="Your saved bookings go back into every call as the bookings option. Dashed: your app's job."
+/>
+
+## Guides
 
 <Cards>
-  <Card icon={<Icon name="Clock" />} title="Opening hours" href="/docs/slots/opening-hours" description="Windows, breaks, holidays, special dates and hours for a date range." />
-  <Card icon={<Icon name="Speed" />} title="Check a time" href="/docs/slots/checking" description="Whether a time can be booked, and why not." />
-  <Card icon={<Icon name="Database" />} title="Bookings and busy times" href="/docs/slots/bookings" description="Leave out booked slots and busy times from other calendars." />
-  <Card icon={<Icon name="Server" />} title="Frontend and backend" href="/docs/slots/sync" description="One config in the browser and on the server, checked again before saving." />
-  <Card icon={<Icon name="Hourglass" />} title="Services of different lengths" href="/docs/slots/service-lengths" description="One schedule, a duration per query." />
-  <Card icon={<Icon name="UserGroup" />} title="Capacity" href="/docs/slots/capacity" description="Classes, seminars and shows: places per slot and per ticket type." />
-  <Card icon={<Icon name="Ticket" />} title="Sessions" href="/docs/slots/sessions" description="Shows, classes and events at set times." />
-  <Card icon={<Icon name="Repeat" />} title="Repeat rules" href="/docs/slots/recurring" description="Alternate Saturdays, the first Monday closed." />
-  <Card icon={<Icon name="Hourglass" />} title="Holds and bookings" href="/docs/slots/holds" description="Hold a slot while the customer pays, then confirm, cancel or move it." />
-  <Card icon={<Icon name="Briefcase" />} title="Several resources" href="/docs/slots/several-resources" description="Staff, rooms, courts or bays, each with their own hours." />
+  <Card icon={<Icon name="Download" />} title="Installation" href="/docs/slots/installation" description="Packages, versions, ESM and CommonJS, TypeScript." />
+  <Card icon={<Icon name="Code" />} title="Quick start" href="/docs/slots/quick-start" description="A booking flow from config to saved booking in five steps." />
+  <Card icon={<Icon name="Calendar" />} title="Basic availability" href="/docs/slots/basic-availability" description="List slots, check a time, leave out bookings." />
+  <Card icon={<Icon name="Clock" />} title="Working hours and breaks" href="/docs/slots/opening-hours" description="Windows, breaks, slot length and overnight hours." />
+  <Card icon={<Icon name="Calendar" />} title="Holidays and special dates" href="/docs/slots/special-dates" description="Closed days, one-off hours, seasonal hours." />
+  <Card icon={<Icon name="TimeZone" />} title="Time zones and DST" href="/docs/slots/time-zones" description="Which zone the hours are in, and what clock changes do." />
+  <Card icon={<Icon name="Briefcase" />} title="Multiple resources" href="/docs/slots/several-resources" description="Staff, rooms, courts or bays, each with their own hours." />
+  <Card icon={<Icon name="Hourglass" />} title="Booking lifecycle" href="/docs/slots/holds" description="Hold, confirm, cancel and reschedule." />
 </Cards>
+
+## API
+
+| Export | What it does |
+|---|---|
+| [`createSlotEngine(config, options?)`](/docs/slots/api/create-slot-engine) | One schedule |
+| [`createResourceEngine(config, options?)`](/docs/slots/api/create-resource-engine) | Several resources, each with its own schedule, and services |
+| [`validateConfig()`](/docs/slots/api/config#validateconfig), [`validateResourceConfig()`](/docs/slots/api/config#validateresourceconfig) | Every config problem, without throwing |
+| [`freeTime(engine, from, to, options?)`](/docs/slots/api/slots#freetime) | Free time as ranges |
+| [`hold`](/docs/slots/api/hold), [`confirm`](/docs/slots/api/confirm), [`cancel`](/docs/slots/api/cancel), [`reschedule`](/docs/slots/api/reschedule), [`active`](/docs/slots/api/hold#active) | The booking lifecycle |
+| [`SlotConfigError`](/docs/slots/api/types-and-errors#slotconfigerror) | Thrown for a bad config |
 
 ## Limits
 
-- Storage, payments and notifications are up to your app. The engine only answers which times can be booked.
+- It computes availability. It doesn't store bookings, lock rows or take payments. Two requests for the same slot
+  can both pass `verify()` at the same moment: see [Concurrency and transactions](/docs/slots/concurrency).
+- Times are to the minute. Slot lengths, gaps and notice are whole minutes.
+- `next()` and `slots(from, { limit })` search up to `maxAdvance`, or 400 days without one.
+- A slot is a time, not a seat. Seat maps belong in your database.
+
+## Related packages
+
+- [`neramjs`](/docs): the required peer. Time zones, parsing and formatting of slot times.
+- [`@neramjs/recur`](/docs/recur): optional, for [repeat rules](/docs/slots/recurring) such as alternate Saturdays.
+- [`@neramjs/cron`](/docs/cron): not used by slots. Use it for background jobs, such as clearing old holds.

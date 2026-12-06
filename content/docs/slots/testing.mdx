@@ -1,0 +1,90 @@
+---
+icon: Bug
+title: Testing
+description: Pin the clock, test your config's rules and your booking flow, and catch config mistakes in CI.
+---
+
+The engine has no hidden state and no clock of its own: every query takes `now`. Pin it, and the same test gives the
+same result on any day, in any time zone, on any machine.
+
+## Pin `now`
+
+```js title="hours.test.js"
+import assert from 'node:assert/strict'
+import { createSlotEngine } from '@neramjs/slots'
+
+const rules = {                                  // or import your saved config
+  tz: 'Europe/London', duration: 45, gap: 15,
+  hours: { 'mon-fri': ['09:00-17:00'] }, breaks: { 'mon-fri': ['13:00-14:00'] },
+  holidays: ['2027-04-02'], minNotice: 'PT2H',
+}
+const engine = createSlotEngine(rules)
+const now = '2027-03-15T08:00'                  // a Monday morning, in the engine's zone
+
+// Lunch is never offered
+assert.equal(engine.check('2027-03-16T13:00', { now }).reason, 'outside-hours')
+// Two hours' notice
+assert.equal(engine.check('2027-03-15T09:00', { now }).reason, 'too-soon')
+// Good Friday is closed
+assert.equal(engine.check('2027-04-02T10:00', { now }).reason, 'closed')
+// A normal Tuesday has seven slots
+assert.equal(engine.count('2027-03-16', '2027-03-17', { now }), 7)
+```
+
+Run the test file with your test runner (`node --test`, Vitest, Jest). These tests are about your rules, not the
+library: the library's own behaviour is covered by its test suite.
+
+<Callout title="Not the machine's zone">
+A test that passes `now` without an offset is read in the engine's zone, so it doesn't depend on the `TZ` of the
+machine running it. Lifecycle functions without an engine (`confirm()`, `cancel()`, `active()`) need an offset or
+epoch milliseconds for the same reason.
+</Callout>
+
+## Test the clock changes your users meet
+
+Add a test for each clock change in your zone in the next year, at the hours you're open. If you're closed at night,
+there's nothing to see; if you open early or late, see [DST edge cases](/docs/slots/dst-edge-cases).
+
+```js
+import assert from 'node:assert/strict'
+import { createSlotEngine } from '@neramjs/slots'
+
+const bakery = createSlotEngine({ tz: 'Europe/Paris', duration: 30, hours: { daily: ['01:00-04:00'] } })
+const starts = bakery.slots('2027-03-28', '2027-03-29', { now: '2027-03-01T00:00', as: (d) => d.format('HH:mm') }).map((s) => s.start)
+
+assert.equal(starts.includes('02:30'), false)    // 02:00–03:00 doesn't exist in Paris that night
+starts // → ['01:00', '01:30', '03:00', '03:30']
+```
+
+## Test the booking flow
+
+Test your route or service with an in-memory list as `bookings`, and the lock with a real database: see
+[Concurrency and transactions](/docs/slots/concurrency), whose example runs two SQLite connections against one file.
+The [Express](/docs/slots/express) and [NestJS](/docs/slots/nestjs) pages show tests that call the app with a pinned
+clock.
+
+## Check configs in CI
+
+If configs live in files, check them with `validateConfig()`, which lists every problem without throwing:
+
+```js title="check-configs.js"
+import { validateConfig } from '@neramjs/slots'
+
+const configs = {
+  'london.json': { tz: 'Europe/London', duration: 30, hours: { 'mon-fri': ['09:00-17:00'] } },
+  'paris.json': { tz: 'Europe/Paris', duraton: 30, hours: { 'mon-fri': ['09:00-17:00'] } },
+}
+
+const problems = Object.entries(configs).flatMap(([file, config]) =>
+  validateConfig(config).issues.map((i) => `${file}: ${i.path}: ${i.message}`))
+
+problems
+// → ['paris.json: duraton: unknown key: did you mean "duration"?', 'paris.json: hours.mon-fri[0].duration: is required: set it (or step) on the window, or as duration at the top of the config']
+```
+
+In CI, exit with an error when `problems` isn't empty.
+
+## Snapshot the version
+
+`engine.version` changes when the normalised rules change. A test that pins it catches an accidental change to a
+config, and tells you when browsers holding the old version will get `'stale-config'`.

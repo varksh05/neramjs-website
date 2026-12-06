@@ -1,0 +1,120 @@
+---
+icon: Database
+title: Concurrency and transactions
+description: Why verify() isn't a lock, and how to stop two customers booking the same slot, with SQLite and PostgreSQL examples.
+---
+
+`verify()` answers "is this time free, given these bookings?" It can't know about a booking another request is
+saving at the same moment. Two customers who press "Book" together can both pass `verify()`, and both rows get saved.
+Slots holds no state, so stopping that is your database's job.
+
+<Flow
+  steps={[
+    { label: 'Start a transaction', note: 'that serialises bookings for this resource' },
+    { label: 'Load active bookings', note: 'for the day' },
+    { label: 'verify()', note: 'or hold()' },
+    [{ label: 'Insert and commit', note: 'when ok' }, { label: 'Roll back', note: 'and return the reason', muted: true }],
+  ]}
+  caption="The check and the insert must happen inside one transaction, or a second request can slip in between them."
+/>
+
+## Three ways to do it
+
+| Approach | How | Works with capacity | Notes |
+|---|---|---|---|
+| Serialise writes | SQLite `BEGIN IMMEDIATE`; PostgreSQL `pg_advisory_xact_lock` per resource, or `SELECT … FOR UPDATE` on the resource's row | yes | Simple and general. Requests for the same resource wait for each other. |
+| Exclusion constraint | PostgreSQL `EXCLUDE USING gist (resource WITH =, during WITH &&)` | no: one booking per time | The database rejects overlaps even if your code forgets to check. |
+| Serializable isolation | `SET TRANSACTION ISOLATION LEVEL SERIALIZABLE`, retry on a serialization failure | yes | Needs a retry loop. |
+
+Use the first unless you have a reason not to. Add the second as a safety net when each slot holds one booking.
+
+## SQLite
+
+`BEGIN IMMEDIATE` takes the write lock at the start of the transaction, so a second writer waits (or fails with
+`SQLITE_BUSY`) until the first commits. This example uses Node.js's built-in `node:sqlite` and two connections to one
+database file, as two server processes would.
+
+```js title="book.js"
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createSlotEngine } from '@neramjs/slots'
+
+const engine = createSlotEngine({ tz: 'Europe/London', duration: 45, gap: 15, hours: { 'mon-fri': ['09:00-17:00'] } })
+const file = join(mkdtempSync(join(tmpdir(), 'slots-')), 'bookings.db')
+new DatabaseSync(file).exec('CREATE TABLE bookings (id INTEGER PRIMARY KEY, start_ms INTEGER, end_ms INTEGER)')
+
+function book(db, request, now) {
+  db.exec('BEGIN IMMEDIATE')                      // take the write lock before reading
+  try {
+    const bookings = db.prepare('SELECT start_ms AS start, end_ms AS end FROM bookings WHERE start_ms < ? AND end_ms > ?')
+      .all(engine.toInstant(request.start) + 86_400_000, engine.toInstant(request.start) - 86_400_000)
+    const result = engine.verify(request, { now, bookings })
+    if (!result.ok) {
+      db.exec('ROLLBACK')
+      return result.reason
+    }
+    db.prepare('INSERT INTO bookings (start_ms, end_ms) VALUES (?, ?)').run(result.start, result.end)
+    db.exec('COMMIT')
+    return 'saved'
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK')
+    throw error
+  }
+}
+```
+
+```js title="race.js"
+const server1 = new DatabaseSync(file, { timeout: 0 })   // two connections: two server processes
+const server2 = new DatabaseSync(file, { timeout: 0 })
+const now = '2027-03-15T08:00'
+const request = { start: '2027-03-16T10:00', version: engine.version }
+
+server1.exec('BEGIN IMMEDIATE')                     // server 1 is mid-booking…
+let error
+try {
+  book(server2, request, now)                       // …so server 2 can't start its own
+} catch (e) {
+  error = e
+}
+error.errcode                                       // → 5
+server1.exec('ROLLBACK')
+
+book(server1, request, now) // → 'saved'
+book(server2, request, now) // → 'booked'
+```
+
+`errcode` 5 is `SQLITE_BUSY`. In a real server, give each connection a `timeout` (such as 5000 ms) so the second
+request waits for the first to commit, then sees its booking and gets `'booked'`.
+
+## PostgreSQL
+
+In PostgreSQL, take a transaction-scoped advisory lock on the resource before reading its bookings. Requests for other
+resources don't wait. The [PostgreSQL integration](/docs/slots/postgresql) page runs this against a real PostgreSQL
+(PGlite), together with an exclusion constraint.
+
+```sql
+BEGIN;
+SELECT pg_advisory_xact_lock(hashtext('dr-rao'));          -- one booking at a time for this resource
+SELECT start_at, end_at FROM bookings
+ WHERE resource = 'dr-rao' AND start_at < $2 AND end_at > $1
+   AND (status = 'confirmed' OR (status = 'held' AND held_until > now()));
+-- run verify() in your app; if ok:
+INSERT INTO bookings (resource, start_at, end_at, status) VALUES ('dr-rao', $3, $4, 'confirmed');
+COMMIT;                                                     -- the lock is released here
+```
+
+## Holds and payments
+
+The same applies to [`hold()`](/docs/slots/api/hold): run it inside the transaction, and insert the hold before
+committing. Confirming a hold doesn't need the lock, because a live hold already has its place. See
+[Booking expiration](/docs/slots/booking-expiration).
+
+## Checklist
+
+- Load bookings inside the transaction, after taking the lock. Bookings read before it may be stale.
+- Load only active ones: confirmed, and holds that haven't lapsed ([`active()`](/docs/slots/api/hold#active)).
+- Save the `start` and `end` that `verify()` returns.
+- Keep the transaction short: no network calls, such as to a payment provider, while holding the lock.
+- With several app servers, the lock must be in the database, not in memory.

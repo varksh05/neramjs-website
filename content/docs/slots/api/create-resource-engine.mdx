@@ -1,0 +1,86 @@
+---
+title: createResourceEngine()
+description: Several staff, rooms, courts or bays, each with their own schedule, and services of different lengths.
+---
+
+```ts
+function createResourceEngine(config: ResourceConfig, options?: EngineOptions): ResourceEngine
+```
+
+New in 0.3.0. Each resource is a full slot schedule. A booking blocks only its own resource, and a service can be
+done by any resource that lists it. The guide is [Multiple resources](/docs/slots/several-resources).
+
+## Config
+
+| Key | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `tz` | `string` | yes | | The zone every resource's hours are in |
+| `services` | `Record<id, { duration, after?, label? }>` | yes | | `duration`: the customer's time. `after`: time the resource stays busy afterwards (clean-up), 0 by default. |
+| `resources` | `ResourceSpec[]` | yes | | Each has an `id`, the `services` it offers, and any slot config keys: `hours`, `breaks`, `holidays`, `dates`, `periods`, `blocked`, `capacity`, `sessions`, `recurring`, `salesOpen`. |
+| `step` | `Length` | no | 15 minutes | Time between start times, for every service |
+| `assign` | `'first' \| 'least-busy'` | no | `'first'` | Who `verify()` gives a booking to when several are free: config order, or the fewest booked minutes that day |
+| `holidays` | `DateString[]` | no | none | Days every resource is closed. Each resource can add its own. |
+| `minNotice`, `maxAdvance`, `salesOpen` | | no | none | As in a [slot config](/docs/slots/api/config), for everyone |
+
+`options.rrule` is as for [`createSlotEngine()`](/docs/slots/api/create-slot-engine).
+
+## Members
+
+| Member | Returns |
+|---|---|
+| `slots(service, from, to, options?)`, `slots(service, from, { limit })` | `{ start, end, service, label, resources }` for each start where at least one resource is free. `resources` lists every free one, in config order. |
+| `next(service, time, options?)` | The first such start at or after `time`, or `null` |
+| `check(service, time, options?)` | `{ ok, reason, start, end, duration, label, service, resources }` |
+| `verify(request, { now, bookings })` | As `check()`, with the one `resource` that takes the booking |
+| `hoursOn(resource, date)` | That resource's [day](/docs/slots/api/create-slot-engine#hourson), or `null` for an unknown resource or date |
+| `engineFor(resource)` | That resource's own `SlotEngine`, or `null`. Use it for `freeTime()` or anything else a slot engine does. |
+| `resources`, `services` | The ids, in config order |
+| `tz`, `config`, `version`, `toJSON()`, `toInstant()` | As for a slot engine |
+
+Query options are `now`, `bookings`, `resource` (an id, or `'any'`, the default), `seats`, `type`, and `as` and
+`limit` for `slots()` and `next()`. There's no per-query `duration`: each service has its own. There's no `count()`
+or `isSlot()`: use `slots(…).length` and `check(…).ok`.
+
+Bookings are `{ resource, start, end, service?, seats?, type? }`. With `service`, the booking also blocks that
+service's `after` time.
+
+## Example
+
+```js
+import { createResourceEngine } from '@neramjs/slots'
+
+const salon = createResourceEngine({
+  tz: 'UTC',
+  assign: 'least-busy',
+  services: { haircut: { duration: 45, after: 15 } },
+  resources: [
+    { id: 'asha', services: ['haircut'], hours: { mon: ['09:00-12:00'] } },
+    { id: 'ravi', services: ['haircut'], hours: { mon: ['10:00-12:00'] } },
+  ],
+})
+const now = '2027-04-01T00:00'
+const bookings = [{ resource: 'asha', service: 'haircut', start: '2027-04-05T09:00', end: '2027-04-05T09:45' }]
+
+salon.check('haircut', '2027-04-05T09:45', { now, bookings }).reason      // → 'booked'
+salon.check('haircut', '2027-04-05T10:00', { now, bookings }).resources   // → ['asha', 'ravi']
+salon.verify({ service: 'haircut', start: '2027-04-05T10:00' }, { now, bookings }).resource // → 'ravi'
+salon.engineFor('ravi').hoursOn('2027-04-05').open[0].from                // → '10:00'
+```
+
+- 09:45 is taken because Asha's 09:00 haircut keeps her busy until 10:00 (45 minutes plus 15 `after`), and Ravi
+  starts at 10:00.
+- At 10:00 both are free. With `'least-busy'`, `verify()` picks Ravi, who has no booked minutes that day.
+
+## Errors
+
+- A bad config throws [`SlotConfigError`](/docs/slots/api/types-and-errors#slotconfigerror), with paths such as
+  `resources[1].hours.mon[0]`. [`validateResourceConfig()`](/docs/slots/api/config#validateresourceconfig) lists the
+  problems without throwing.
+- `slots()` and `next()` throw a `RangeError` for an unknown service. `check()` and `verify()` give `'invalid'` for an
+  unknown service or resource, since those usually come from a request.
+- `bookings` that isn't a list throws a `RangeError`.
+
+## Related
+
+- [Multiple resources](/docs/slots/several-resources) and [Salons, clinics and teams](/docs/slots/teams)
+- [`hold()`](/docs/slots/api/hold) works with a resource engine too

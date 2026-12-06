@@ -1,0 +1,77 @@
+---
+title: hold(), active()
+description: Take a place for a few minutes while the customer pays, and pick out the records that still take a place.
+---
+
+## hold()
+
+```ts
+import { hold } from '@neramjs/slots'
+hold(engine: SlotEngine | ResourceEngine, request: HoldRequest, options?: HoldOptions): LifecycleResult
+```
+
+New in 0.3.0. Runs the engine's [`verify()`](/docs/slots/api/verify) against the [active](#active) records, and
+returns a new record with `status: 'held'` for you to save. Nothing is stored by the library.
+
+| Parameter | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `engine` | either engine | yes | | |
+| `request` | `HoldRequest` | yes | | As for `verify()`: `start`, and optionally `end`, `version`, `seats`, `type`, `session`, `duration`; `service` and `resource` for a resource engine |
+| `options.now` | `TimeInput` | no | `Date.now()` | Text without an offset is read in the engine's zone |
+| `options.bookings` | records | no | none | Every record so far. Lapsed holds and cancelled bookings are left out for you. |
+| `options.ttl` | `Length` | no | 10 minutes | How long the hold lasts |
+| `options.id` | `string` | no | none | Copied onto the record |
+
+**Returns** `{ ok: true, booking }` or `{ ok: false, reason }`. The booking has the server's `start` and `end` (epoch
+milliseconds), `status: 'held'`, `heldUntil`, `id` if given, and `seats`, `type`, `session`, `service` and `resource`
+when they apply. `reason` is any [`verify()` reason](/docs/slots/api/types-and-errors#reason-codes).
+
+```js
+import { createSlotEngine, hold } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'UTC', duration: 30, hours: { 'mon-fri': ['09:00-12:00'] } })
+const now = Date.parse('2027-04-01T09:00Z')
+
+const held = hold(shop, { start: '2027-04-05T09:00', version: shop.version }, { now, ttl: 'PT15M', id: 'b-1' })
+held.booking
+// → { id: 'b-1', start: 1806915600000, end: 1806917400000, status: 'held', heldUntil: 1806570900000 }
+new Date(held.booking.start).toISOString() // → '2027-04-05T09:00:00.000Z'
+held.booking.heldUntil - now               // → 900000
+
+hold(shop, { start: '2027-04-05T09:00' }, { now, bookings: [held.booking] }).reason // → 'booked'
+```
+
+**Errors.** Throws a `RangeError` for a `ttl` under one minute or that can't be read, and for a bad `now`.
+
+## active()
+
+```ts
+import { active } from '@neramjs/slots'
+active(records: readonly Record[] | null, options?: { now?: TimeInput }): Record[]
+```
+
+The records that still take a place: `status: 'confirmed'`, no `status` at all (bookings from before you used holds),
+and `'held'` with `heldUntil` after `now`. Pass the result as `bookings` to any engine call.
+
+```js
+import { active } from '@neramjs/slots'
+
+const records = [
+  { id: 1, status: 'confirmed' },
+  { id: 2 },
+  { id: 3, status: 'held', heldUntil: Date.parse('2027-04-01T09:10Z') },
+  { id: 4, status: 'held', heldUntil: Date.parse('2027-04-01T08:59Z') },
+  { id: 5, status: 'cancelled' },
+]
+active(records, { now: '2027-04-01T09:00Z' }).map((r) => r.id) // → [1, 2, 3]
+active(null) // → []
+```
+
+`active()` has no engine, so `now` must be epoch milliseconds, a `Date`, or ISO text with an offset. Text without an
+offset throws a `RangeError` rather than guess a zone. The same rule in SQL is on
+[Booking lifecycle](/docs/slots/holds#which-records-count).
+
+## Related
+
+- [`confirm()`](/docs/slots/api/confirm), [`cancel()`](/docs/slots/api/cancel), [`reschedule()`](/docs/slots/api/reschedule)
+- [Booking expiration](/docs/slots/booking-expiration)

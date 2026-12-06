@@ -39,7 +39,11 @@ each plugin and date-fns with each function you import. The optional packages ad
 |---|---|
 | `@neramjs/recur` | 6.6 KB |
 | `@neramjs/cron` | 2.6 KB |
-| `@neramjs/slots` | 6.6 KB |
+| `@neramjs/slots`, `createSlotEngine` only | 11.1 KB |
+| `@neramjs/slots`, every export | 14.5 KB |
+
+Measured with `@neramjs/recur` 0.3.1, `@neramjs/cron` 0.3.0 and `@neramjs/slots` 0.3.0, each bundled with
+`neramjs` minus `neramjs` alone.
 
 Day.js has the smallest core and the largest plugin ecosystem; date-fns tree-shakes per function; Luxon is a
 mature time-zone-first library. neramjs is new (0.x), while those three have years of production use.

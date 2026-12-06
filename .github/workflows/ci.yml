@@ -27,5 +27,13 @@ jobs:
       - run: npm ci
       # Every ```js block in content/docs runs against the neramjs version in package.json.
       - run: npm run check:examples
+      # Blocks that import Express, PGlite, Drizzle, React or NestJS, with the versions pinned in
+      # scripts/check-integrations/package.json.
+      - run: npm --prefix scripts/check-integrations ci --no-audit --no-fund
+      - run: npm run check:integrations
+      # Every export of each package is named in its docs.
+      - run: npm run check:exports
       - run: npm run types:check
       - run: npm run build
+      # Internal links and anchors, after the build has generated the changelog pages.
+      - run: npm run check:links

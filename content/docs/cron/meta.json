@@ -4,8 +4,13 @@
   "icon": "Timer",
   "root": true,
   "pages": [
-    "---Guides---",
+    "---Getting started---",
     "index",
+    "---Guides---",
+    "syntax",
+    "time-zones",
+    "next-runs",
+    "schedulers",
     "---Reference---",
     "api",
     "changelog"

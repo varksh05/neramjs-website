@@ -1,0 +1,17 @@
+{
+  "title": "API reference",
+  "pages": [
+    "index",
+    "create-slot-engine",
+    "create-resource-engine",
+    "slots",
+    "check",
+    "verify",
+    "hold",
+    "confirm",
+    "cancel",
+    "reschedule",
+    "config",
+    "types-and-errors"
+  ]
+}

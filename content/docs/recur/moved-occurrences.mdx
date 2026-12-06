@@ -1,0 +1,90 @@
+---
+icon: Exchange
+title: Moved occurrences
+description: Move one occurrence of a series to another time, with its own length, without changing the rule.
+---
+
+To reschedule one meeting without changing the series, add an override. This is RFC 5545's `RECURRENCE-ID`.
+
+```ts
+overrides: { original: NeramInput, start: NeramInput, duration?: DurationInput }[]
+```
+
+| Field | Meaning |
+|---|---|
+| `original` | the occurrence's usual time, as the rule produces it |
+| `start` | its new time |
+| `duration` | optional: its own length, used by `instances()` for this occurrence only |
+
+Strings without an offset are wall times in the rule's `tz`, like `dtstart`.
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const sync = rrule({
+  freq: 'weekly',
+  byDay: 'TU',
+  dtstart: '2026-12-01 10:00',
+  tz: 'Asia/Kolkata',
+  count: 4,
+  overrides: [{ original: '2026-12-08 10:00', start: '2026-12-10 15:00', duration: { hours: 2 } }],
+})
+
+sync.all({ as: 'local' })
+// → ['2026-12-01T10:00:00', '2026-12-10T15:00:00', '2026-12-15T10:00:00', '2026-12-22T10:00:00']
+
+sync.includes('2026-12-08 10:00') // → false
+sync.includes('2026-12-10 15:00') // → true
+sync.between('2026-12-10', '2026-12-11', { as: 'record' })[0].original // → '2026-12-08T04:30:00.000Z'
+
+sync.instances('2026-12-10', '2026-12-11', { duration: { hours: 1 }, as: 'local' })
+// → [{ start: '2026-12-10T15:00:00', end: '2026-12-10T17:00:00' }]
+```
+
+## How a moved occurrence behaves
+
+- It shows up in every query at its new time, even when that is before `dtstart` or after the end.
+- `count` still counts it at its original time, so the series keeps the same number of occurrences.
+- `as: 'record'` adds `original`: the UTC ISO time it was moved from.
+- `instances()` uses its own `duration` when it has one, and the query's otherwise.
+- A `start` that daylight saving skips moves forward, as `dtstart` does.
+
+## Rules
+
+These mistakes throw `RangeError`:
+
+| Mistake | Message |
+|---|---|
+| `original` isn't an occurrence of the rule | `override original … is not an occurrence of the rule` |
+| the same occurrence is moved twice | `… is overridden twice` |
+| two overrides move to the same time | `two overrides move to …` |
+| the occurrence is also in `exdate` | `… is in exdate; an occurrence can be cancelled or moved, not both` |
+| moving onto an occurrence that is still in place | `an override moves onto …, which is already an occurrence; cancel that one with exdate first` |
+| an override without `original` or `start` | `each override needs { original, start }` |
+| a negative `duration` | `an override duration must be zero or more` |
+
+An override can move onto a time that is cancelled with `exdate`.
+
+## Move it again, or undo the move
+
+Overrides are a list. Replace it with `with()`.
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const rule = rrule({
+  freq: 'daily', dtstart: '2026-12-07 09:00', tz: 'UTC', count: 3,
+  overrides: [{ original: '2026-12-08 09:00', start: '2026-12-08 11:00' }],
+})
+
+rule.with({ overrides: [{ original: '2026-12-08 09:00', start: '2026-12-08 14:00' }] }).all({ as: 'local' })
+// → ['2026-12-07T09:00:00', '2026-12-08T14:00:00', '2026-12-09T09:00:00']
+rule.with({ overrides: [] }).all({ as: 'local' })
+// → ['2026-12-07T09:00:00', '2026-12-08T09:00:00', '2026-12-09T09:00:00']
+```
+
+## Storing
+
+`toJSON()` keeps each override as it is. RFC 5545 text has no field for one moved time, so `toString()` writes
+the original as an `EXDATE` and the new time as an `RDATE`. Both give the same dates, but only JSON keeps the link
+to the original and the override's `duration`. See [Storing rules](/docs/recur/storing-rules#moved-occurrences).

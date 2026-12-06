@@ -1,0 +1,78 @@
+---
+icon: TimeZone
+title: Time zones and DST
+description: Which zone a cron schedule runs in, and what happens when clocks go forward or back.
+---
+
+## The schedule's zone
+
+A schedule reads its expression as wall-clock times in `tz`.
+
+| `tz` | Zone used |
+|---|---|
+| given | that zone: an IANA name, `'UTC'` or a fixed offset |
+| left out | the neram default zone: `neram.config({ zone })`, or the runtime's zone until you set one |
+
+```js
+import { neram } from 'neramjs'
+import { cron } from '@neramjs/cron'
+
+cron('0 9 * * *', { tz: 'Europe/London' }).tz // → 'Europe/London'
+
+neram.config({ zone: 'Asia/Tokyo' })
+cron('0 9 * * *').tz // → 'Asia/Tokyo'
+neram.config({ zone: 'local' }) // back to the default
+```
+
+Always pass `tz` on a server. A schedule without one runs at different times on machines in different zones.
+
+## One schedule, many zones
+
+Each job can have its own zone, so a digest at 07:00 local time is one schedule per zone:
+
+```js
+import { cron } from '@neramjs/cron'
+
+const from = '2026-12-04T00:00Z'
+
+cron('0 7 * * *', { tz: 'Asia/Kolkata' }).after(from, { as: 'iso' })     // → '2026-12-04T01:30:00.000Z'
+cron('0 7 * * *', { tz: 'Europe/London' }).after(from, { as: 'iso' })    // → '2026-12-04T07:00:00.000Z'
+cron('0 7 * * *', { tz: 'America/New_York' }).after(from, { as: 'iso' }) // → '2026-12-04T12:00:00.000Z'
+```
+
+## Daylight saving
+
+| Change | What happens | Example in New York |
+|---|---|---|
+| Clocks go forward, skipping a time | a run in the gap moves forward by the gap | `30 2 * * *` runs at 03:30 on 14 March 2027 |
+| Clocks go back, repeating a time | it runs once, at the first (summer-time) one | `30 1 * * *` runs once on 1 November 2026, at 01:30 EDT |
+| A moved run lands on another run | it runs once | `30 2,3 * * *` runs once, at 03:30, on 14 March 2027 |
+
+```js
+import { cron } from '@neramjs/cron'
+
+const ny = 'America/New_York'
+
+cron('30 2 * * *', { tz: ny }).between('2027-03-13', '2027-03-15', { as: 'zoned' })
+// → ['2027-03-13T02:30:00-05:00[America/New_York]', '2027-03-14T03:30:00-04:00[America/New_York]']
+
+cron('30 1 * * *', { tz: ny }).between('2026-11-01', '2026-11-02', { as: 'zoned' })
+// → ['2026-11-01T01:30:00-04:00[America/New_York]']
+
+cron('*/30 1 * * *', { tz: ny }).between('2026-11-01', '2026-11-01 23:00', { as: 'zoned' })
+// → ['2026-11-01T01:00:00-04:00[America/New_York]', '2026-11-01T01:30:00-04:00[America/New_York]']
+
+cron('30 2,3 * * *', { tz: ny }).between('2027-03-14', '2027-03-15', { as: 'zoned' })
+// → ['2027-03-14T03:30:00-04:00[America/New_York]']
+```
+
+So a job never runs twice in the repeated hour, and never silently skips the day of a spring change.
+
+<Callout title="Need every elapsed hour?">
+Wall-clock schedules skip the repeated hour, as most cron daemons do. For a job that must run every 60 minutes of
+real time, schedule it in `'UTC'`.
+</Callout>
+
+## Strings in queries
+
+A date string without an offset passed to a query or to `start` and `end` is read in the schedule's `tz`.

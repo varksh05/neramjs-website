@@ -1,0 +1,62 @@
+---
+icon: Migrate
+title: Upgrading NeramJS
+description: What changes between NeramJS versions, and what to do about it.
+---
+
+Before 1.0, a minor version (0.2 → 0.3) can include breaking changes. A patch version (0.3.0 → 0.3.1) never does.
+Every change is in the changelogs: [neramjs](/docs/changelog), [recur](/docs/recur/changelog),
+[cron](/docs/cron/changelog) and [slots](/docs/slots/changelog).
+
+## neramjs 0.2 → 0.3
+
+Repeat rules and cron moved out of neramjs into their own packages, so apps that only need dates install less.
+The API and the answers are the same.
+
+<Steps>
+<Step>
+
+Install the package you use:
+
+```bash
+npm i neramjs@^0.3 @neramjs/recur   # rrule, parseRRule, RRule
+npm i neramjs@^0.3 @neramjs/cron    # cron, Cron
+```
+
+</Step>
+<Step>
+
+Change the imports:
+
+```diff
+- import { rrule, cron } from 'neramjs/recur'
++ import { rrule } from '@neramjs/recur'
++ import { cron } from '@neramjs/cron'
+```
+
+</Step>
+<Step>
+
+On a page without a bundler, replace `neram.recur.global.js` with `recur.global.js` and/or `cron.global.js`,
+loaded after `neram.global.js`. Both still add to `neram.recur`. See
+[Script tags](/docs/ecosystem#script-tags).
+
+</Step>
+</Steps>
+
+`neramjs/recur/min` is gone too. Nothing else changed.
+
+## neramjs 0.1 → 0.2
+
+No breaking changes. 0.2.0 added the `disambiguation` option and `overrides` for repeat rules.
+
+## @neramjs/slots
+
+No release so far has breaking changes. 0.2.0 and 0.3.0 add features only, and every version accepts
+`neramjs` 0.2.8 or 0.3. See the [slots changelog](/docs/slots/changelog).
+
+## Upgrading packages together
+
+`@neramjs/recur` and `@neramjs/cron` check that the installed neramjs has matching internals when they load. If it
+doesn't, they throw, so a version mismatch never gives wrong dates. Upgrade neramjs and these packages together.
+See [Version compatibility](/docs/ecosystem#version-compatibility).

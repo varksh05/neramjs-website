@@ -1,0 +1,123 @@
+---
+title: Configuration
+description: Every key of a slot config, with types and defaults, plus validateConfig(), validateResourceConfig() and the JSON Schema.
+---
+
+A config is plain JSON. [`createSlotEngine()`](/docs/slots/api/create-slot-engine) checks all of it and throws one
+[`SlotConfigError`](/docs/slots/api/types-and-errors#slotconfigerror) listing every problem. The resource config is on
+[`createResourceEngine()`](/docs/slots/api/create-resource-engine#config).
+
+## Keys
+
+| Key | Type | Default | Meaning | Guide |
+|---|---|---|---|---|
+| `tz` | `string` | required | The zone the hours are in, such as `'Asia/Kolkata'` | [Time zones](/docs/slots/time-zones) |
+| `hours` | `{ [dayKey]: Window[] }` | required, unless `sessions` or `recurring` is set | Weekly windows. The later key wins for a day two keys cover. | [Working hours](/docs/slots/opening-hours) |
+| `duration` | `Length` | one `step` | Default slot length | [Working hours](/docs/slots/opening-hours#windows) |
+| `gap` | `Length` | 0 | Default time between one slot's end and the next one's start | |
+| `step` | `Length` | `duration + gap` | Default time between slot starts. One of `duration` and `step` is required. | |
+| `breaks` | `{ [dayKey]: ClockRange[] }` | none | Cut out of the windows. Every key that covers a day adds its breaks. | [Breaks](/docs/slots/opening-hours#breaks) |
+| `holidays` | `DateString[]` | none | Closed all day | [Special dates](/docs/slots/special-dates) |
+| `dates` | `{ [date]: Window[] }` | none | Hours for one date. `[]` closes it. | [Special dates](/docs/slots/special-dates) |
+| `periods` | `Period[]` | none | Other hours between two dates, or from a date on | [Seasonal hours](/docs/slots/special-dates#seasonal-hours-periods) |
+| `recurring` | `RecurringSpec[]` | none | RRULE repeat rules. Needs `rrule` from `@neramjs/recur`. | [Recurring availability](/docs/slots/recurring) |
+| `sessions` | `SessionSpec[]` | none | Set-time shows, classes and events | [Sessions](/docs/slots/sessions) |
+| `blocked` | `TimeRange[]` | none | One-off ranges that can't be booked | [Special dates](/docs/slots/special-dates#holidays-and-one-off-dates) |
+| `capacity` | `number \| { [type]: number }` | 1 | Bookings each slot holds | [Capacity](/docs/slots/capacity) |
+| `salesOpen` | `TimeInput` | none | When booking opens | [Sessions](/docs/slots/sessions#when-booking-opens) |
+| `minNotice` | `Length` | 0 | `now + minNotice` is the earliest bookable start | |
+| `maxAdvance` | `Length \| null` | `null`, no limit | `now + maxAdvance` is the latest | |
+
+- **Lengths** (`Length`): whole minutes (`30`), an ISO 8601 duration (`'PT2H'`, `'P30D'`), a duration object
+  (`{ hours: 2 }`) or a neramjs Duration.
+- **Day keys**: `mon`, `mon-fri`, `fri-mon`, `sat,sun`, `daily`. See [Day keys](/docs/slots/opening-hours#day-keys).
+- **Windows**: `'09:00-13:00'` or `{ time, duration, gap, step, capacity, salesOpen, label, breaks }`. See
+  [Windows](/docs/slots/opening-hours#windows).
+- **Times of day** are `'HH:mm'` from `'00:00'` to `'24:00'`. A range that ends before it starts runs past midnight.
+
+## validateConfig()
+
+```ts
+validateConfig(config: unknown, options?: EngineOptions): ValidationResult
+```
+
+Every problem as `{ path, message }`, without throwing: `{ ok: true, issues: [] }` or `{ ok: false, issues }`. Use it
+to show problems next to the fields of an admin form. Pass `{ rrule }` if the config can have `recurring` rules.
+
+```js
+import { createSlotEngine, validateConfig, SlotConfigError } from '@neramjs/slots'
+
+const config = { tz: 'Asia/Kolkata', duraton: 30, hours: { mon: ['17:00-17:00'] }, minNotice: 'PT2H', maxAdvance: 'PT1H' }
+
+validateConfig(config).issues.map((i) => i.path)
+// → ['duraton', 'maxAdvance', 'hours.mon[0]', 'hours.mon[0].duration']
+
+validateConfig(config).issues[0].message // → 'unknown key: did you mean "duration"?'
+
+let error
+try {
+  createSlotEngine(config)
+} catch (e) {
+  error = e
+}
+error instanceof SlotConfigError // → true
+error instanceof RangeError      // → true
+error.issues.length              // → 4
+```
+
+
+### What it reports
+
+Besides values that can't be read:
+
+- an unknown key, with a suggestion when it's close to a real one
+- `maxAdvance` shorter than `minNotice`
+- a window that can never offer a slot, because the slot is longer than the window, or than every part between breaks
+- two windows that overlap on the same day, and a late-night window that runs into the next day's first one
+- a range that starts and ends at the same time, or is longer than 24 hours
+- a break that falls outside the opening hours on every day it covers
+- a date that's both a holiday and in `dates`, a period whose `until` is before its `from`, and two periods that
+  start on the same day
+- a `blocked` range that isn't a time, or doesn't end after it starts
+- a session without a `start` or a `duration`, and two sessions with the same `id`
+- a `recurring` rule that can't be read, a rule without `hours`, `closed: true` or `breaks`, and a config with rules
+  and no `rrule` passed in
+- a `tz` the runtime doesn't know
+- for a resource config: a service a resource lists that isn't in `services`, and two resources with the same `id`
+
+## validateResourceConfig()
+
+```ts
+validateResourceConfig(config: unknown, options?: EngineOptions): ValidationResult
+```
+
+The same for a [resource config](/docs/slots/api/create-resource-engine#config), with each problem under the resource
+it belongs to:
+
+```js
+import { validateResourceConfig } from '@neramjs/slots'
+
+const result = validateResourceConfig({
+  tz: 'UTC',
+  services: { haircut: { duration: 45 } },
+  resources: [
+    { id: 'asha', services: ['haircut'], hours: { mon: ['09:00-12:00'] } },
+    { id: 'ravi', services: ['haircut', 'colour'], hours: { mon: ['09:00-12:00'] }, holidys: ['2027-01-01'] },
+  ],
+})
+result.ok                          // → false
+result.issues
+// → [{ path: 'resources[1].holidys', message: 'unknown key: did you mean "holidays"?' }, { path: 'resources[1].services[1]', message: '"colour" isn\'t one of the services' }]
+```
+
+## JSON Schema
+
+`@neramjs/slots/schema.json` describes the config, for form builders and editor autocomplete. The resource config is
+`#/$defs/resourceConfig` in the same file. The schema checks shape; rules across fields are checked by
+`validateConfig()`. See [Installation](/docs/slots/installation#json-schema).
+
+## Errors at query time
+
+A bad time or date passed to a query never throws: it gives the reason `'invalid'`, an empty list, or `null` from
+`hoursOn()`. A bad option throws a `RangeError`: an unknown `as`, a `limit` that isn't a whole number above 0, a bad
+`now`, `seats` or `duration`. See [Types and errors](/docs/slots/api/types-and-errors#errors).

@@ -1,0 +1,44 @@
+---
+icon: Migrate
+title: Migration guides
+description: What changes when you upgrade @neramjs/slots from 0.1 to 0.2 to 0.3, and how to move from a hand-written availability loop.
+---
+
+`@neramjs/slots` is 0.x, so a minor version can change behaviour. Each change is listed here and in the
+[changelog](/docs/slots/changelog). Configs that use none of the new keys keep their `version` across all three
+releases, so browsers holding a version from an older release don't get `'stale-config'` after you upgrade.
+
+## 0.2 to 0.3
+
+Nothing breaks. 0.3.0 adds [resource engines](/docs/slots/api/create-resource-engine), the
+[booking lifecycle](/docs/slots/holds) and [repeat rules](/docs/slots/recurring).
+
+- `createSlotEngine` grows from 10.5 KB to 11.6 KB (min + gzip, measured by the package), for `recurring`.
+- A config with `recurring` needs `{ rrule }` from `@neramjs/recur` as the second argument of `createSlotEngine()`
+  and `validateConfig()`. Without it, the config is rejected with a problem that says so.
+
+## 0.1 to 0.2
+
+| Change | What to do |
+|---|---|
+| `Reason` gains `'not-on-sale'`, given only to configs that set `salesOpen` | TypeScript code with an exhaustive `switch` over `Reason` needs a case for it |
+| A range that ends before it starts now runs past midnight (`'22:00-06:00'`). In 0.1 it was a config problem. | Nothing, unless you relied on the error to catch typos. Check such ranges are meant. |
+| A range that starts and ends at the same time (`'09:00-09:00'`) is a config problem | Use `'00:00-24:00'` for the whole day |
+| A `step` shorter than `duration` is allowed: slots overlap. In 0.1 it was a config problem. | Nothing |
+| A piece of a window between breaks too short for its slots is kept, so a shorter per-query `duration` can use it | Configs with such a piece get a new `version`. Browsers holding the old one get `'stale-config'` once, and reload. |
+| `duration` can be left out when `step` is set | Nothing |
+
+## From `neramjs` 0.2 subpaths
+
+Before the scoped packages, recurrence and cron lived at `neramjs/recur`. Slots was never a subpath: it has always
+been `@neramjs/slots`. If you're moving recurrence code at the same time, see [Upgrading](/docs/upgrading).
+
+## From a hand-written loop
+
+1. **Write the rules as a config.** Weekly hours go in `hours`, closed days in `holidays`, one-off hours in `dates`,
+   seasonal hours in `periods`. Run [`validateConfig()`](/docs/slots/api/config#validateconfig) until it's clean.
+2. **Compare.** For a few weeks, list both your old slots and `engine.slots()`, in UTC, and diff them. Check the days
+   your zone's clocks change: that's where hand-written loops usually differ.
+3. **Switch the browser** to an engine built from `engine.config`, then **the server** to `verify()`.
+4. **Keep your bookings table.** The engine reads any `{ start, end }` rows. Add `status` and `held_until` only if you
+   adopt [holds](/docs/slots/holds).

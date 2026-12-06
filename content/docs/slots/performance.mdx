@@ -1,0 +1,72 @@
+---
+icon: Speed
+title: Performance
+description: How fast the slot and resource engines are, how that was measured, and what the numbers don't tell you.
+---
+
+## Results
+
+Measured on 7 December 2026 with `@neramjs/slots` 0.3.0 and `neramjs` 0.3.1.
+
+| Call | Time per call |
+|---|---|
+| Slot engine `check()` / `isSlot()` | 0.23 µs |
+| Slot engine `next()` | 1.9 µs |
+| Slot engine `slots()` for a whole year | 0.47 ms |
+| `slots()` for a year, with `capacity: 4` | 0.35 ms |
+| `slots()` for a year, with places per type | 0.54 ms |
+| Building an engine (`createSlotEngine()`) | about 60 µs |
+| Resource engine `check()` / `verify()` | 44 µs |
+| Resource engine `slots()` for a month | 0.20 ms |
+| Resource engine, next 10 starts | 39 µs |
+
+The `slots()` timings for a year come from two scripts with slightly different configs, so compare rows within one
+script, not across scripts.
+
+## Method
+
+| | |
+|---|---|
+| Hardware | Apple M4, 16 GB |
+| Runtime | Node.js 24.20.0, macOS |
+| Source | [`scripts/bench.mjs`](https://github.com/varksh05/neramjs/blob/main/packages/slots/scripts/bench.mjs), [`bench-capacity.mjs`](https://github.com/varksh05/neramjs/blob/main/packages/slots/scripts/bench-capacity.mjs), [`bench-resources.mjs`](https://github.com/varksh05/neramjs/blob/main/packages/slots/scripts/bench-resources.mjs) in the package |
+| Run it | `npm run bench`, `npm run bench:capacity`, `npm run build && npm run bench:resources` in `packages/slots` |
+
+**Slot engine (`bench.mjs`).**
+- **Config:** `America/New_York`; two windows on weekdays (30-minute and 15-minute slots), Saturday mornings, a daily
+  break, and a summer period.
+- **Bookings:** 1,500, one every 5 hours, passed through `prepare()` once.
+- **`check()`:** 100,000 calls at times spread over the year.
+- **`next()`:** 1,000 calls.
+- **`slots()`:** one call for the whole year, with `as: 'epoch'`.
+- **Timing:** each measurement is run once to warm up, then 7 times; the median is reported.
+
+**Capacity (`bench-capacity.mjs`).** A similar config and 1,500 bookings with `seats` 1 to 3 and mixed ticket types.
+50 warm-up runs, then the median of 15 runs of 20 calls each.
+
+**Resources (`bench-resources.mjs`).**
+- **Config:** 5 resources and 4 services.
+- **Bookings:** four a day per resource for a month (620), passed as a plain list on every call.
+- **Timing:** 50 warm-up calls, then the mean of 200 to 20,000 calls.
+
+## What the numbers mean
+
+- **A check is cheap; a page of slots is cheap.** Listing a week of slots for a booking page takes microseconds. Your
+  database query for the bookings will take far longer than the engine.
+- **The resource engine sorts the bookings on every call.** It has no `prepare()`, so each call reads the whole list
+  you pass. Load only the bookings that overlap the range you're asking about: one day for `check()` and `verify()`,
+  the visible range for `slots()`. That's also what keeps the slot engine fast with a plain list.
+- **Building an engine is cheap enough to do per config change, not per request.** Cache it by config `version`.
+
+## Limits of these numbers
+
+- They're microbenchmarks on one machine with warm caches. A server under load, a slower CPU or a browser on a phone
+  will be slower. Measure your own app if speed matters.
+- They time the engine only: not JSON parsing, the network, or loading bookings from a database.
+- The configs and booking patterns are synthetic. A schedule with many windows per day, many overlapping sessions or
+  tens of thousands of bookings in range will take longer.
+- `slots()` and `next()` scale with the range searched. `next()` on a fully booked calendar searches up to
+  `maxAdvance`, or 400 days without one.
+
+Bundle sizes are on [Installation](/docs/slots/installation#imports). Benchmarks of `neramjs` against other date
+libraries are on [Benchmarks](/docs/benchmarks).

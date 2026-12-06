@@ -1,0 +1,113 @@
+---
+icon: Download
+title: Installation
+description: Install @neramjs/slots with neramjs, import it as ESM or CommonJS, and use the types and JSON Schema.
+---
+
+<Tabs items={['npm', 'pnpm', 'yarn', 'bun']}>
+  <Tab value="npm">
+
+```bash
+npm i neramjs @neramjs/slots
+```
+
+  </Tab>
+  <Tab value="pnpm">
+
+```bash
+pnpm add neramjs @neramjs/slots
+```
+
+  </Tab>
+  <Tab value="yarn">
+
+```bash
+yarn add neramjs @neramjs/slots
+```
+
+  </Tab>
+  <Tab value="bun">
+
+```bash
+bun add neramjs @neramjs/slots
+```
+
+  </Tab>
+</Tabs>
+
+`neramjs` is a peer dependency: slots uses it for time zones and daylight saving, and your app shares one copy of
+it. Add [`@neramjs/recur`](/docs/recur) too if you use [repeat rules](/docs/slots/recurring) in your hours.
+
+## Versions
+
+| `@neramjs/slots` | Needs `neramjs` | Node.js | What it added |
+|---|---|---|---|
+| 0.3.0 | `^0.2.8 \|\| ^0.3.0` | 20.19 or later | several resources, the booking lifecycle, repeat rules |
+| 0.2.0 | `^0.2.8 \|\| ^0.3.0` | 20.19 or later | capacity, per-query duration, overnight hours, sessions, `salesOpen`, `freeTime()` |
+| 0.1.0 | `^0.2.8 \|\| ^0.3.0` | 20.19 or later | the first release: hours, breaks, holidays, dates, periods, `verify()`, JSON Schema |
+
+Browsers need `Intl.DateTimeFormat` with time-zone support, which every current browser has. See
+[neramjs installation](/docs/installation) for details. The full history is in the [changelog](/docs/slots/changelog).
+
+## Imports
+
+Everything comes from the package root. It works as ESM and as CommonJS, and has no side effects, so a bundler drops
+what you don't import.
+
+```js
+import { createSlotEngine, createResourceEngine, validateConfig, validateResourceConfig, SlotConfigError, freeTime, hold, confirm, cancel, reschedule, active } from '@neramjs/slots'
+
+typeof createSlotEngine // → 'function'
+typeof SlotConfigError  // → 'function'
+```
+
+```js title="index.cjs"
+const { createSlotEngine } = require('@neramjs/slots')
+
+createSlotEngine({ tz: 'UTC', duration: 30, hours: { daily: ['09:00-10:00'] } }).version.length > 0 // → true
+```
+
+| Export | Adds, min + gzip |
+|---|---|
+| `createSlotEngine`, `validateConfig`, `SlotConfigError` | 11.1 KB |
+| every export | 14.5 KB |
+
+Measured by bundling each with `neramjs` and subtracting `neramjs` alone (14.2 KB), with esbuild (minified, ESM,
+browser), gzip level 9, `@neramjs/slots` 0.3.0. See [Bundle size](/docs/comparison#bundle-size).
+
+## TypeScript
+
+The package ships its own types, for both ESM and CommonJS. Day keys and time ranges are checked as you type, and
+the type of each slot time follows `as`:
+
+```ts
+import { createSlotEngine, type SlotConfig, type Slot } from '@neramjs/slots'
+
+const config: SlotConfig = {
+  tz: 'Europe/London',
+  duration: 30,
+  hours: { 'mon-fri': ['09:00-17:00'] },   // 'mon-fry' or '9:00-17' is a type error
+}
+
+const shop = createSlotEngine(config)
+const slots: Slot<string>[] = shop.slots('2027-01-04', '2027-01-05', { as: 'iso' })
+```
+
+Every exported type is listed on [Types and errors](/docs/slots/api/types-and-errors).
+
+## JSON Schema
+
+`@neramjs/slots/schema.json` describes the config, for form builders, admin screens and editor autocomplete. The
+resource config is `@neramjs/slots/schema.json#/$defs/resourceConfig`.
+
+```json title="hours.json"
+{
+  "$schema": "./node_modules/@neramjs/slots/schema.json",
+  "tz": "Europe/London",
+  "duration": 30,
+  "hours": { "mon-fri": ["09:00-17:00"] }
+}
+```
+
+The schema checks shape. Rules that need more than one field, such as `maxAdvance` shorter than `minNotice`, are
+checked by [`validateConfig()`](/docs/slots/api/config#validateconfig).

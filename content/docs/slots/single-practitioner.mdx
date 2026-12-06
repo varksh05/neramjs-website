@@ -13,7 +13,7 @@ The simplest setup: one person, one schedule, appointments of one length. This i
 A physiotherapist in London: 45-minute appointments with 15 minutes between them, a lunch break Monday to
 Thursday, half-day Fridays, closed on Good Friday, booked at least 12 hours and at most 4 weeks ahead.
 
-```js
+```js title="physio.js"
 import { createSlotEngine } from '@neramjs/slots'
 
 const physio = createSlotEngine({
@@ -33,19 +33,24 @@ const physio = createSlotEngine({
 const now = '2027-03-15T08:00'
 const hhmm = (d) => d.format('HH:mm')
 
+// Tuesday: lunch skipped, and the last one ends at 16:15
 physio.slots('2027-03-16', '2027-03-17', { now, as: hhmm }).map((s) => s.start)
-// Tuesday → ['09:00', '10:00', '11:00', '13:30', '14:30', '15:30']   (lunch skipped, last one ends 16:15)
+// → ['09:00', '10:00', '11:00', '13:30', '14:30', '15:30']
+// Friday
 physio.slots('2027-03-19', '2027-03-20', { now, as: hhmm }).map((s) => s.start)
-// Friday  → ['09:00', '10:00', '11:00', '12:00']
+// → ['09:00', '10:00', '11:00', '12:00']
 
-physio.check('2027-04-02T09:00', { now }).reason   // → 'closed'     Good Friday
-physio.check('2027-03-15T10:00', { now }).reason   // → 'too-soon'   less than 12 hours away
-physio.check('2027-03-16T09:30', { now }).reason   // → 'off-grid'   not a start time
-physio.check('2027-04-20T09:00', { now }).reason   // → 'too-far'    more than 4 weeks ahead
+physio.check('2027-04-02T09:00', { now }).reason   // → 'closed'
+physio.check('2027-03-15T10:00', { now }).reason   // → 'too-soon'
+physio.check('2027-03-16T09:30', { now }).reason   // → 'off-grid'
+physio.check('2027-04-20T09:00', { now }).reason   // → 'too-far'
 
 const bookings = [{ start: '2027-03-16T10:00', end: '2027-03-16T10:45' }]   // from your database
 physio.check('2027-03-16T10:00', { now, bookings }).reason   // → 'booked'
 ```
+
+Good Friday (2 April) is a holiday, 10:00 on the 15th is less than 12 hours away, 09:30 isn't a start time, and
+20 April is more than 4 weeks ahead.
 
 ## Variations
 
@@ -57,5 +62,5 @@ physio.check('2027-03-16T10:00', { now, bookings }).reason   // → 'booked'
 | A conference afternoon off | `blocked: [{ start: '2027-03-18T14:00', end: '2027-03-18T17:00' }]` |
 | Several appointment types of different lengths | [Personal trainers](/docs/slots/personal-trainer) |
 
-Next: [Bookings](/docs/slots/bookings) for passing bookings in, and [Sync](/docs/slots/sync) for running the same
+Next: [Basic availability](/docs/slots/basic-availability#bookings-and-busy-times) for passing bookings in, and [Frontend and backend](/docs/slots/sync) for running the same
 config in the browser.

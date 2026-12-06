@@ -1,11 +1,21 @@
 ---
 icon: Book
 title: Introduction
-description: A date library for JavaScript and TypeScript with real time zones, every language, and recurring events.
+description: Dates, time zones, repeating events, cron and booking slots for JavaScript and TypeScript.
 ---
 
-neramjs uses the same API as Day.js, with time zones, every language, relative time, durations, strict parsing
-and business days built in. *neram (நேரம்) means "time" in Tamil.*
+NeramJS is a set of date and time packages for JavaScript and TypeScript. *Neram (நேரம்) means "time" in Tamil.*
+
+The core, `neramjs`, handles dates, times and time zones. It uses the same API as Day.js, with time zones, every
+language, relative time, durations, strict parsing and business days built in. Three optional packages build on
+it.
+
+| Package | What it does | Start here |
+|---|---|---|
+| `neramjs` | Dates, times, time zones, formatting, parsing, durations | [Quick start](/docs/quick-start) |
+| `@neramjs/recur` | Repeating calendar events (RFC 5545, as in Google Calendar and Outlook) | [Repeating events](/docs/recur) |
+| `@neramjs/cron` | Cron schedules for background jobs, in any time zone | [Cron](/docs/cron) |
+| `@neramjs/slots` | Bookable time slots from opening hours | [Booking slots](/docs/slots) |
 
 ```bash
 npm i neramjs
@@ -17,29 +27,16 @@ import { neram } from 'neramjs'
 neram('2026-12-04T09:00:00Z').tz('Asia/Kolkata').format('dddd, D MMM YYYY h:mm A') // → 'Friday, 4 Dec 2026 2:30 PM'
 ```
 
-## Why neramjs
-
-- **One import.** Time zones, all languages, relative time ("3 hours ago"), durations, strict parsing and
-  business days are built in. No plugins, no locale files, no dependencies.
-- **Recurring events, cron and booking slots** in optional packages, in any time zone:
-  [`@neramjs/recur`](/docs/recur) expands calendar repeat rules (RFC 5545, as used by Google Calendar and
-  Outlook), [`@neramjs/cron`](/docs/cron) runs cron expressions, and [`@neramjs/slots`](/docs/slots) turns opening
-  hours into booking slots.
-- **Same answer on server and browser.** What you store and calculate never depends on the runtime.
-- **Fast.** Up to 13–240× faster than Luxon, date-fns and Day.js at time-zone conversion, because offsets are
-  cached per day, and still the fastest on a day it hasn't seen yet. For everyday date maths it is the
-  fastest or close to it. See [Performance](/docs/performance).
-- **Small.** About 14 KB gzipped. The optional packages add about 6.6 KB (`@neramjs/recur`), 2.6 KB
-  (`@neramjs/cron`) or 6.6 KB (`@neramjs/slots`). ESM with TypeScript types.
-
-Every example in these docs is run against the library, so the outputs shown after `// →` are real.
+Every ` ```js ` example in these docs is run against the published packages, so the outputs shown after `// →`
+are real.
 
 ## Where to start
 
 <Cards>
-  <Card icon={<Icon name="Alert" />} title="Rules to know" href="/docs/rules" description="Ten rules that prevent most date bugs. Read these first." />
-  <Card icon={<Icon name="TimeZone" />} title="Time zones" href="/docs/time-zones" description="Show, save and convert times in any zone." />
-  <Card icon={<Icon name="Repeat" />} title="Recurring events" href="/docs/recur" description="Repeat rules for calendars, stored in your database." />
+  <Card icon={<Icon name="Book" />} title="Why NeramJS" href="/docs/why" description="What it solves, when to use it, and when not to." />
+  <Card icon={<Icon name="Alert" />} title="Core concepts" href="/docs/concepts" description="Instants, wall times, zones and what to store. Read this first." />
+  <Card icon={<Icon name="Code" />} title="Quick start" href="/docs/quick-start" description="Parse, convert, format and store a date in five minutes." />
+  <Card icon={<Icon name="Exchange" />} title="Choosing a package" href="/docs/choosing-a-package" description="Repeat rule, cron or slots? Which one fits your problem." />
 </Cards>
 
 ## Switching from another library

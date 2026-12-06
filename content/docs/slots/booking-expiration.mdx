@@ -1,0 +1,70 @@
+---
+icon: Hourglass
+title: Booking expiration
+description: How holds lapse on their own, the exact boundary, and optional clean-up with a scheduled job.
+---
+
+A hold has `heldUntil`. Once `now` reaches it, the hold stops counting, with no job and no write:
+[`active()`](/docs/slots/api/hold#active), [`hold()`](/docs/slots/api/hold) and [`reschedule()`](/docs/slots/api/reschedule)
+all leave it out, and [`confirm()`](/docs/slots/api/confirm) refuses it with `'expired'`.
+
+## The boundary
+
+A hold counts while `now` is **before** `heldUntil`. At `heldUntil` exactly, it has lapsed.
+
+```js
+import { active, confirm } from '@neramjs/slots'
+
+const heldUntil = Date.parse('2027-04-01T09:10Z')
+const held = { id: 'h', start: 0, end: 1, status: 'held', heldUntil }
+
+active([held], { now: heldUntil - 1 }).length  // → 1
+active([held], { now: heldUntil }).length      // → 0
+confirm(held, { now: heldUntil - 1 }).ok       // → true
+confirm(held, { now: heldUntil }).reason       // → 'expired'
+```
+
+In SQL, the same rule is `status = 'held' AND held_until > :now`.
+
+## Whose clock
+
+`now` defaults to the clock of the machine running the code. With several servers, a few seconds of clock drift can
+let one server see a hold as lapsed while another doesn't. Use one clock for the decision: pass the database's
+`now()` as `now`, or run the check and the insert in one transaction as on
+[Concurrency and transactions](/docs/slots/concurrency).
+
+## Cleaning up (optional)
+
+Lapsed holds are harmless rows, but you may want to mark or delete them:
+- to keep tables small;
+- to free an [exclusion constraint](/docs/slots/postgresql), which can't see the time;
+- to tell the customer their hold ran out.
+
+Run it on a schedule. [`@neramjs/cron`](/docs/cron) says when the job runs next, and your scheduler runs it:
+
+```js
+import { cron } from '@neramjs/cron'
+
+const cleanup = cron('*/5 * * * *', { tz: 'UTC' })   // every 5 minutes
+
+cleanup.after('2027-04-01T09:07', { as: 'iso' })    // → '2027-04-01T09:10:00.000Z'
+```
+
+```sql
+UPDATE bookings SET status = 'expired'
+ WHERE status = 'held' AND held_until <= now();
+```
+
+The job only tidies up. Correctness never depends on it: a hold that's lapsed but not yet marked still doesn't count,
+because every read checks `held_until`. See [Scheduler integration](/docs/cron/schedulers) for running cron schedules.
+
+## Choosing `ttl`
+
+| `ttl` | Fits |
+|---|---|
+| 5 minutes | a quick checkout with a saved card |
+| 10 minutes (the default) | a typical card payment |
+| 15 to 30 minutes | bank redirects, or forms with many fields |
+
+Show the customer the time left (`heldUntil - now`). If their payment arrives late, see
+[A payment after the hold lapsed](/docs/slots/payments#a-payment-after-the-hold-lapsed).

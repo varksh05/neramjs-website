@@ -1,0 +1,103 @@
+---
+icon: Timer
+title: Next runs
+description: Find the next run, the next few, every run in a range, and limit a schedule with start and end.
+---
+
+## The next run
+
+```js
+import { cron } from '@neramjs/cron'
+
+const job = cron('0 9 * * MON-FRI', { tz: 'Europe/London', start: '2026-01-01' })
+
+job.after('2026-12-04 10:00', { as: 'local' })                    // → '2026-12-07T09:00:00'
+job.after('2026-12-07 09:00', { as: 'local' })                    // → '2026-12-08T09:00:00'
+job.after('2026-12-07 09:00', { as: 'local', inclusive: true })   // → '2026-12-07T09:00:00'
+job.before('2026-12-07 09:00', { as: 'local' })                   // → '2026-12-04T09:00:00'
+job.includes('2026-12-07 09:00')                                  // → true
+```
+
+| Query | Returns |
+|---|---|
+| `after(date = now, { as, inclusive })` | the first run after `date`, or `null`. `inclusive: true` counts `date` itself. |
+| `before(date = now, { as, inclusive })` | the last run before `date`, or `null` |
+| `includes(date)` | whether `date` is exactly a run |
+
+Without a date, `after()` and `before()` use the current time.
+
+<Callout title="before() never looks earlier than start">
+A schedule without `start` starts now, so `before()` can't find a run in the past: it returns `null`. `after()`,
+`between()` and `includes()` work on past dates either way. To look back, pass `start`, as above.
+</Callout>
+
+## The next few
+
+```js
+import { cron } from '@neramjs/cron'
+
+const job = cron('*/15 9 * * *', { tz: 'UTC' })
+
+job.take(3, { from: '2026-12-07 09:00', as: (d) => d.format('HH:mm') }) // → ['09:15', '09:30', '09:45']
+```
+
+`take(n, { from })` returns the next `n` runs strictly after `from` (default: now).
+
+## Every run in a range
+
+```js
+import { cron } from '@neramjs/cron'
+
+const job = cron('0 9 * * MON', { tz: 'UTC' })
+
+job.between('2026-12-01', '2026-12-31', { as: (d) => d.format('D MMM') })
+// → ['7 Dec', '14 Dec', '21 Dec', '28 Dec']
+job.between('2026-12-07 09:00', '2026-12-21 09:00', { inclusive: false, as: (d) => d.format('D MMM') })
+// → ['14 Dec']
+job.between('2026-12-01', '2027-12-31', { limit: 2, as: (d) => d.format('D MMM') })
+// → ['7 Dec', '14 Dec']
+```
+
+`between()` includes both ends unless `inclusive: false`. `limit` caps the list.
+
+## Start and end
+
+`start` and `end` limit the schedule itself: no run is before `start` or after `end`.
+
+```js
+import { cron } from '@neramjs/cron'
+
+const campaign = cron('0 9 * * *', { tz: 'UTC', start: '2026-12-01', end: '2026-12-03 23:59' })
+
+campaign.all({ as: 'local' })       // → ['2026-12-01T09:00:00', '2026-12-02T09:00:00', '2026-12-03T09:00:00']
+campaign.isInfinite()               // → false
+campaign.after('2026-12-03 10:00')  // → null
+```
+
+| Option | Meaning |
+|---|---|
+| `start` | the earliest run. Also where `all()` begins; without it, `all()` begins now. |
+| `end` | the latest run, inclusive. Without it, the schedule never ends, and `all()` needs `limit`. |
+
+<Callout title="A date-only end is midnight">
+`end: '2026-12-03'` means midnight at the start of 3 December, so a 09:00 run that day is left out. Pass
+`'2026-12-03 23:59'` to include the whole day. (Repeat rules differ: in `@neramjs/recur`, a date-only `until`
+includes that day.)
+</Callout>
+
+## Calendar views
+
+`instances(from, to, { duration })` gives `{ start, end }` for each run that overlaps the range, as for repeat
+rules. Use it to draw maintenance windows or job slots on a calendar.
+
+```js
+import { cron } from '@neramjs/cron'
+
+cron('0 2 * * SUN', { tz: 'UTC' }).instances('2026-12-06', '2026-12-07', { duration: { hours: 3 }, as: 'local' })
+// → [{ start: '2026-12-06T02:00:00', end: '2026-12-06T05:00:00' }]
+```
+
+## Output
+
+Every query takes `as`: `'iso'`, `'epoch'`, `'zoned'`, `'local'`, `'record'` and the others, or a function. See
+[Output formats](/docs/recur/output-formats).

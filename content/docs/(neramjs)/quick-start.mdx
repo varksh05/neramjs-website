@@ -1,0 +1,104 @@
+---
+icon: Code
+title: Quick start
+description: Parse, convert, calculate, format and store dates with neramjs, then add a repeating event.
+---
+
+<Steps>
+<Step>
+
+### Install
+
+```bash
+npm i neramjs
+```
+
+</Step>
+<Step>
+
+### Read a time a user entered
+
+A string without an offset is a wall time. Name the zone it belongs to.
+
+```js
+import { neram } from 'neramjs'
+
+const start = neram.tz('2026-12-04 18:30', 'Asia/Kolkata')
+
+start.isValid()          // → true
+start.format('HH:mm z')  // → '18:30 GMT+5:30'
+```
+
+</Step>
+<Step>
+
+### Store it
+
+Store a machine format: the instant, or the instant with its zone.
+
+```js
+import { neram } from 'neramjs'
+
+const start = neram.tz('2026-12-04 18:30', 'Asia/Kolkata')
+
+start.toISOString()      // → '2026-12-04T13:00:00.000Z'
+start.toZonedISOString() // → '2026-12-04T18:30:00+05:30[Asia/Kolkata]'
+```
+
+</Step>
+<Step>
+
+### Show it in another zone and language
+
+```js
+import { neram } from 'neramjs'
+
+const stored = '2026-12-04T13:00:00.000Z'
+
+neram(stored).tz('Europe/Berlin').format('ddd D MMM, HH:mm')            // → 'Fri 4 Dec, 14:00'
+neram(stored).tz('Europe/Berlin').locale('de').format('dddd, D. MMMM') // → 'Freitag, 4. Dezember'
+neram(stored).from('2026-12-04T10:00:00Z')                             // → 'in 3 hours'
+```
+
+</Step>
+<Step>
+
+### Calculate
+
+```js
+import { neram } from 'neramjs'
+
+const start = neram.tz('2026-12-04 18:30', 'Asia/Kolkata')
+
+start.add(1, 'week').format('YYYY-MM-DD HH:mm')      // → '2026-12-11 18:30'
+start.endOf('month').format('YYYY-MM-DD')            // → '2026-12-31'
+start.diff('2026-12-01T00:00+05:30', 'day')          // → 3
+start.isBefore('2026-12-05T00:00+05:30')             // → true
+start.addBusinessDays(1).format('ddd D MMM')         // → 'Mon 7 Dec'
+```
+
+</Step>
+<Step>
+
+### Repeat it (optional)
+
+```bash
+npm i @neramjs/recur
+```
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const weekly = rrule({ freq: 'weekly', dtstart: '2026-12-04 18:30', tz: 'Asia/Kolkata', count: 3 })
+
+weekly.all({ as: 'local' }) // → ['2026-12-04T18:30:00', '2026-12-11T18:30:00', '2026-12-18T18:30:00']
+```
+
+</Step>
+</Steps>
+
+## Next
+
+- [Core concepts](/docs/concepts): why the zone matters, and what to store.
+- [Choosing a package](/docs/choosing-a-package): repeat rules, cron or booking slots.
+- [API reference](/docs/api): every method.

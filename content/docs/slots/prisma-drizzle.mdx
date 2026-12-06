@@ -1,0 +1,76 @@
+---
+icon: Database
+title: Drizzle and Prisma
+description: A bookings schema and a transactional booking with Drizzle ORM, and what applies to Prisma.
+---
+
+## Drizzle ORM
+
+This example runs against Drizzle ORM 0.45 on PGlite (real PostgreSQL in WebAssembly), and is checked with the rest
+of the docs. With `node-postgres` or another driver, only the `drizzle()` import changes.
+
+```js title="schema.js"
+import { PGlite } from '@electric-sql/pglite'
+import { drizzle } from 'drizzle-orm/pglite'
+import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
+import { and, eq, gt, lt, inArray, sql } from 'drizzle-orm'
+import { createSlotEngine } from '@neramjs/slots'
+
+export const bookings = pgTable('bookings', {
+  id: serial('id').primaryKey(),
+  resource: text('resource').notNull(),
+  start: timestamp('start_at', { withTimezone: true }).notNull(),
+  end: timestamp('end_at', { withTimezone: true }).notNull(),
+  status: text('status').notNull().default('confirmed'),
+})
+
+const client = new PGlite()
+const db = drizzle(client)
+await client.exec(`CREATE TABLE bookings (id serial PRIMARY KEY, resource text NOT NULL, start_at timestamptz NOT NULL,
+  end_at timestamptz NOT NULL, status text NOT NULL DEFAULT 'confirmed')`)
+
+const studio = createSlotEngine({ tz: 'Europe/Berlin', duration: 60, hours: { 'mon-fri': ['10:00-18:00'] } })
+```
+
+```js title="book.js"
+async function book(resource, start, now) {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${resource}))`)
+
+    const at = studio.toInstant(start)
+    const taken = await tx.select({ start: bookings.start, end: bookings.end }).from(bookings).where(and(
+      eq(bookings.resource, resource),
+      inArray(bookings.status, ['confirmed']),
+      lt(bookings.start, new Date(at + 86_400_000)),
+      gt(bookings.end, new Date(at - 86_400_000)),
+    ))
+
+    const result = studio.verify({ start, version: studio.version }, { now, bookings: taken })
+    if (!result.ok) return result.reason
+    await tx.insert(bookings).values({ resource, start: new Date(result.start), end: new Date(result.end) })
+    return 'saved'
+  })
+}
+
+const now = '2027-03-15T08:00'
+await book('room-a', '2027-03-16T11:00', now) // → 'saved'
+await book('room-a', '2027-03-16T11:00', now) // → 'booked'
+await book('room-b', '2027-03-16T11:00', now) // → 'saved'
+
+const rows = await db.select().from(bookings)
+rows.map((r) => [r.resource, r.start.toISOString()])
+// → [['room-a', '2027-03-16T10:00:00.000Z'], ['room-b', '2027-03-16T10:00:00.000Z']]
+```
+
+- Drizzle returns `timestamp` columns with `withTimezone: true` as `Date`s, which the engine reads as instants.
+- The advisory lock is the same as on [PostgreSQL](/docs/slots/postgresql); add the exclusion constraint there with a
+  migration if each slot holds one booking.
+- Berlin is UTC+1 in March, so 11:00 there is 10:00 UTC.
+
+## Prisma
+
+Not checked yet: these docs don't run Prisma, because it needs a generated client. The approach is the same: in an
+interactive transaction, take the advisory lock with a raw query, load active bookings, call `verify()`, and insert
+`result.start` and `result.end` as `DateTime` values. Use the SQL on [PostgreSQL](/docs/slots/postgresql) for the
+lock and the constraint. Check the [Prisma documentation](https://www.prisma.io/docs) for the current transaction
+and raw-query APIs.

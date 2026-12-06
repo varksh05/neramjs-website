@@ -1,0 +1,51 @@
+---
+icon: Book
+title: Why NeramJS Slots?
+description: What slots does differently from writing your own loop or using a hosted booking service, and what it leaves to you.
+---
+
+Most apps that take bookings start with a loop over the opening hours. It works until the first clock change, the
+first holiday, or the first time the browser and the server disagree. `@neramjs/slots` is that loop, written once,
+tested, and shared by both sides.
+
+## What you get
+
+| | A hand-written loop | `@neramjs/slots` |
+|---|---|---|
+| Hours in the business's zone, across daylight saving | easy to get wrong: fixed UTC hours drift by an hour twice a year | every time is read in `tz`; 09:00 stays 09:00 local time |
+| Breaks, holidays, special dates, seasonal hours | each one is new code | keys in the config: `breaks`, `holidays`, `dates`, `periods` |
+| Why a time can't be booked | usually a boolean | one of eleven reasons: `closed`, `off-grid`, `too-soon`, `booked`… |
+| Browser and server agree | two copies of the rules | one config, one `version`; `verify()` rejects an old one |
+| Config mistakes | found by customers | every problem listed at once, with its path |
+| Checking one time | lists the day, then searches it | about 0.2 µs: finds the window and looks at its grid |
+
+The speed figure is from `npm run bench` in the package, on an Apple M4 with Node.js 24.20: see
+[Performance](/docs/slots/performance) for the method and the limits of that number.
+
+## Compared with a hosted booking service
+
+A hosted service stores bookings, sends reminders and takes payments. Slots does none of that. It's a library: it
+runs in your process, keeps no state, and works with whatever database you already have. Choose it when you want
+the booking rules in your own code and data, and are happy to own storage, locking and payments.
+
+## Design choices
+
+- **The config is data, not code.** Plain JSON can live in a database row, be edited in an admin form, be checked
+  against a [JSON Schema](/docs/slots/installation#json-schema), and be sent to the browser.
+- **The engine is immutable.** Change the rules by building a new engine. That's what makes `version` meaningful:
+  the same rules give the same version on any machine.
+- **Bookings come in, they don't live inside.** Every call takes `bookings` as an argument. The engine never holds a
+  list that can go stale.
+- **The server always checks again.** Slots listed in the browser are a suggestion; `verify()` on the server decides.
+- **Time is an argument.** `now` can be pinned, so tests and examples give the same result every day.
+
+## What it doesn't do
+
+- **Store or lock.** `verify()` isn't a lock. Run it and your insert in one transaction: see
+  [Concurrency and transactions](/docs/slots/concurrency).
+- **Take payments.** [Holds](/docs/slots/holds) keep a place while your payment provider works.
+- **Seat maps.** It counts places per slot, not seat F7.
+- **Run jobs.** It computes times. Reminders and clean-up belong to a job queue or [`@neramjs/cron`](/docs/cron).
+
+It's version 0.x. The API can still change between minor versions; each change is listed in the
+[changelog](/docs/slots/changelog) and on [Migration guides](/docs/slots/migration).

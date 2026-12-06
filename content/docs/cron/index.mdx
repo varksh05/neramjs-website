@@ -1,14 +1,15 @@
 ---
 icon: Timer
 title: Cron schedules
-description: Run background jobs on cron schedules in any time zone.
+description: Work out when cron jobs run, in any time zone, with the right times across daylight saving.
 ---
 
 ```bash
 npm i neramjs @neramjs/cron
 ```
 
-A cron expression is five fields: `minute hour day-of-month month day-of-week`.
+`@neramjs/cron` reads cron expressions and tells you when they run: the next run, the next 10, or every run in
+a range. It works in the zone you name, so "09:00 on weekdays in London" stays 09:00 in London all year.
 
 ```js
 import { cron } from '@neramjs/cron'
@@ -22,7 +23,22 @@ cron('0 18 L * *', { tz: 'UTC' }).after('2027-02-01', { as: 'local' })  // → '
 cron('0 10 * * FRI#3', { tz: 'UTC' }).after('2026-12-01', { as: 'local' }) // → '2026-12-18T10:00:00'
 ```
 
-## Examples
+## What it solves
+
+- **Time zones.** Server cron runs in the machine's zone, usually UTC. Here each schedule has its own `tz`.
+- **Daylight saving.** A run at a time the clocks skip moves forward; a time they repeat runs once.
+- **Planning.** Show users when a job runs next, list runs in a calendar, or check whether a time is a run.
+- **Validation.** A bad expression throws `RangeError` with the field and the reason, so you can check user input.
+
+## When to use it, and when not to
+
+| Use cron for | Use something else for |
+|---|---|
+| when a background job should run | running the job: a queue or your platform's scheduler. See [Scheduler integration](/docs/cron/schedulers). |
+| clock patterns: "every 15 minutes", "09:00 on weekdays" | events with a start, an end, cancelled or moved dates: [`@neramjs/recur`](/docs/recur) |
+| | "every 2 weeks" or "every 3 months from today": cron steps restart each month or year, so use recur's `interval` |
+
+## Common expressions
 
 | Expression | Runs |
 |---|---|
@@ -35,18 +51,17 @@ cron('0 10 * * FRI#3', { tz: 'UTC' }).after('2026-12-01', { as: 'local' }) // �
 | `0 9 15W * *` | 9:00 on the weekday nearest the 15th |
 | `*/10 * * * * *` | every 10 seconds (6 fields: seconds first) |
 
-## Syntax
-
-5 or 6 fields. Supports `*` `,` `-` `/`, names (`JAN`, `MON`), `7` as Sunday, ranges that wrap (`FRI-MON`),
-`@yearly` `@monthly` `@weekly` `@daily` `@hourly`, and `L` `L-2` `15W` `LW` `5L` `5#3`.
-When both day fields are set, either may match, as in standard cron.
-
-Options: `cron(expression, { tz, start, end })`. Every query is listed in the [API](/docs/cron/api). Times are evaluated in `tz`, so `0 9 * * *` runs at 9:00 there
-before and after daylight-saving changes.
-
-## Repeat rule or cron?
+## Guides
 
 <Cards>
-  <Card icon={<Icon name="Repeat" />} title="Repeat rule" href="/docs/recur" description="For calendar events: a start date, an end, counts, cancelled dates and all-day events." />
-  <Card icon={<Icon name="Timer" />} title="Cron" href="/docs/cron" description="For background jobs, such as sending a digest every morning." />
+  <Card icon={<Icon name="Code" />} title="Syntax" href="/docs/cron/syntax" description="Fields, ranges, steps, names, macros and Quartz extras." />
+  <Card icon={<Icon name="TimeZone" />} title="Time zones and DST" href="/docs/cron/time-zones" description="Which zone a schedule runs in, and what clock changes do." />
+  <Card icon={<Icon name="Timer" />} title="Next runs" href="/docs/cron/next-runs" description="after, take, between, start and end." />
+  <Card icon={<Icon name="Server" />} title="Scheduler integration" href="/docs/cron/schedulers" description="Run jobs with setTimeout, a database or a queue." />
 </Cards>
+
+## Limits
+
+- 5 or 6 fields. No year field, `@reboot` or Jenkins `H`.
+- Searches up to 400 years ahead; an expression that never matches (`0 0 30 2 *`) returns `null`.
+- It computes times. It doesn't run anything or keep state between restarts.

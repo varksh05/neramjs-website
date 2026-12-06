@@ -1,0 +1,95 @@
+---
+icon: TimeZone
+title: Time zones and DST
+description: Which zone a repeat rule runs in, what happens across daylight-saving changes, and how to show occurrences to viewers in other zones.
+---
+
+## The rule's zone
+
+A rule repeats in one zone, its `tz`. "09:00 every Monday" means 09:00 on the wall clock there, all year.
+
+| `tz` given | Zone used |
+|---|---|
+| yes | that zone: an IANA name, `'UTC'` or a fixed offset |
+| no, and `dtstart` is a neramjs value | `dtstart`'s zone |
+| no, and `dtstart` is a string or number | the neram default zone (`neram.config({ zone })`, `'local'` until set) |
+
+Name `tz` in code that runs on servers. A rule without one gives different times on a machine in another zone.
+
+```js
+import { neram } from 'neramjs'
+import { rrule } from '@neramjs/recur'
+
+rrule({ freq: 'daily', dtstart: neram.tz('2026-12-07 09:00', 'Asia/Tokyo') }).tz // → 'Asia/Tokyo'
+rrule({ freq: 'daily', dtstart: '2026-12-07 09:00', tz: 'Europe/Paris' }).tz     // → 'Europe/Paris'
+```
+
+## Daylight saving
+
+The wall time stays fixed in `tz`. When it doesn't exist or happens twice, the rule follows the same
+`'compatible'` choice as neramjs:
+
+| Change | What happens |
+|---|---|
+| Clocks go forward, skipping the time (02:30 doesn't exist) | that occurrence moves forward by the gap, to 03:30 |
+| Clocks go back, repeating the time (01:30 happens twice) | the occurrence runs once, at the first 01:30 |
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const ny = 'America/New_York'
+
+rrule({ freq: 'daily', dtstart: '2027-03-13 02:30', tz: ny, count: 3 }).all({ as: 'zoned' })
+// → ['2027-03-13T02:30:00-05:00[America/New_York]', '2027-03-14T03:30:00-04:00[America/New_York]', '2027-03-15T02:30:00-04:00[America/New_York]']
+
+rrule({ freq: 'daily', dtstart: '2026-10-31 01:30', tz: ny, count: 3 }).all({ as: 'zoned' })
+// → ['2026-10-31T01:30:00-04:00[America/New_York]', '2026-11-01T01:30:00-04:00[America/New_York]', '2026-11-02T01:30:00-05:00[America/New_York]']
+```
+
+Hourly and shorter rules count wall-clock times too, so a repeated hour runs once:
+
+```js
+import { rrule } from '@neramjs/recur'
+
+rrule({ freq: 'hourly', dtstart: '2026-11-01 00:00', tz: 'America/New_York', count: 4 }).all({ as: (d) => d.format('HH:mm z') })
+// → ['00:00 EDT', '01:00 EDT', '02:00 EST', '03:00 EST']
+```
+
+If you need every elapsed hour, use a rule in `'UTC'` and convert each occurrence to the viewer's zone.
+
+## Show occurrences in the viewer's zone
+
+Expand the rule in its own zone, then convert each occurrence for display.
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const yoga = rrule({ freq: 'weekly', byDay: 'TU', dtstart: '2026-12-01 18:00', tz: 'Asia/Kolkata' })
+
+yoga.take(2, { from: '2026-12-01', as: (d) => d.tz('Europe/London').format('ddd D MMM, HH:mm') })
+// → ['Tue 1 Dec, 12:30', 'Tue 8 Dec, 12:30']
+yoga.take(1, { from: '2027-04-01', as: (d) => d.tz('Europe/London').format('ddd D MMM, HH:mm') })
+// → ['Tue 6 Apr, 13:30']
+```
+
+The class stays at 18:00 in Kolkata. India has no daylight saving, so a viewer in London sees it move from
+12:30 to 13:30 when the UK switches to summer time.
+
+## All-day events
+
+With `allDay: true`, occurrences are calendar days. Each one starts at midnight in `tz`. `as: 'local'` gives
+`'YYYY-MM-DD'`; `'iso'` gives the instant midnight falls at.
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const holiday = rrule({ freq: 'yearly', dtstart: '2026-12-25', allDay: true, tz: 'Asia/Kolkata' })
+
+holiday.after('2026-12-01', { as: 'local' }) // → '2026-12-25'
+holiday.after('2026-12-01', { as: 'iso' })   // → '2026-12-24T18:30:00.000Z'
+```
+
+## Strings in queries
+
+A date string without an offset passed to a query (`between('2026-12-01', '2026-12-31')`) is read in the
+rule's zone, not the default zone.

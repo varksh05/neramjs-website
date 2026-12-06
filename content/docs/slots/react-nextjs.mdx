@@ -1,0 +1,101 @@
+---
+icon: Code
+title: React and Next.js
+description: A slot picker component that builds the engine in the browser, and Next.js route handlers that serve the config and verify bookings.
+---
+
+The server owns the rules and sends `config` and `version`. The browser builds the same engine from them, so it can
+list slots and check a choice without a round trip for every date. The server checks again with `verify()` before
+saving. See [Frontend and backend](/docs/slots/sync).
+
+## A slot picker
+
+The component below is rendered with React 19's `renderToStaticMarkup` to check its output. In an app it works the
+same in a client component.
+
+```jsx title="SlotPicker.jsx"
+import { useMemo, useState } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createSlotEngine } from '@neramjs/slots'
+
+export function SlotPicker({ config, date, now, onPick }) {
+  const engine = useMemo(() => createSlotEngine(config), [config])   // build once per config
+  const [picked, setPicked] = useState(null)
+  const visitorZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const slots = engine.slots(date, engine.toInstant(date) + 86_400_000, {
+    now,
+    as: (d) => ({ iso: d.toISOString(), label: d.tz(visitorZone).format('HH:mm') }),
+  })
+
+  if (!slots.length) return <p>No times free on this day.</p>
+  return (
+    <ul>
+      {slots.map((s) => (
+        <li key={s.start.iso}>
+          <button aria-pressed={picked === s.start.iso} onClick={() => { setPicked(s.start.iso); onPick?.(s) }}>
+            {s.start.label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+```
+
+```jsx title="render.jsx"
+const config = createSlotEngine({ tz: 'Europe/London', duration: 30, hours: { mon: ['09:00-10:30'] } }).config
+const now = '2027-03-01T00:00'
+
+renderToStaticMarkup(<SlotPicker config={config} date="2027-03-15" now={now} />)
+// → '<ul><li><button aria-pressed="false">09:00</button></li><li><button aria-pressed="false">09:30</button></li><li><button aria-pressed="false">10:00</button></li></ul>'
+renderToStaticMarkup(<SlotPicker config={config} date="2027-03-16" now={now} />) // → '<p>No times free on this day.</p>'
+```
+
+- `as` turns each time into what the component needs: the ISO time to send back, and a label in the visitor's zone.
+  The check runs with `TZ=UTC`, so the labels are London times here (London is on GMT in mid-March).
+- Leave `now` out in production. It's a prop here so the output doesn't depend on the day the docs are built.
+- Send `{ start: s.start.iso, end: s.end.iso, version }` to the server when the visitor books.
+
+## Next.js route handlers
+
+App Router route handlers take a web `Request` and return a `Response`. These are checked by calling the handlers
+directly with a `Request`, not by running Next.js.
+
+```js title="app/api/slots/route.js"
+import { createSlotEngine } from '@neramjs/slots'
+
+const engine = createSlotEngine({ tz: 'Europe/London', duration: 30, hours: { mon: ['09:00-10:30'] } })
+const bookings = []                                  // your database
+
+export async function GET() {
+  return Response.json({ config: engine.config, version: engine.version })
+}
+
+export async function POST(request) {
+  const { start, end, version } = await request.json()
+  const result = engine.verify({ start, end, version }, { now: request.headers.get('x-test-now') ?? undefined, bookings })
+  if (!result.ok) return Response.json({ reason: result.reason }, { status: result.reason === 'booked' ? 409 : 422 })
+  bookings.push({ start: result.start, end: result.end })
+  return Response.json({ start: new Date(result.start).toISOString() }, { status: 201 })
+}
+```
+
+```js title="try-it.js"
+const { version } = await (await GET()).json()
+const post = (body) => POST(new Request('http://localhost/api/slots', {
+  method: 'POST', headers: { 'x-test-now': '2027-03-01T00:00' }, body: JSON.stringify(body),
+}))
+
+const ok = await post({ start: '2027-03-15T09:30', end: '2027-03-15T10:00', version })
+ok.status // → 201
+const again = await post({ start: '2027-03-15T09:30', end: '2027-03-15T10:00', version })
+again.status // → 409
+```
+
+The `x-test-now` header is only for this check; don't let clients set the time in production. Route handlers run on
+the Node.js runtime by default, which is what the engine and your database driver need.
+
+## Server components
+
+A server component can build the engine and pass `engine.config` to the picker as a prop. `config` is plain JSON,
+so it crosses the server–client boundary as is. Don't pass the engine itself: it has methods and can't be serialised.

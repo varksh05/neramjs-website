@@ -1,0 +1,51 @@
+---
+icon: Exchange
+title: Choosing a package
+description: Which NeramJS package fits your problem, and which ones you can leave out.
+---
+
+Every app needs `neramjs`. Add an optional package only for the problem it solves.
+
+| You want to… | Use | Example |
+|---|---|---|
+| Parse, convert, format, compare dates | `neramjs` | "Show this order time in the customer's zone" |
+| Repeat a calendar event | `@neramjs/recur` | "Team standup every Monday, Wednesday and Friday at 09:00, until June" |
+| Run a background job on a schedule | `@neramjs/cron` | "Send the digest at 07:00 on weekdays, London time" |
+| Offer times customers can book | `@neramjs/slots` | "30-minute appointments, Monday to Friday 09:00–17:00, lunch off" |
+
+## Repeat rule or cron?
+
+Both answer "when are the next occurrences?" with the same queries (`after`, `between`, `take` and more). They
+differ in what they describe.
+
+| | `@neramjs/recur` | `@neramjs/cron` |
+|---|---|---|
+| Describes | an event with a start date | a pattern of clock times |
+| Format | RFC 5545 (iCalendar), used by Google Calendar, Outlook and `.ics` files | 5 or 6 cron fields, as in Unix cron and Quartz |
+| Start and end | `dtstart`, then `count` or `until` | `start` and `end` options |
+| Cancel or move one occurrence | `exdate`, `overrides` | no |
+| All-day events | yes | no |
+| "Every 2 weeks", "every 3 months" | yes (`interval`) | no: cron steps reset each hour, day or month |
+| "The 3rd Friday", "the last weekday" | yes | yes (`5#3`, `LW`) |
+| Every few seconds or minutes | yes (`freq: 'secondly'`, `'minutely'`) | yes |
+| Plain-English description | `toText()` | no |
+| Import from a calendar app | yes | no |
+
+**Rule of thumb:** people see repeat rules on a calendar; machines run cron.
+
+## Repeat rule or slots?
+
+`@neramjs/slots` describes **availability**, not events. Use it when customers choose a time. It can take
+repeat rules for availability that repeats in ways weekly hours can't express, such as "open every other
+Saturday". See [Repeat rules in slots](/docs/slots/recurring).
+
+## Combinations
+
+| App | Packages |
+|---|---|
+| A calendar | `neramjs` + `@neramjs/recur` |
+| A job runner or notifications | `neramjs` + `@neramjs/cron` |
+| A booking site | `neramjs` + `@neramjs/slots`, plus `@neramjs/recur` for repeating availability |
+| A booking site that sends reminders | all four |
+
+See [Ecosystem](/docs/ecosystem) for how they share one copy of neramjs, and which versions go together.

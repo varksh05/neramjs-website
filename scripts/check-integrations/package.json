@@ -1,0 +1,17 @@
+{
+  "name": "neramjs-website-check-integrations",
+  "private": true,
+  "description": "Packages the integration examples in content/docs import. Install with npm --prefix scripts/check-integrations ci, then run npm run check:integrations.",
+  "type": "module",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "drizzle-orm": "0.45.4",
+    "express": "5.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  }
+}

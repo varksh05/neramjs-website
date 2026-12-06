@@ -1,0 +1,177 @@
+---
+icon: Calendar
+title: Basic availability
+description: List free slots, find the next one, check a time and say why it can't be booked, and leave out bookings and busy times.
+---
+
+An engine answers four questions. All of them take the same `now` and `bookings` options.
+
+| Question | Call | Returns |
+|---|---|---|
+| Which slots are free between two times? | [`slots(from, to)`](/docs/slots/api/slots) | a list of slots |
+| What are the next 10 free slots? | [`slots(from, { limit: 10 })`](/docs/slots/api/slots) | a list of slots |
+| When is the next free slot? | [`next(time)`](/docs/slots/api/slots#next) | a slot, or `null` |
+| Can this time be booked? If not, why? | [`check(time)`](/docs/slots/api/check) | `{ ok, reason, start, end, … }` |
+
+## The next slots, and counts
+
+You can ask for slots in two ways:
+
+- **By range:** `slots(from, to)` gives every slot that starts between two times. Add `limit` to cap the list.
+- **By count:** `slots(from, { limit })` gives the next `limit` slots, however many days ahead they are.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30, gap: 10,
+  hours: { 'mon-sat': ['09:00-13:00', '17:00-19:00'] },
+})
+const now = '2026-12-07T08:00'
+
+shop.slots('2026-12-08T18:00', { now, limit: 4, as: 'local' }).map((s) => s.start)
+// → ['2026-12-08T18:20:00', '2026-12-09T09:00:00', '2026-12-09T09:40:00', '2026-12-09T10:20:00']
+
+shop.slots('2026-12-08', '2026-12-15', { now, limit: 3, as: 'local' }).map((s) => s.start)
+// → ['2026-12-08T09:00:00', '2026-12-08T09:40:00', '2026-12-08T10:20:00']
+
+shop.next('2026-12-08T13:00', { now, as: 'local' })
+// → { start: '2026-12-08T17:00:00', end: '2026-12-08T17:30:00', label: null }
+
+shop.count('2026-12-08', '2026-12-09', { now }) // → 9
+```
+
+The count form and `next()` search up to `maxAdvance`, or 400 days when there's no `maxAdvance`, so they never
+run forever. The count form can return fewer than `limit` slots, and `next()` returns `null` when nothing is
+free. With `includeTaken`, booked slots count towards `limit`.
+
+`count()` gives the same number as `slots(from, to).length`, without building the list.
+
+## Check a time
+
+`check()` doesn't list any slots. It finds the window the time falls in and looks at that window's grid, so a
+check takes well under a microsecond.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30, gap: 10,
+  hours: { 'mon-sat': ['09:00-13:00'] },
+  minNotice: 'PT2H', maxAdvance: 'P30D',
+})
+const now = '2026-12-07T08:00'
+
+shop.check('2026-12-08T09:40', { now })
+// → { ok: true, reason: null, start: 1796703000000, end: 1796704800000, duration: 30, label: null }
+
+shop.check('2026-12-08T09:45', { now }).reason // → 'off-grid'
+shop.check('2026-12-08T14:00', { now }).reason // → 'outside-hours'
+shop.check('2026-12-13T10:00', { now }).reason // → 'closed'
+shop.check('2026-12-07T09:00', { now }).reason // → 'too-soon'
+shop.check('2027-02-01T09:00', { now }).reason // → 'too-far'
+shop.check('not a time', { now }).reason       // → 'invalid'
+```
+
+`start` and `end` are epoch milliseconds. A time can be a wall time in the engine's zone (`'2026-12-08T09:40'`), an
+ISO string with an offset, a `Date`, epoch milliseconds, or a neramjs value.
+
+Every reason, with what to tell the visitor, is on [Types and errors](/docs/slots/api/types-and-errors#reason-codes).
+
+| Reason | Meaning |
+|---|---|
+| `invalid` | Not a valid time. |
+| `closed` | The day has no opening hours. |
+| `outside-hours` | Not inside a window, or the slot would run past the window's end. |
+| `off-grid` | Inside a window, but not at a slot start. |
+| `too-soon` | Earlier than `now` + `minNotice`. |
+| `not-on-sale` | Booking hasn't opened yet: `now` is before the slot's [`salesOpen`](/docs/slots/sessions#when-booking-opens). New in 0.2.0. |
+| `too-far` | Later than `now` + `maxAdvance`. |
+| `blocked` | Inside a `blocked` range. |
+| `booked` | Overlaps a booking. |
+| `stale-config` | From `verify()` only: the request was made with old rules. |
+| `mismatch` | From `verify()` only: the request's end time doesn't match the slot. |
+
+`isSlot(time)` is `check(time).ok`, for when you don't need the reason.
+
+## Bookings and busy times
+
+Pass your bookings as `{ start, end }` ranges. Busy times from other calendars, such as Google Calendar's
+freeBusy result, work the same way. `prepare()` sorts and merges the list once, so you can reuse it across
+many calls.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'Asia/Kolkata', duration: 30, gap: 10, hours: { 'mon-sat': ['09:00-11:00'] } })
+const now = '2026-12-07T08:00'
+
+const bookings = shop.prepare([
+  { start: '2026-12-08T09:40', end: '2026-12-08T10:10' },         // a booking, as a wall time
+  { start: '2026-12-08T03:30:00Z', end: '2026-12-08T04:00:00Z' }, // a busy time from Google, in UTC
+])
+
+shop.check('2026-12-08T09:40', { now, bookings }).reason // → 'booked'
+
+shop.slots('2026-12-08', '2026-12-09', { now, bookings, includeTaken: true, as: (d) => d.format('HH:mm') })
+// → [{ start: '09:00', end: '09:30', label: null, taken: true }, { start: '09:40', end: '10:10', label: null, taken: true }, { start: '10:20', end: '10:50', label: null }]
+```
+
+Without `includeTaken`, booked slots are left out. Load only the bookings that overlap the range you're asking
+about. An index on `(start, end)` in your database keeps this fast, however many bookings there are.
+
+### Calendar apps
+
+- **Busy times in.** Fetch busy ranges from Google Calendar, Outlook or CalDAV, and pass them as bookings. For
+  repeating events, list their occurrences with [`rrule().between()`](/docs/recur) first. All-day events
+  are the range from midnight to midnight in the calendar's zone.
+- **Bookings out.** Write each booking to an `.ics` file in UTC (`DTSTART:20261208T115000Z`), which every calendar
+  app reads without needing a time zone definition.
+
+```js
+import { neram } from 'neramjs'
+
+const utc = (ms) => neram.utc(ms).format('YYYYMMDDTHHmmss[Z]')
+utc(1796730600000) // → '20261208T115000Z'
+```
+
+## Free time as ranges
+
+Slots are fixed starts on a grid. To show free time as ranges, such as "free from 11:30 to 13:00", use `freeTime()`.
+It gives the opening hours and sessions minus breaks, blocked ranges and bookings, from `now + minNotice` to
+`now + maxAdvance`, whatever the slot length.
+
+```js
+import { createSlotEngine, freeTime } from '@neramjs/slots'
+
+const studio = createSlotEngine({
+  tz: 'Europe/London',
+  duration: 60,
+  hours: { 'mon-fri': ['09:00-13:00', '14:00-18:00'] },
+  breaks: { daily: ['12:00-12:15'] },
+})
+const bookings = [
+  { start: '2027-03-15T10:00', end: '2027-03-15T11:30' },
+  { start: '2027-03-15T16:00', end: '2027-03-15T18:00' },
+]
+const now = '2027-03-01T00:00'
+
+freeTime(studio, '2027-03-15', '2027-03-16', { now, bookings, as: (d) => d.format('HH:mm') })
+// → [{ start: '09:00', end: '10:00' }, { start: '11:30', end: '12:00' }, { start: '12:15', end: '13:00' }, { start: '14:00', end: '16:00' }]
+
+studio.slots('2027-03-15', '2027-03-16', { now, bookings, as: (d) => d.format('HH:mm') }).map((s) => s.start)
+// → ['09:00', '14:00', '15:00']
+```
+
+The 11:30 to 12:00 gap is free time, but too short for a 60-minute slot.
+
+- Options: `now`, `bookings` and `as`, as for `slots()`. With [capacity](/docs/slots/capacity), `seats` and `type`
+  too: time is free while that many places are left.
+- Ranges that touch are merged, such as two windows that meet or an overnight window and the next day's hours.
+- Time that isn't on sale yet ([`salesOpen`](/docs/slots/sessions#when-booking-opens)) isn't free time.
+- `freeTime` is a separate import, so apps that don't use it don't carry it.
+
+## Output formats
+
+Slot times come back in the format `as` asks for. See [Time zones and DST](/docs/slots/time-zones#showing-slots-in-the-visitors-zone)
+for every format, and for showing slots in the visitor's own zone.

@@ -1,0 +1,119 @@
+---
+icon: Code
+title: Quick start
+description: From opening hours to a saved booking in five steps, with the same config in the browser and on the server.
+---
+
+A physiotherapist in London sees patients for 45 minutes, with 15 minutes between them, Monday to Friday. Patients
+book online at least 2 hours ahead. This page builds the whole flow. Every result shown is checked against the
+library.
+
+<Steps>
+<Step>
+
+### Describe the hours
+
+The config is plain JSON, so you can keep it in a database or a settings form. `tz` is required: it's the zone the
+hours are in.
+
+```js title="rules.js"
+import { createSlotEngine } from '@neramjs/slots'
+
+const rules = {
+  tz: 'Europe/London',
+  duration: 45, gap: 15,                       // a 45-minute slot every hour
+  hours: { 'mon-fri': ['09:00-17:00'] },
+  breaks: { 'mon-fri': ['13:00-14:00'] },      // lunch
+  holidays: ['2027-04-02'],                    // Good Friday
+  minNotice: 'PT2H',                           // book at least 2 hours ahead
+  maxAdvance: 'P30D',                          // and at most 30 days ahead
+}
+
+const engine = createSlotEngine(rules)          // throws SlotConfigError if the rules are wrong
+```
+
+</Step>
+<Step>
+
+### List free slots
+
+`slots(from, to)` lists every slot that starts in the range. `now` is pinned here so the result doesn't change; in
+your app, leave it out.
+
+```js title="list.js"
+const now = '2027-03-15T08:00'                  // Monday morning
+const hhmm = (d) => d.format('HH:mm')
+
+engine.slots('2027-03-16', '2027-03-17', { now, as: hhmm }).map((s) => s.start)
+// → ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00']
+
+engine.next('2027-04-02', { now, as: 'local' }).start // → '2027-04-05T09:00:00'
+```
+
+Lunch removes 13:00. Good Friday (2 April) is closed, so the next slot after it is Monday 5 April.
+
+</Step>
+<Step>
+
+### Send the rules to the browser
+
+The browser builds the same engine from `engine.config` and gets the same `version`. Both sides now agree on which
+slots exist.
+
+```js title="browser.js"
+const payload = JSON.stringify({ config: engine.config, version: engine.version })
+
+const fromServer = JSON.parse(payload)
+const browser = createSlotEngine(fromServer.config)
+browser.version === engine.version // → true
+```
+
+</Step>
+<Step>
+
+### Check the request on the server
+
+The patient picks 10:00 on Tuesday. The browser sends the start, the end and the version it used. The server checks it
+again against the latest bookings with `verify()`.
+
+```js title="server.js"
+const bookings = []                             // loaded from your database
+const request = { start: '2027-03-16T10:00', end: '2027-03-16T10:45', version: fromServer.version }
+
+const result = engine.verify(request, { now, bookings })
+result.ok                          // → true
+new Date(result.start).toISOString() // → '2027-03-16T10:00:00.000Z'
+
+bookings.push({ start: result.start, end: result.end })   // save it
+
+engine.verify(request, { now, bookings }).reason // → 'booked'
+```
+
+Save the `start` and `end` that `verify()` returns: epoch milliseconds, checked by the server. A second patient asking
+for the same time gets `'booked'`.
+
+</Step>
+<Step>
+
+### Explain a refusal
+
+`check()` says why a time can't be booked, so the form can say something useful.
+
+```js title="why.js"
+engine.check('2027-03-16T13:00', { now }).reason // → 'outside-hours'
+engine.check('2027-03-16T10:30', { now }).reason // → 'off-grid'
+engine.check('2027-03-15T09:00', { now }).reason // → 'too-soon'
+engine.check('2027-04-02T10:00', { now }).reason // → 'closed'
+engine.check('2027-05-03T10:00', { now }).reason // → 'too-far'
+```
+
+</Step>
+</Steps>
+
+## What's next
+
+- Two patients can pass `verify()` at the same moment. Run the check and the insert in one transaction: see
+  [Concurrency and transactions](/docs/slots/concurrency).
+- Hold the slot while the patient pays, then confirm it: [Booking lifecycle](/docs/slots/holds).
+- More than one physiotherapist: [Multiple resources](/docs/slots/several-resources).
+- Every option: [Configuration](/docs/slots/api/config).

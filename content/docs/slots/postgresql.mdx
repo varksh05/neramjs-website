@@ -1,0 +1,122 @@
+---
+icon: Database
+title: PostgreSQL
+description: A bookings table, loading active bookings, and booking inside a transaction with an advisory lock and an exclusion constraint.
+---
+
+This page runs against real PostgreSQL, using [PGlite](https://pglite.dev) 0.6 (PostgreSQL compiled to WebAssembly),
+so the examples are checked with the rest of the docs. The SQL is the same with any PostgreSQL client and server.
+
+## The table
+
+```js title="db.js"
+import { PGlite } from '@electric-sql/pglite'
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist'
+import { createResourceEngine } from '@neramjs/slots'
+
+const db = await PGlite.create({ extensions: { btree_gist } })
+await db.exec(`
+  CREATE EXTENSION IF NOT EXISTS btree_gist;
+  CREATE TABLE bookings (
+    id          serial PRIMARY KEY,
+    resource    text        NOT NULL,
+    service     text,
+    start_at    timestamptz NOT NULL,
+    end_at      timestamptz NOT NULL,
+    status      text        NOT NULL DEFAULT 'confirmed',   -- held | confirmed | cancelled | expired
+    held_until  timestamptz,
+    CHECK (end_at > start_at),
+    -- a safety net: no two live bookings for one resource overlap, even if the app forgets to check
+    EXCLUDE USING gist (resource WITH =, tstzrange(start_at, end_at) WITH &&) WHERE (status IN ('held', 'confirmed'))
+  );
+  CREATE INDEX bookings_by_time ON bookings (resource, start_at, end_at);
+`)
+
+const clinic = createResourceEngine({
+  tz: 'Asia/Kolkata', step: 15,
+  services: { consult: { duration: 15 } },
+  resources: [{ id: 'dr-rao', services: ['consult'], hours: { 'mon-sat': ['09:00-13:00'] } }],
+})
+```
+
+- `timestamptz` stores an instant. Pass `verify()`'s `start` and `end` as `Date`s or ISO text; never store wall times.
+- The exclusion constraint needs `btree_gist`. It works when each slot holds one booking; with
+  [capacity](/docs/slots/capacity), drop it and rely on the lock below.
+- A constraint can't call `now()`, so a lapsed hold would still block it. Mark lapsed holds `expired` before inserting,
+  as below.
+
+## Booking inside a transaction
+
+```js title="book.js"
+async function book(resource, service, start, now) {
+  return db.transaction(async (tx) => {
+    // 1. One booking at a time for this resource. Other resources don't wait.
+    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [resource])
+
+    // 2. Lapsed holds give their place back.
+    await tx.query(`UPDATE bookings SET status = 'expired' WHERE resource = $1 AND status = 'held' AND held_until <= $2`, [resource, new Date(now)])
+
+    // 3. Load what's live around the request, after taking the lock.
+    const at = clinic.toInstant(start)
+    const { rows } = await tx.query(
+      `SELECT resource, service, start_at AS start, end_at AS "end" FROM bookings
+        WHERE resource = $1 AND status IN ('held', 'confirmed') AND start_at < $3 AND end_at > $2`,
+      [resource, new Date(at - 86_400_000), new Date(at + 86_400_000)],
+    )
+
+    // 4. Check, then insert the server's times.
+    const result = clinic.verify({ service, start, resource }, { now, bookings: rows })
+    if (!result.ok) return { ok: false, reason: result.reason }
+    await tx.query('INSERT INTO bookings (resource, service, start_at, end_at) VALUES ($1, $2, $3, $4)',
+      [result.resource, service, new Date(result.start), new Date(result.end)])
+    return { ok: true, start: new Date(result.start).toISOString() }
+  })
+}
+```
+
+```js title="try-it.js"
+const now = Date.parse('2027-03-15T00:00Z')
+
+await book('dr-rao', 'consult', '2027-03-16T10:00', now) // → { ok: true, start: '2027-03-16T04:30:00.000Z' }
+await book('dr-rao', 'consult', '2027-03-16T10:00', now) // → { ok: false, reason: 'booked' }
+await book('dr-rao', 'consult', '2027-03-16T10:05', now) // → { ok: false, reason: 'off-grid' }
+
+// The constraint catches an overlap that skipped the check
+let error
+try {
+  await db.query(`INSERT INTO bookings (resource, start_at, end_at) VALUES ('dr-rao', '2027-03-16T04:35Z', '2027-03-16T04:50Z')`)
+} catch (e) {
+  error = e
+}
+error.code // → '23P01'
+```
+
+`23P01` is `exclusion_violation`. Catch it and answer as for `'booked'`.
+
+PGlite runs one connection, so this example can't show two requests racing. The advisory lock is what serialises
+them on a real server; see [Concurrency and transactions](/docs/slots/concurrency) for a run with two connections.
+
+## Loading bookings for a listing
+
+For `slots()`, which doesn't save anything, a plain query is enough. Load only the range you're listing:
+
+```sql
+SELECT resource, service, start_at AS start, end_at AS "end"
+  FROM bookings
+ WHERE start_at < $2 AND end_at > $1
+   AND (status = 'confirmed' OR (status = 'held' AND held_until > now()));
+```
+
+The `(resource, start_at, end_at)` index keeps this fast however many bookings there are. The `status` condition is
+[`active()`](/docs/slots/api/hold#active) in SQL.
+
+## Storing the config
+
+Store the config as `jsonb`, with its version:
+
+```sql
+CREATE TABLE schedules (id text PRIMARY KEY, config jsonb NOT NULL, version text NOT NULL);
+```
+
+Validate with [`validateConfig()`](/docs/slots/api/config#validateconfig) before saving, and store `engine.version`
+from the engine you built. Rebuild the engine when the row changes.

@@ -1,43 +1,156 @@
 ---
-icon: CalendarCheck
+icon: Api
 title: API
-description: Options and queries for rrule().
+description: Every function, method, option, type and error in @neramjs/recur.
 ---
 
-## rrule(options | text | json, defaults?)
+```ts
+import { rrule, parseRRule, RRule, Schedule } from '@neramjs/recur'
+import type { RRuleOptions, RRuleJSON, RRuleOverride, ByDay, Frequency, Weekday, OccurrenceRecord, As } from '@neramjs/recur'
+```
 
-| Option | Meaning |
+Requires `neramjs` 0.3 as a peer dependency.
+
+## `rrule(input, defaults?)`
+
+```ts
+rrule(input: RRuleOptions | RRuleJSON | string, defaults?: Partial<RRuleOptions>): RRule
+```
+
+| `input` | Example |
 |---|---|
-| `freq` (required) | `'yearly'` `'monthly'` `'weekly'` `'daily'` `'hourly'` `'minutely'` `'secondly'` |
-| `dtstart` (required) | first occurrence; a string without offset is a wall time in `tz` |
-| `tz` | zone the event repeats in |
-| `interval` | every n periods (default 1) |
-| `count` / `until` | stop after n occurrences / after this date (inclusive) |
-| `byDay` | `'MO'`, `['MO', 'WE']`, `'1FR'` (first Friday), `'-1FR'` (last Friday) |
-| `byMonthDay` | `15`, `-1` (last day) |
-| `byMonth` | **1–12** |
-| `byYearDay`, `byWeekNo`, `byHour`, `byMinute`, `bySecond`, `bySetPos`, `wkst` | RFC 5545 parts |
-| `allDay` | occurrences are dates |
-| `exdate` / `rdate` | cancelled dates / extra dates |
-| `overrides` | moved occurrences: `[{ original, start, duration? }]`; see [Move one occurrence](/docs/recur#move-one-occurrence) |
+| options | `rrule({ freq: 'weekly', byDay: 'MO', dtstart: '2026-12-07 09:00', tz: 'Europe/Paris' })` |
+| stored JSON from `toJSON()` | `rrule(row.rule_json)` |
+| RFC 5545 text | `rrule('DTSTART;TZID=Europe/Paris:20261207T090000\nRRULE:FREQ=WEEKLY')` |
 
-Rule methods: `toString()`, `toJSON()`, `toText(locale?)`, `with(changes)`, `isInfinite()`, plus the queries below.
-`parseRRule(text)` returns the options without creating a rule.
+`defaults` fills in what text lacks, such as `dtstart` for a bare `RRULE` line. Its values replace the text's.
+Every option, with its default, is on [Rules](/docs/recur/rules#options). Throws `RangeError` for a bad
+option: see [Errors](#errors).
 
-## Queries
+## `parseRRule(text, defaults?)`
 
-Every rule has these. Cron schedules from `@neramjs/cron` have the same ones.
+Returns the `RRuleOptions` that `rrule(text, defaults)` would use, without building a rule. See
+[RFC 5545 compatibility](/docs/recur/rfc-5545).
+
+## `RRule`
+
+### Fields
+
+| Field | Type | Value |
+|---|---|---|
+| `freq` | `Frequency` | `'weekly'` and so on, in lower case |
+| `dtstart` | `Neram` | the first occurrence's start, in `tz` |
+| `tz` | `string` | the zone the rule repeats in |
+| `allDay` | `boolean` | |
+
+### Methods
 
 | Method | Returns |
 |---|---|
-| `between(from, to, { as, inclusive, limit })` | occurrences in the range, including both ends by default |
-| `after(date?, { as, inclusive })` | next occurrence after `date` (default now), or `null` |
-| `before(date?, { as, inclusive })` | previous occurrence, or `null` |
-| `take(n, { from, as })` | next `n` after `from` (default now) |
-| `all({ limit, as })` | every occurrence; endless schedules need `limit` |
-| `instances(from, to, { duration, as })` | `{ start, end }` overlapping the range |
-| `includes(date)` | `true` if `date` is exactly an occurrence |
-| `for (const d of schedule)` | iterate lazily |
+| `isInfinite()` | `true` when the rule has no `count` or `until` |
+| `toString()` | RFC 5545 lines: `DTSTART`, `RRULE`, then any `RDATE` and `EXDATE` |
+| `rruleString()` | the `RRULE` value alone: `'FREQ=WEEKLY;BYDAY=MO'` |
+| `toJSON()` | `RRuleJSON`: plain values with RFC 9557 date strings, ready for a JSON column |
+| `with(changes)` | a new rule with some options replaced. Setting `until` drops `count`, and the other way round. |
+| `toText(locale?)` | an English description; names follow `locale` |
 
-Date strings without an offset are read in the schedule's zone. For `as`, see
-[Output formats](/docs/recur/output-formats).
+Plus every query below.
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const rule = rrule({ freq: 'weekly', byDay: 'MO', dtstart: '2026-12-07 09:00', tz: 'Europe/Paris', count: 5 })
+
+rule.freq                                   // → 'weekly'
+rule.dtstart.format('YYYY-MM-DD HH:mm')     // → '2026-12-07 09:00'
+rule.isInfinite()                           // → false
+rule.with({ until: '2026-12-31' }).toJSON() // → { freq: 'weekly', dtstart: '2026-12-07T09:00:00+01:00[Europe/Paris]', tz: 'Europe/Paris', until: '2026-12-31T23:59:59.999+01:00[Europe/Paris]', byDay: ['MO'] }
+```
+
+## Queries
+
+`RRule` and `Cron` (from `@neramjs/cron`) both extend `Schedule`, which gives them these queries. Occurrences
+always come in ascending order. A date string without an offset is read in the schedule's zone.
+
+| Query | Returns | Range |
+|---|---|---|
+| `after(date = now, { as, inclusive = false })` | the first occurrence after `date`, or `null` | `inclusive: true` includes `date` |
+| `before(date = now, { as, inclusive = false })` | the last occurrence before `date`, or `null` | looks back at most 400 years |
+| `take(n, { from = now, as })` | the next `n` occurrences after `from` | excludes `from` |
+| `between(from, to, { as, inclusive = true, limit })` | every occurrence in the range | includes both ends unless `inclusive: false` |
+| `all({ as, limit })` | every occurrence from the start | throws on an endless schedule without `limit` |
+| `instances(from, to, { duration, as })` | `{ start, end }` for every occurrence that overlaps `[from, to)` | includes one that started before `from` and is still running |
+| `includes(date)` | `true` when `date` is exactly an occurrence | |
+| `for (const d of schedule)` | each occurrence as a neramjs value, lazily | |
+
+`n` and `limit` must be whole numbers of zero or more. `duration` is anything `neram.duration()` takes, zero or
+more; a [moved occurrence](/docs/recur/moved-occurrences) with its own duration uses that instead.
+
+### `as`
+
+| `as` | Type |
+|---|---|
+| omitted, `'neram'` | `Neram`, in the schedule's zone |
+| `'iso'` | `string`, UTC |
+| `'zoned'` | `string`, RFC 9557 |
+| `'local'` | `string`, wall time without offset (all-day: `'YYYY-MM-DD'`) |
+| `'epoch'`, `'unix'` | `number` |
+| `'date'` | `Date` |
+| `'record'` | `OccurrenceRecord`: `{ utc, local, tz, epoch, allDay, original? }` |
+| a function `(d: Neram) => T` | `T` |
+
+See [Output formats](/docs/recur/output-formats).
+
+## Types
+
+| Type | Shape |
+|---|---|
+| `RRuleOptions` | the options on [Rules](/docs/recur/rules#options) |
+| `RRuleJSON` | `RRuleOptions` with strings for dates, arrays for `by…` values, and `freq` in lower case |
+| `RRuleOverride` | `{ original: NeramInput, start: NeramInput, duration?: DurationInput }` |
+| `RRuleOverrideJSON` | `{ original: string, start: string, duration?: string }` |
+| `Frequency` | `'yearly' \| 'monthly' \| 'weekly' \| 'daily' \| 'hourly' \| 'minutely' \| 'secondly'` |
+| `Weekday` | `'MO' \| 'TU' \| 'WE' \| 'TH' \| 'FR' \| 'SA' \| 'SU'` |
+| `ByDay` | `Weekday`, `'1MO'`, `'-1FR'`, or `{ day: Weekday, n?: number }` |
+| `OccurrenceRecord` | `{ utc: string, local: string, tz: string, epoch: number, allDay: boolean, original?: string }` |
+| `As`, `OutputFormat`, `OutputMap`, `Out`, `Formatter` | the `as` values and what each returns |
+| `Instance<T>` | `{ start: T, end: T }` |
+
+## Errors
+
+All are `RangeError`, and every message starts with `neram:`.
+
+| Message | Cause |
+|---|---|
+| `unknown rrule option "bymonth"; did you mean "byMonth"?` | a misspelled option |
+| `invalid freq "…"` | `freq` isn't one of the seven |
+| `dtstart is required`, `invalid dtstart …` | `dtstart` missing or not a date |
+| `interval must be a positive integer`, `count must be a positive integer` | |
+| `use count or until, not both (RFC 5545)` | |
+| `invalid until …`, `invalid wkst "…"`, `invalid weekday "…"`, `invalid BYDAY "…"` | |
+| `byMonth value 13 is out of range` (and the other `by…` options) | outside the ranges on [Rules](/docs/recur/rules#options) |
+| `byDay with a number ("1MO", "-1FR") needs freq 'monthly' or 'yearly'` | |
+| `byDay with a number cannot be combined with byWeekNo (RFC 5545)` | |
+| `invalid date …` | a bad `rdate` or `exdate` |
+| override errors | see [Moved occurrences](/docs/recur/moved-occurrences#rules) |
+| `no RRULE found`, `RRULE has no FREQ`, `invalid RRULE part "…"` | text without a usable rule |
+| `unsupported RRULE part "RSCALE"` | see [RFC 5545 compatibility](/docs/recur/rfc-5545) |
+| `only one RRULE per rule is supported; use several rules for more` | |
+| `invalid iCalendar date "…"` | a date in text that isn't `YYYYMMDD` or `YYYYMMDDTHHMMSS[Z]`, such as a period |
+| `no DTSTART; pass { dtstart } as the second argument` | |
+| `this schedule never ends; pass { limit } or use between()` | `all()` on an endless rule |
+| `take(n) must be a whole number of zero or more, got 1.5`, `limit must be …` | |
+| `instances() needs a duration of zero or more` | |
+| `unknown output format "…"` | a bad `as` |
+| `unknown time zone "…"` | a bad `tz` |
+
+```js
+import { rrule } from '@neramjs/recur'
+
+const message = (f) => { try { f() } catch (e) { return e.message } }
+
+message(() => rrule({ freq: 'daily', dtstart: '2026-12-07', bymonth: 1 }))
+// → 'neram: unknown rrule option "bymonth"; did you mean "byMonth"?'
+message(() => rrule({ freq: 'daily', dtstart: '2026-12-07', count: 2, until: '2027-01-01' }))
+// → 'neram: use count or until, not both (RFC 5545)'
+```

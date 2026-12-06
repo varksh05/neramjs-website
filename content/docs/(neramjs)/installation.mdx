@@ -27,20 +27,23 @@ import { createSlotEngine } from '@neramjs/slots' // booking slots
 
 | Import | Contents |
 |---|---|
-| `neramjs` | `neram`, `Neram`, `duration`, `Duration`, and the TypeScript types |
-| `neramjs/min` | single-file minified build of `neramjs`, for CDNs |
+| `neramjs` | `neram` (also the default export), `Neram`, `duration`, `Duration`, `isDuration`, and the TypeScript types |
+| `neramjs/min` | single-file minified build of `neramjs`, for CDNs. It has its own copy of the core, so don't mix it with `neramjs`. |
 | `neramjs/global` | script-tag build: sets `window.neram` |
-| `@neramjs/recur` | `rrule`, `parseRRule`, `RRule` |
-| `@neramjs/cron` | `cron`, `Cron` |
-| `@neramjs/slots` | `createSlotEngine`, `validateConfig`, `SlotConfigError` |
+| `neramjs/internal` | building blocks for the `@neramjs` packages. Not public API: it can change in any release. |
+| `@neramjs/recur` | `rrule`, `parseRRule`, `RRule`, `Schedule`, and the types |
+| `@neramjs/cron` | `cron`, `Cron`, `Schedule`, and the types |
+| `@neramjs/slots` | `createSlotEngine`, `validateConfig`, `SlotConfigError`, `freeTime`, `createResourceEngine`, `validateResourceConfig`, `hold`, `confirm`, `cancel`, `reschedule`, `active`, and the types |
+| `@neramjs/slots/schema.json` | JSON Schema for slot configs, for editors and admin forms |
 | `@neramjs/recur/global`, `@neramjs/cron/global` | script-tag builds that add to `neram.recur` |
 
 The packages use the `neramjs` you install, so there is one copy of the core. Install matching versions:
-`@neramjs/recur` and `@neramjs/cron` 0.3 need `neramjs` 0.3.
+`@neramjs/recur` and `@neramjs/cron` need `neramjs` 0.3, and `@neramjs/slots` works with `neramjs` 0.2.8 or 0.3.
+See [Ecosystem](/docs/ecosystem#version-compatibility).
 
 <Callout title="Upgrading from neramjs 0.2">
 `neramjs/recur` is now two packages. Import `rrule` from `'@neramjs/recur'` and `cron` from `'@neramjs/cron'`.
-The API and the answers are the same.
+The API and the answers are the same. See [Upgrading NeramJS](/docs/upgrading).
 </Callout>
 
 `neram` is also the default export, so `import neram from 'neramjs'` works too.
@@ -70,7 +73,7 @@ Destructuring works too: `const { neram, duration } = require('neramjs')`. TypeS
 ```
 
 `neramjs/global` sets `window.neram`. To use repeat rules or cron on the page, load their script builds after it.
-Each adds to `neram.recur`:
+Each adds to `neram.recur`. `@neramjs/slots` has no script-tag build.
 
 ```html
 <script src="https://unpkg.com/neramjs"></script>

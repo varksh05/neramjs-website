@@ -21,6 +21,7 @@ length is its running time plus ads and cleaning, so the next show can start as 
 This uses [`createResourceEngine()`](/docs/slots/several-resources).
 
 ```js title="cinema.js"
+import neram from 'neramjs'
 import { createResourceEngine } from '@neramjs/slots'
 
 const cinema = createResourceEngine({
@@ -48,14 +49,19 @@ const shows = [
 const now = '2027-04-01T09:00'
 
 // Where can each film go next on screen 1?
-cinema.slots('space-saga', '2027-04-09', '2027-04-10', { now, bookings: shows, resource: 'screen-1' })
-// → 23 start times, 15:15 to 20:45 (the last one that ends by midnight)
-cinema.slots('comedy', '2027-04-09', '2027-04-10', { now, bookings: shows, resource: 'screen-1' })
-// → 27 start times, 15:15 to 21:45: it's shorter, so it can start later
+const ask = { now, bookings: shows, resource: 'screen-1', as: (d) => d.format('HH:mm') }
+const saga = cinema.slots('space-saga', '2027-04-09', '2027-04-10', ask)
+const comedy = cinema.slots('comedy', '2027-04-09', '2027-04-10', ask)
+saga.length // → 23
+[saga[0].start, saga.at(-1).start] // → ['15:15', '20:45']
+comedy.length // → 27
+[comedy[0].start, comedy.at(-1).start] // → ['15:15', '21:45']
 
-cinema.check('comedy', '2027-04-09T14:00', { now, bookings: shows, resource: 'screen-1' }).reason
-// → 'booked': the comedy is already showing then
+cinema.check('comedy', '2027-04-09T14:00', { now, bookings: shows, resource: 'screen-1' }).reason // → 'booked'
 ```
+
+*Space Saga* can start from 15:15 to 20:45, the last start that ends by midnight. The comedy is shorter, so it can
+start as late as 21:45. At 14:00 the comedy is already showing, so the screen is `'booked'`.
 
 To fill the rest of the day, add each show at the earliest time it fits and pass the growing list back in:
 
@@ -65,6 +71,10 @@ for (const film of ['space-saga', 'comedy', 'comedy']) {
   const [first] = cinema.slots(film, '2027-04-09', '2027-04-10', { now, bookings: plan, resource: 'screen-1' })
   if (first) plan.push({ resource: 'screen-1', service: film, start: first.start, end: first.end })
 }
+
+const local = (time) => neram.tz(time, 'Asia/Kolkata').format('HH:mm')
+plan.map((show) => `${local(show.start)}–${local(show.end)} ${show.service}`)
+// → ['09:30–12:45 space-saga', '13:00–15:15 comedy', '15:15–18:30 space-saga', '18:30–20:45 comedy', '20:45–23:00 comedy']
 ```
 
 Screen 1's day:

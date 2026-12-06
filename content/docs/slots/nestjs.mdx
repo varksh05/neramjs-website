@@ -1,0 +1,92 @@
+---
+icon: Server
+title: NestJS
+description: A slots service and controller in NestJS, with the engine built once and verify() before saving.
+---
+
+Wrap the engine in a provider, so it's built once and shared, and keep the booking rules out of the controller. This
+example runs against NestJS 12.6. It's checked by creating the application context and calling the controller,
+without an HTTP server.
+
+```ts title="slots.service.ts"
+import 'reflect-metadata'
+import { Injectable, Controller, Get, Post, Body, Query, Inject, Module, ConflictException, UnprocessableEntityException } from '@nestjs/common'
+import { NestFactory } from '@nestjs/core'
+import { createSlotEngine, type SlotEngine } from '@neramjs/slots'
+
+@Injectable()
+export class SlotsService {
+  readonly engine: SlotEngine = createSlotEngine({
+    tz: 'Asia/Singapore', duration: 30, gap: 10,
+    hours: { 'mon-fri': ['09:00-12:00'] },
+  })
+  private readonly bookings: { start: number; end: number }[] = []   // your repository
+  now?: string                                                       // set only in tests
+
+  list(date: string) {
+    return this.engine.slots(date, this.engine.toInstant(date) + 86_400_000, { now: this.now, bookings: this.bookings, as: 'local' })
+  }
+
+  book(start: string, version?: string) {
+    const result = this.engine.verify({ start, version }, { now: this.now, bookings: this.bookings })
+    if (!result.ok && result.reason === 'booked') throw new ConflictException(result.reason)
+    if (!result.ok) throw new UnprocessableEntityException(result.reason)
+    this.bookings.push({ start: result.start, end: result.end })
+    return { start: new Date(result.start).toISOString() }
+  }
+}
+```
+
+```ts title="slots.controller.ts"
+@Controller('slots')
+export class SlotsController {
+  constructor(@Inject(SlotsService) private readonly slots: SlotsService) {}
+
+  @Get('config')
+  config() {
+    return { config: this.slots.engine.config, version: this.slots.engine.version }
+  }
+
+  @Get()
+  list(@Query('date') date: string) {
+    return this.slots.list(date)
+  }
+
+  @Post()
+  book(@Body() body: { start: string; version?: string }) {
+    return this.slots.book(body.start, body.version)
+  }
+}
+
+@Module({ providers: [SlotsService], controllers: [SlotsController] })
+export class SlotsModule {}
+```
+
+```ts title="try-it.ts"
+const app = await NestFactory.createApplicationContext(SlotsModule, { logger: false })
+app.get(SlotsService).now = '2027-03-15T08:00'
+const controller = app.get(SlotsController)
+
+controller.list('2027-03-16').map((s) => s.start.slice(11, 16)) // → ['09:00', '09:40', '10:20', '11:00']
+
+const { version } = controller.config()
+controller.book({ start: '2027-03-16T09:40', version }) // → { start: '2027-03-16T01:40:00.000Z' }
+
+let error
+try {
+  controller.book({ start: '2027-03-16T09:40', version })
+} catch (e) {
+  error = e
+}
+error.getStatus() // → 409
+
+await app.close()
+```
+
+- `@Inject(SlotsService)` names the dependency explicitly. With `emitDecoratorMetadata` on in your `tsconfig.json`,
+  as the Nest CLI sets it up, a plain `private readonly slots: SlotsService` works too.
+- `ConflictException` (409) for `'booked'`, `UnprocessableEntityException` (422) for every other reason. The reason is
+  in the response body, so the client can say why.
+- The in-memory `bookings` array stands in for a repository. Load active bookings and insert inside one transaction:
+  see [PostgreSQL](/docs/slots/postgresql) and [Concurrency and transactions](/docs/slots/concurrency).
+- Singapore is UTC+8, so 09:40 there is 01:40 UTC.

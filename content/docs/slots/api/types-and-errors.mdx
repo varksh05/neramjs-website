@@ -1,0 +1,97 @@
+---
+title: Types and errors
+description: Reason codes with what to tell the visitor, every error the package throws, and every exported TypeScript type.
+---
+
+## Reason codes
+
+`check()`, `verify()` and the lifecycle functions say why a time can't be booked with a `reason`. None of them throw
+for a time that can't be booked.
+
+| Reason | From | Meaning | What to tell the visitor |
+|---|---|---|---|
+| `invalid` | all | Not a time, a wall time the clocks skip, an unknown service, resource, session or ticket type | "That time isn't valid." |
+| `closed` | all | No opening hours that day | "We're closed that day." |
+| `outside-hours` | all | Not inside a window, or the slot would run past the window's end | "That's outside our hours." |
+| `off-grid` | all | Inside a window, but not a slot start | Show the nearest slots. |
+| `too-soon` | all | Earlier than `now + minNotice` | "Please book at least … ahead." |
+| `too-far` | all | Later than `now + maxAdvance` | "Bookings open … ahead." |
+| `not-on-sale` | all | `now` is before the slot's `salesOpen`. Only for configs that set it (0.2.0). | "Booking opens on …" |
+| `blocked` | all | Inside a `blocked` range | "That time isn't available." |
+| `booked` | all | Overlaps a booking, or not enough places left | "Someone just took that time." |
+| `stale-config` | `verify()`, `hold()`, `reschedule()` | The request used an older config `version` | Reload the slots and ask again. |
+| `mismatch` | `verify()`, `hold()` | The request's `end` isn't the slot's end | Reload the slots and ask again. |
+| `expired` | `confirm()`, `reschedule()` | A hold that lapsed | "Your hold ran out." Hold again. |
+| `cancelled` | `confirm()`, `reschedule()` | The booking was cancelled | |
+
+TypeScript code with an exhaustive `switch` over `Reason` needed a case for `'not-on-sale'` from 0.2.0.
+
+## Errors
+
+The package throws for mistakes in your code or config, never for a visitor's input.
+
+| Thrown | By | When |
+|---|---|---|
+| `SlotConfigError` | `createSlotEngine()`, `createResourceEngine()` | The config has problems. `issues` lists all of them. |
+| `RangeError` | queries | An unknown `as`; `limit` not a whole number above 0; `slots(from)` without `limit`; a bad `now`, `seats` or `duration`; `bookings` that isn't a list |
+| `RangeError` | resource `slots()`, `next()` | An unknown service |
+| `RangeError` | `hold()` | A `ttl` under one minute or unreadable |
+| `RangeError` | `hold()`, `confirm()`, `cancel()`, `reschedule()`, `active()` | A bad `now`. Without an engine (`confirm`, `cancel`, `active`), text must have an offset. |
+| `TypeError` | `freeTime()` | Not given a slot engine: pass `resourceEngine.engineFor(id)` |
+
+Every message starts with `@neramjs/slots:` and says what was expected.
+
+### SlotConfigError
+
+```ts
+class SlotConfigError extends RangeError {
+  name: 'SlotConfigError'
+  issues: { path: string; message: string }[]
+}
+```
+
+```js
+import { createSlotEngine, SlotConfigError } from '@neramjs/slots'
+
+let error
+try {
+  createSlotEngine({ tz: 'UTC', duraton: 30, hours: { mon: ['09:00-10:00'] } })
+} catch (e) {
+  error = e
+}
+error.name                     // → 'SlotConfigError'
+error instanceof RangeError    // → true
+error.issues.map((i) => i.path) // → ['duraton', 'hours.mon[0].duration']
+```
+
+The message lists every problem, one per line, so it reads well in a log.
+
+## Bookings that are ignored
+
+A booking with unreadable times, one that doesn't end after it starts, or one whose `seats` isn't a whole number from
+1 is skipped without an error. It blocks nothing. Validate rows when you save them, and use the times `verify()`
+returns.
+
+## Types
+
+Every type is exported from `@neramjs/slots` with `import type`.
+
+| Type | What it is |
+|---|---|
+| `SlotConfig`, `SlotConfigBase`, `ScheduleSpec` | A slot config, and its parts |
+| `Hours`, `Breaks`, `DayKey`, `Weekday`, `WindowSpec`, `WindowObject` | Weekly hours |
+| `Clock`, `ClockRange`, `DateString`, `Length`, `TimeInput`, `TimeRange` | Values in a config or a query |
+| `Period`, `SessionSpec`, `RecurringSpec`, `Capacity` | Parts of a config |
+| `EngineOptions` | `{ rrule? }`, the second argument of the factories |
+| `SlotEngine`, `SlotConfigJSON`, `WindowJSON`, `WeekJSON`, `SessionJSON` | An engine and its normalised config |
+| `QueryOptions`, `SlotsOptions`, `NextOptions`, `SlotsOptionsWith`, `NextOptionsWith`, `FreeOptions` | Query options |
+| `Slot`, `FreeRange`, `CheckResult`, `DayHours`, `PreparedBookings`, `Bookings` | Results |
+| `VerifyRequest`, `Reason`, `VerifyReason` | `verify()` |
+| `As`, `OutputFormat`, `OutputMap`, `Out`, `SlotTime`, `SlotRecord` | Output formats |
+| `SlotConfigIssue`, `ValidationResult` | Validation |
+| `ResourceConfig`, `ResourceSpec`, `ServiceSpec`, `ResourceConfigJSON`, `ResourceEngine` | Resource engines |
+| `ResourceBooking`, `ResourceQueryOptions`, `ResourceSlotsOptions`, `ResourceSlot`, `ResourceCheckResult`, `ResourceVerifyRequest`, `ResourceVerifyResult` | Resource queries |
+| `BookingRecord`, `BookingStatus`, `HoldRequest`, `HoldOptions`, `LifecycleReason`, `LifecycleResult` | The booking lifecycle |
+
+The type of a slot time follows `as`: `{ as: 'iso' }` gives `Slot<string>[]`, `{ as: 'epoch' }` gives
+`Slot<number>[]`, and a function gives whatever it returns.

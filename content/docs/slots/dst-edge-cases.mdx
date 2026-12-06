@@ -1,0 +1,93 @@
+---
+icon: TimeZone
+title: DST edge cases
+description: Half-hour clock changes, zones where midnight doesn't exist, slots that span a change, and notice periods across one.
+---
+
+[Time zones and DST](/docs/slots/time-zones#daylight-saving-time) covers the common case: London's clocks moving an
+hour at 01:00. This page covers the rest. Every result is checked against the library.
+
+| Case | What the engine does |
+|---|---|
+| A wall time the clocks skip | not offered; `check()` says `'invalid'` |
+| A wall time that happens twice | offered once, at its first occurrence |
+| A slot that spans a change | its length is real elapsed time; it ends at the wall time that many minutes later |
+| `minNotice`, `maxAdvance` | elapsed time: `'P1D'` is 24 hours, even across a change |
+| A date whose midnight is skipped | `'2027-09-05'` isn't a valid time there: give a time of day instead |
+
+## Half-hour changes
+
+Lord Howe Island moves its clocks by 30 minutes. At 02:00 on 3 October 2027 they jump to 02:30.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const island = createSlotEngine({ tz: 'Australia/Lord_Howe', duration: 30, hours: { daily: ['01:00-04:00'] } })
+
+island.slots('2027-10-03', '2027-10-04', { now: '2027-09-01T00:00', as: (d) => d.format('HH:mm Z') }).map((s) => s.start)
+// → ['01:00 +10:30', '01:30 +10:30', '02:30 +11:00', '03:00 +11:00', '03:30 +11:00']
+```
+
+Only 02:00 is skipped. The engine works with any offset the runtime's time-zone data has.
+
+## When midnight doesn't exist
+
+In Santiago, Chile, the clocks jump from 00:00 to 01:00 on 5 September 2027. There is no midnight that day, so the
+date on its own isn't a valid time:
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const santiago = createSlotEngine({ tz: 'America/Santiago', duration: 60, hours: { daily: ['00:00-03:00'] } })
+const now = '2027-08-01T00:00'
+const show = (d) => d.format('MM-DD HH:mm Z')
+
+santiago.slots('2027-09-05', '2027-09-06', { now }).length   // → 0
+santiago.slots('2027-09-05T01:00', '2027-09-06', { now, as: show }).map((s) => s.start)
+// → ['09-05 01:00 -03:00', '09-05 02:00 -03:00']
+santiago.check('2027-09-05T01:00', { now }).ok               // → true
+```
+
+`slots()`, `count()` and `next()` read `'2027-09-05'` as midnight, which the clocks skip, so they find nothing. The
+slots are there: ask from a time that exists, as above, or from an instant. This affects zones that change their
+clocks at midnight, such as `America/Santiago`, `America/Havana` and `Asia/Beirut`. `hoursOn('2027-09-05')` works,
+because it takes a date, not a time.
+
+## A slot across the change
+
+A slot's length is real elapsed time. A 60-minute slot that starts at 00:30 in London on 28 March 2027 ends at 02:30
+on the clock: 60 minutes later, after the jump.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const night = createSlotEngine({ tz: 'Europe/London', duration: 60, hours: { daily: ['00:30-03:30'] } })
+const show = (d) => d.format('HH:mm')
+
+night.slots('2027-03-28', '2027-03-29', { now: '2027-03-01T00:00', as: show }).map((s) => [s.start, s.end])
+// → [['00:30', '02:30'], ['02:30', '03:30']]
+```
+
+## Notice across a change
+
+`minNotice` and `maxAdvance` are lengths of elapsed time, counted from `now`:
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const london = createSlotEngine({ tz: 'Europe/London', duration: 60, hours: { daily: ['00:00-06:00'] }, minNotice: 'PT3H', maxAdvance: 'P1D' })
+
+london.next('2027-03-27T23:00', { now: '2027-03-27T23:00', as: (d) => d.format('ddd HH:mm Z') }).start
+// → 'Sun 03:00 +01:00'
+london.config.maxAdvance // → 1440
+```
+
+Three hours after 23:00 GMT on Saturday is 02:00 GMT, which is 03:00 BST. `'P1D'` is stored as 1,440 minutes, so on
+a day with a change it's 24 hours, not "the same time tomorrow".
+
+## What stays your job
+
+- **Storing instants.** Save `verify()`'s epoch milliseconds or ISO text, never wall times.
+- **Up-to-date zone data.** Rules come from the runtime's `Intl`. When a country changes its rules, update Node.js
+  and tell users to update their browser. A booking saved as an instant keeps its instant; its wall time can change.
+- **Telling people.** On a day with a change, say so next to the slots, especially for night hours.

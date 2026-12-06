@@ -1,0 +1,126 @@
+---
+icon: Alert
+title: Core concepts
+description: Instants, wall times, zones, immutability and what to store. These ideas apply to every NeramJS package.
+---
+
+## Instants and wall times
+
+An **instant** is one moment, the same everywhere: `2026-12-04T09:00:00Z`. A **wall time** is what a clock on the
+wall shows in one place: "9:00 on 4 December in Kolkata". A wall time only becomes an instant once you know its
+zone.
+
+| Input | Read as |
+|---|---|
+| A string with `Z` or an offset (`'…T09:00Z'`, `'…T09:00+05:30'`) | an instant |
+| A string with a zone in brackets (`'…T09:00[Asia/Tokyo]'`, RFC 9557) | a wall time in that zone |
+| A string without an offset (`'2026-12-04 09:00'`) | a wall time in the zone you pass, or the default zone |
+| A number, a `Date`, a Temporal value | an instant |
+
+```js
+import { neram } from 'neramjs'
+
+neram.tz('2026-12-04 09:00', 'Asia/Kolkata').toISOString() // → '2026-12-04T03:30:00.000Z'
+neram.tz('2026-12-04 09:00', 'Europe/Paris').toISOString() // → '2026-12-04T08:00:00.000Z'
+neram('2026-12-04T09:00[Asia/Tokyo]').toISOString()        // → '2026-12-04T00:00:00.000Z'
+```
+
+<Callout title="An offset sets the instant, not the zone">
+`neram('2026-12-04T09:00+05:30')` is the right instant, shown in the default zone. To keep the zone, parse a
+bracketed string (`'…+05:30[Asia/Kolkata]'`) or call `.tz('Asia/Kolkata')`.
+</Callout>
+
+```js
+import { neram } from 'neramjs'
+
+neram('2026-12-04T09:00+05:30').timezone()               // → 'UTC'
+neram('2026-12-04T09:00+05:30[Asia/Kolkata]').timezone() // → 'Asia/Kolkata'
+```
+
+(These examples run with UTC as the default zone.)
+
+## Zones
+
+A zone is an IANA name (`'Europe/Paris'`), `'UTC'`, or a fixed offset (`'+05:30'`). Every value carries its
+zone, and methods such as `format()`, `hour()` and `startOf('day')` work in it.
+
+The **default zone** is used when you don't name one. It is `'local'`, the runtime's own zone, until you change it
+with `neram.config({ zone })`. On most servers the runtime's zone is UTC; in a browser it's the user's. So in code
+that runs in more than one place, always name the zone.
+
+## Values are immutable
+
+Every method that changes a date returns a new value. The original stays as it was.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.utc('2026-12-04 09:00')
+const next = d.add(1, 'day')
+
+d.format('D MMM')    // → '4 Dec'
+next.format('D MMM') // → '5 Dec'
+```
+
+## Calendar units and exact units
+
+Days, weeks, months, quarters and years are **calendar units**: they keep the wall time, even across a
+daylight-saving change. Hours, minutes, seconds and milliseconds are **exact units**: they add elapsed time.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.tz('2026-03-07 09:00', 'America/New_York') // clocks go forward on 8 March
+
+d.add(1, 'day').format('D MMM HH:mm')   // → '8 Mar 09:00'
+d.add(24, 'hour').format('D MMM HH:mm') // → '8 Mar 10:00'
+```
+
+The same rule runs through the packages: a repeat rule or cron schedule for 09:00 stays at 09:00 in its zone, and
+an opening hour of 09:00 in `@neramjs/slots` is 09:00 there all year.
+
+## Numbering
+
+| What | neramjs | `@neramjs/recur` and `@neramjs/cron` |
+|---|---|---|
+| Months | 0–11 (`month()`, `{ month: 11 }`), as in `Date` and Day.js | 1–12 (`byMonth: 12`, `0 0 1 12 *`), as in their standards |
+| Weekdays | `day()`: 0 Sunday … 6 Saturday. `isoWeekday()`: 1 Monday … 7 Sunday | `'MO'` … `'SU'` in rules; 0 or 7 Sunday, or `MON` … `SUN`, in cron |
+
+`@neramjs/slots` uses day names (`'mon'`, `'tue-sat'`) and `'YYYY-MM-DD'` date strings, so it has no month
+numbers.
+
+## Invalid dates and errors
+
+**Bad dates don't throw; bad settings do.**
+
+- A date that can't be read, or doesn't exist (`'2026-02-30'`), gives an invalid value. Check it with
+  `isValid()`.
+- An unknown zone or unit, a malformed locale tag, a bad repeat rule or cron expression, or a bad slots config
+  throws a `RangeError` that says what's wrong.
+
+See [Errors](/docs/errors) for the full list.
+
+## What to store
+
+Store machine formats. Show human formats.
+
+| Store | When |
+|---|---|
+| `toISOString()` (`'2026-12-04T03:30:00.000Z'`) or `valueOf()` (epoch ms) | you need the instant only |
+| `toZonedISOString()` (`'2026-12-04T09:00:00+05:30[Asia/Kolkata]'`) | the zone matters too, such as for an event |
+| `rule.toString()` or `rule.toJSON()` | a repeat rule |
+| `engine.config` | a slots config |
+
+Never store the text from `format('LL')`, `fromNow()` or `toLocaleString()`: it depends on the language and the
+runtime.
+
+## Outputs of the packages
+
+Repeat rules and cron schedules share one query API, and every query takes `as` to choose the output: a neramjs
+value (the default), `'iso'`, `'epoch'`, `'zoned'`, `'local'`, `'record'`, `'date'`, `'unix'` or a function.
+`@neramjs/slots` takes the same `as` values for slot times. See [Output formats](/docs/recur/output-formats).
+
+## Next
+
+- [Rules to know](/docs/rules): the ten rules above as a checklist.
+- [Quick start](/docs/quick-start).

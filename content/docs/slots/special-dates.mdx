@@ -1,0 +1,115 @@
+---
+icon: Calendar
+title: Holidays and special dates
+description: Close a day, open a day that's normally closed, change hours for a season, and block one-off times.
+---
+
+Weekly [hours](/docs/slots/opening-hours) cover a normal week. Four keys change them for particular days:
+
+| Key | Use it for | Example |
+|---|---|---|
+| `holidays` | days closed all day | `['2026-12-25']` |
+| `dates` | one date with its own hours, or closed with `[]` | `{ '2026-12-27': ['10:00-13:00'] }` |
+| `periods` | other hours for a stretch of dates, or from a date onwards | summer hours, a new rota |
+| `blocked` | one-off time ranges that can't be booked | a staff meeting, a repair |
+
+## Holidays and one-off dates
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const clinic = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30,
+  hours: { 'mon-sat': ['09:00-13:00'] },
+  holidays: ['2026-12-25'],                     // closed all day
+  dates: {
+    '2026-12-24': ['09:00-11:00'],              // Christmas Eve: closes early
+    '2026-12-27': ['10:00-12:00'],              // a Sunday that opens for once
+    '2026-12-31': [],                           // closed
+  },
+  blocked: [{ start: '2026-12-28T10:00', end: '2026-12-28T11:00' }],   // a staff meeting
+})
+const now = '2026-12-01T08:00'
+const day = (date) => clinic.slots(date, clinic.toInstant(`${date}T23:59`), { now, as: (d) => d.format('HH:mm') }).map((s) => s.start)
+
+clinic.check('2026-12-25T10:00', { now }).reason // → 'closed'
+day('2026-12-24')                                // → ['09:00', '09:30', '10:00', '10:30']
+day('2026-12-27')                                // → ['10:00', '10:30', '11:00', '11:30']
+clinic.check('2026-12-31T10:00', { now }).reason // → 'closed'
+clinic.check('2026-12-28T10:30', { now }).reason // → 'blocked'
+```
+
+- `holidays` and `dates: { day: [] }` both close a day. Use `holidays` for a list you import, such as public holidays.
+- A date that's in both `holidays` and `dates` is a [config problem](/docs/slots/api/config): one of them is a mistake.
+- `blocked` ranges are times, not dates: `{ start, end }` or `[start, end]`, in the engine's zone unless they have an
+  offset. Slots that overlap them are left out, and `check()` says `'blocked'`. For many busy times, such as a
+  calendar feed, pass them as `bookings` instead: see [Basic availability](/docs/slots/basic-availability#bookings-and-busy-times).
+- `breaks` still apply to `dates` windows.
+
+## Seasonal hours: periods
+
+`periods` changes the hours for a stretch of dates. A period with `until` is temporary: the normal hours come
+back the day after it ends. A period without `until` is permanent from its `from` date onwards. Both dates are
+included.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30,
+  hours: { 'mon-fri': ['09:00-12:00'] },                     // the hours until the end of 2026
+  periods: [
+    // permanent: open on Saturdays too from 1 January
+    { from: '2027-01-01', label: 'New hours', hours: { 'mon-sat': ['10:00-13:00'] } },
+    // temporary: early summer hours, with 20-minute slots
+    { from: '2027-04-01', until: '2027-06-30', label: 'Summer', duration: 20, hours: { 'mon-sat': ['07:00-10:00'] } },
+  ],
+})
+
+shop.hoursOn('2026-12-08').open // → [{ from: '09:00', to: '12:00', duration: 30, step: 30 }]
+shop.hoursOn('2027-01-02').open // → [{ from: '10:00', to: '13:00', duration: 30, step: 30 }]
+shop.hoursOn('2027-05-03').open // → [{ from: '07:00', to: '10:00', duration: 20, step: 20 }]
+
+shop.hoursOn('2027-06-30').period // → 'Summer'
+shop.hoursOn('2027-07-01').period // → 'New hours'
+shop.hoursOn('2026-12-08').period // → null
+```
+
+When periods overlap, the one that starts later wins for the days they share. That's how the summer period
+above sits inside the permanent one.
+
+A period takes the same keys as the top of the config: `hours`, `breaks`, `duration`, `gap` and `step`.
+
+- **`hours`** is required.
+- **`breaks`:** without its own, a period keeps the config's breaks. `breaks: {}` removes them.
+- **Slot length:** a period that sets its own `duration`, `gap` or `step` gets its own grid, as a window does.
+- **`label`** is optional. `hoursOn()` returns it as `period`.
+
+## Which rule wins
+
+For any day, the engine uses the first of these that applies:
+
+1. `holidays`
+2. `dates`
+3. a [`recurring`](/docs/slots/recurring) rule that hits the day (a later rule wins over an earlier one)
+4. the period in force that day (the one that starts later, when periods overlap)
+5. the weekly `hours`
+
+`blocked` ranges and bookings then apply on top, to whatever hours that gives.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'UTC', duration: 60,
+  hours: { daily: ['09:00-12:00'] },
+  periods: [{ from: '2027-01-01', until: '2027-01-31', label: 'January', hours: { daily: ['10:00-12:00'] } }],
+  dates: { '2027-01-15': ['11:00-12:00'] },
+  holidays: ['2027-01-20'],
+})
+
+shop.hoursOn('2027-01-10').open[0].from // → '10:00'
+shop.hoursOn('2027-01-15').open[0].from // → '11:00'
+shop.hoursOn('2027-01-20').closed       // → true
+shop.hoursOn('2027-02-01').open[0].from // → '09:00'
+```

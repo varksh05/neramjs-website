@@ -1,0 +1,90 @@
+---
+title: check(), isSlot()
+description: Whether one time can be booked, and if not, why not.
+---
+
+## check()
+
+```ts
+engine.check(time: TimeInput, options?: QueryOptions): CheckResult
+```
+
+Finds the window `time` falls in and looks at that window's grid, without listing any slots. That's why it takes
+about 0.2 µs (see [Performance](/docs/slots/performance)).
+
+| Parameter | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `time` | `TimeInput` | yes | | The slot start to check. See [times you pass in](/docs/slots/time-zones#times-you-pass-in). |
+| `options.now` | `TimeInput` | no | `Date.now()` | The current time |
+| `options.bookings` | `TimeRange[] \| PreparedBookings` | no | none | Bookings and busy times |
+| `options.duration` | `Length` | no | the window's | This booking's length. See [Service durations](/docs/slots/service-lengths). |
+| `options.seats` | `number` | no | `1` | Places needed |
+| `options.type` | `string` | no | any | Ticket type |
+| `options.session` | `string` | no | any | The [session](/docs/slots/sessions) id, when several start at once |
+
+**Returns** `CheckResult`:
+
+| Field | When `ok` | When not |
+|---|---|---|
+| `ok` | `true` | `false` |
+| `reason` | `null` | a [reason code](/docs/slots/api/types-and-errors#reason-codes) |
+| `start`, `end` | epoch milliseconds | `null` |
+| `duration` | minutes | `null` |
+| `label` | the window's label, or `null` | `null` |
+| `capacity`, `remaining` | with capacity only | |
+| `session` | for a session with an `id` | |
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({
+  tz: 'Asia/Kolkata', duration: 30, gap: 10,
+  hours: { 'mon-sat': ['09:00-13:00'] },
+  minNotice: 'PT2H', maxAdvance: 'P30D',
+})
+const now = '2026-12-07T08:00'
+
+shop.check('2026-12-08T09:40', { now })
+// → { ok: true, reason: null, start: 1796703000000, end: 1796704800000, duration: 30, label: null }
+
+shop.check('2026-12-08T09:45', { now }).reason // → 'off-grid'
+shop.check('2026-12-08T14:00', { now }).reason // → 'outside-hours'
+shop.check('2026-12-13T10:00', { now }).reason // → 'closed'
+shop.check('not a time', { now }).reason       // → 'invalid'
+```
+
+Slots start every 40 minutes from 09:00 (30 minutes plus a 10-minute gap), so 09:45 is between two starts. 14:00 is
+after the window closes.
+
+**Order of reasons.** When several apply, `check()` gives the first of: `invalid`; then where the time sits in the
+day (`closed`, `outside-hours` or `off-grid`); then `too-soon`, `not-on-sale`, `too-far`, `blocked` and `booked`. A
+time with seconds or milliseconds is `'off-grid'`. A ticket `type` the slot doesn't have is `'invalid'`.
+
+**Errors.** A `time` that isn't a time gives `'invalid'`; it never throws. A bad `now`, `seats` or `duration` throws a
+`RangeError`, because that's a bug in your code, not in the visitor's input.
+
+**Time zones.** `time` without an offset is a wall time in the engine's zone. A wall time the clocks skip is
+`'invalid'`; one they repeat means its first occurrence. See [DST](/docs/slots/time-zones#daylight-saving-time).
+
+## isSlot()
+
+```ts
+engine.isSlot(time: TimeInput, options?: QueryOptions): boolean
+```
+
+`check(time, options).ok`, for when you don't need the reason. The [resource engine](/docs/slots/api/create-resource-engine)
+has no `isSlot()`: use `check(service, time).ok`.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'Asia/Kolkata', duration: 30, gap: 10, hours: { 'mon-sat': ['09:00-13:00'] } })
+
+shop.isSlot('2026-12-08T09:40', { now: '2026-12-07T08:00' }) // → true
+shop.isSlot('2026-12-08T09:45', { now: '2026-12-07T08:00' }) // → false
+```
+
+## Related
+
+- [`verify()`](/docs/slots/api/verify): the same check on the server, plus the config version and end time
+- [`slots()`](/docs/slots/api/slots): every free slot in a range

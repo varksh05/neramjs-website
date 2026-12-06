@@ -1,0 +1,43 @@
+---
+title: confirm()
+description: Turn a hold into a booking once it's paid for.
+---
+
+```ts
+import { confirm } from '@neramjs/slots'
+confirm(booking: BookingRecord, options?: { now?: TimeInput }): LifecycleResult
+```
+
+New in 0.3.0. Returns the record with `status: 'confirmed'` and `confirmedAt`, and without `heldUntil`. It doesn't
+check availability again: a hold that hasn't lapsed still has its place.
+
+| Parameter | Type | Required | Default |
+|---|---|---|---|
+| `booking` | a record from `hold()` | yes | |
+| `options.now` | epoch ms, `Date`, or ISO text with an offset | no | `Date.now()` |
+
+| Booking | Result |
+|---|---|
+| `held`, before `heldUntil` | `{ ok: true, booking }`, now `confirmed` |
+| `held`, at or after `heldUntil` | `{ ok: false, reason: 'expired' }`: hold again |
+| `confirmed` | `{ ok: true, booking }`, unchanged: confirming twice is safe |
+| `cancelled` | `{ ok: false, reason: 'cancelled' }` |
+
+```js
+import { confirm } from '@neramjs/slots'
+
+const held = { id: 'b-1', start: 1806915600000, end: 1806917400000, status: 'held', heldUntil: Date.parse('2027-04-01T09:10Z') }
+
+confirm(held, { now: '2027-04-01T09:05Z' }).booking
+// → { id: 'b-1', start: 1806915600000, end: 1806917400000, status: 'confirmed', confirmedAt: 1806570300000 }
+confirm(held, { now: '2027-04-01T09:15Z' }).reason // → 'expired'
+```
+
+**Errors.** `now` as text without an offset throws a `RangeError`: `confirm()` has no engine to say which zone it's in.
+
+**With payments.** Confirm when your payment provider says the payment succeeded, not when the customer returns to
+your site. If the hold lapsed first, refund or hold again. See [Payment integration](/docs/slots/payments).
+
+## Related
+
+- [`hold()`](/docs/slots/api/hold), [`cancel()`](/docs/slots/api/cancel)

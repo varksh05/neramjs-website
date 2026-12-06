@@ -1,0 +1,35 @@
+---
+title: cancel()
+description: Cancel a hold or a booking, so it stops taking a place at once.
+---
+
+```ts
+import { cancel } from '@neramjs/slots'
+cancel(booking: BookingRecord, options?: { now?: TimeInput }): LifecycleResult
+```
+
+New in 0.3.0. Returns the record with `status: 'cancelled'` and `cancelledAt`, and without `heldUntil`. It always
+succeeds. Cancelling a cancelled booking returns it unchanged, so a retried request is safe.
+
+| Parameter | Type | Required | Default |
+|---|---|---|---|
+| `booking` | any record | yes | |
+| `options.now` | epoch ms, `Date`, or ISO text with an offset | no | `Date.now()` |
+
+```js
+import { cancel } from '@neramjs/slots'
+
+const booking = { id: 'b-1', start: 1806915600000, end: 1806917400000, status: 'confirmed', confirmedAt: 1806570300000 }
+
+cancel(booking, { now: '2027-04-02T12:00Z' }).booking
+// → { id: 'b-1', start: 1806915600000, end: 1806917400000, status: 'cancelled', confirmedAt: 1806570300000, cancelledAt: 1806667200000 }
+```
+
+Your own fields are kept. Keep cancelled rows rather than deleting them if you need a history; [`active()`](/docs/slots/api/hold#active)
+leaves them out.
+
+**Errors.** `now` as text without an offset throws a `RangeError`.
+
+## Related
+
+- [`hold()`](/docs/slots/api/hold), [`reschedule()`](/docs/slots/api/reschedule)

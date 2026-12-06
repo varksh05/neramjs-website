@@ -1,0 +1,131 @@
+---
+icon: Repeat
+title: Ecosystem
+description: How neramjs and the optional packages fit together, which versions match, and what they share.
+---
+
+## One core, three optional packages
+
+```
+                neramjs
+     (dates, zones, Intl, durations)
+        │            │            │
+ @neramjs/recur  @neramjs/cron  @neramjs/slots
+  repeat rules    cron jobs     booking slots
+        │                         ▲
+        └──── rrule() for ────────┘
+           repeating availability
+```
+
+- `neramjs` is a **peer dependency** of each package. Your app installs it once, and every package uses that
+  copy. A neramjs value from one package works in all the others.
+- `@neramjs/recur` and `@neramjs/cron` also use `neramjs/internal`, a set of building blocks inside neramjs. It
+  isn't public API and can change in any release, so don't import it yourself.
+- `@neramjs/slots` doesn't depend on `@neramjs/recur`. For [repeat rules in slots](/docs/slots/recurring), you
+  install recur and pass its `rrule` function to the engine.
+
+## Version compatibility
+
+| Package | Latest | Needs `neramjs` |
+|---|---|---|
+| `neramjs` | 0.3.1 | – |
+| `@neramjs/recur` | 0.3.1 | `^0.3.0` |
+| `@neramjs/cron` | 0.3.0 | `^0.3.0` |
+| `@neramjs/slots` | 0.3.0 | `^0.2.8 \|\| ^0.3.0` |
+
+In neramjs 0.2, repeat rules and cron were part of neramjs, imported from `neramjs/recur`. See
+[Upgrading NeramJS](/docs/upgrading).
+
+If recur or cron finds a neramjs whose internals don't match, it throws when you import it, rather than give
+wrong dates. For example:
+
+```
+@neramjs/recur needs a neramjs version with internals v1, but the installed neramjs has v2.
+Install matching versions of neramjs and @neramjs/recur.
+```
+
+Upgrade the two packages together to fix it.
+
+## What the packages share
+
+### Time zones
+
+Every package takes an IANA zone (`tz`) and works in wall time there. A 09:00 rule, cron job or opening hour stays
+at 09:00 across daylight-saving changes. When a wall time doesn't exist (clocks go forward), it moves forward by
+the gap. When it happens twice (clocks go back), the earlier one is used.
+
+### Inputs
+
+Wherever a package takes a date, it accepts what `neram()` accepts: a neramjs value, a `Date`, epoch
+milliseconds or a string. A string without an offset is a wall time in the package's zone.
+
+### Outputs
+
+Repeat rules and cron schedules are both `Schedule`s, with the same queries:
+
+| Query | Returns |
+|---|---|
+| `after(date?)`, `before(date?)` | the next or previous occurrence, or `null` |
+| `take(n, { from })` | the next `n` |
+| `between(from, to)` | every occurrence in a range |
+| `all({ limit })` | every occurrence |
+| `instances(from, to, { duration })` | `{ start, end }` pairs for a calendar view |
+| `includes(date)` | whether `date` is an occurrence |
+
+Each query takes `as`, so you get the format you need without converting. `@neramjs/slots` uses the same `as`
+values. See [Output formats](/docs/recur/output-formats).
+
+```js
+import { rrule } from '@neramjs/recur'
+import { cron } from '@neramjs/cron'
+
+const opts = { from: '2026-12-07 00:00', as: 'zoned' }
+
+rrule({ freq: 'daily', dtstart: '2026-12-07 09:00', tz: 'Europe/Paris' }).take(1, opts)
+// → ['2026-12-07T09:00:00+01:00[Europe/Paris]']
+cron('0 9 * * *', { tz: 'Europe/Paris' }).take(1, opts)
+// → ['2026-12-07T09:00:00+01:00[Europe/Paris]']
+```
+
+## A full example
+
+A clinic has opening hours, repeats a staff meeting every Monday, and sends reminders from a cron job.
+
+```js
+import { neram } from 'neramjs'
+import { rrule } from '@neramjs/recur'
+import { cron } from '@neramjs/cron'
+import { createSlotEngine } from '@neramjs/slots'
+
+const tz = 'Europe/London'
+const now = '2026-12-04T08:00'
+
+// Bookable slots
+const clinic = createSlotEngine({ tz, duration: 30, hours: { 'mon-fri': ['09:00-12:00'] } })
+
+// The staff meeting
+const meeting = rrule({ freq: 'weekly', byDay: 'MO', dtstart: '2026-12-07 09:00', tz })
+const firstMeeting = meeting.after(now)
+
+// Leave the meeting out of the slots, as a 30-minute booking
+const bookings = [{ start: firstMeeting, end: firstMeeting.add(30, 'minute') }]
+clinic.slots('2026-12-07', '2026-12-08', { now, bookings, as: (d) => d.format('HH:mm') }).map((s) => s.start)
+// → ['09:30', '10:00', '10:30', '11:00', '11:30']
+
+// The reminder job, at 18:00 on weekdays
+cron('0 18 * * MON-FRI', { tz }).after(now, { as: 'iso' }) // → '2026-12-04T18:00:00.000Z'
+
+neram.isNeram(firstMeeting) // → true
+```
+
+## Script tags
+
+For pages without a bundler, load `neramjs` first, then the packages you need. Each adds to `neram.recur`:
+
+```html
+<script src="https://unpkg.com/neramjs"></script>
+<script src="https://unpkg.com/@neramjs/recur"></script> <!-- neram.recur.rrule -->
+<script src="https://unpkg.com/@neramjs/cron"></script>  <!-- neram.recur.cron -->
+```
+
+`@neramjs/slots` has no script-tag build. Use it through a bundler or an ES module CDN.

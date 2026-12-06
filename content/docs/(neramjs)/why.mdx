@@ -1,0 +1,54 @@
+---
+icon: Book
+title: Why NeramJS
+description: The problems NeramJS solves, when to use it, and when another tool fits better.
+---
+
+## The problems it solves
+
+| Problem | What NeramJS does |
+|---|---|
+| `new Date('2026-12-04')` is midnight UTC, but `new Date('2026-12-04 09:00')` is local time. | A string without an offset is always a wall time in the zone you name. |
+| A weekly 09:00 meeting moves to 10:00 after a daylight-saving change. | Calendar units (`add(1, 'week')`, repeat rules, cron) keep the wall time in the event's zone. |
+| Time zones and languages need plugins and data files. | Both come from the runtime's `Intl`. There's nothing extra to load. |
+| `'2026-02-30'` quietly becomes 2 March. | It's an invalid date: `isValid()` is `false`. |
+| Repeating events, cron jobs and booking slots each need another library with its own date type. | The optional packages share one date type and one time-zone engine. |
+
+## Why it's built this way
+
+- **Day.js API.** If you know Day.js or Moment, you already know most of neramjs. See
+  [Migrating from Day.js](/docs/migrating-from-dayjs).
+- **Everything in one import.** Time zones, every `Intl` locale, relative time, durations, strict parsing and
+  business days are built in. There are no plugins to register and no locale files.
+- **Immutable.** Every method returns a new value, so a date passed to another function can't change under you.
+- **Cached offsets.** Converting between zones is fast because offsets are cached per day. See
+  [Performance](/docs/performance) for measured numbers.
+- **Zero dependencies.** The core is about 14 KB gzipped. Each optional package adds only its own code. See
+  [Bundle size](/docs/comparison#bundle-size).
+- **Tested docs.** Every ` ```js ` example on this site runs against the published package.
+
+## When to use it
+
+- Your app shows times in more than one time zone, or stores times that users entered.
+- You need repeating events, cron schedules or booking slots that stay right across daylight saving.
+- You're moving off Moment or Day.js and want time zones without plugins.
+- You run the same date code on a server and in a browser.
+
+## When not to use it
+
+| If you need… | Use instead |
+|---|---|
+| Calendars other than Gregorian (Hebrew, Islamic, Japanese eras) | `Temporal` or `Intl.DateTimeFormat` with a `calendar` option |
+| Nanosecond precision | `Temporal`. neramjs works in milliseconds. |
+| The smallest bundle for one or two operations, without time zones | `date-fns` (you import one function at a time) |
+| Your own time-zone database instead of the runtime's | Luxon or a library that ships its own tz data. neramjs always uses `Intl`. |
+| A job runner | A queue such as BullMQ, or your platform's scheduler. `@neramjs/cron` works out *when* a job runs; it doesn't run it. See [Scheduler integration](/docs/cron/schedulers). |
+| Payments, seat maps or reminders for bookings | Your own app. `@neramjs/slots` only answers which times can be booked. |
+
+## Limits
+
+- Gregorian calendar only, with millisecond precision. Leap seconds read as :59.
+- Time-zone rules and localized wording come from the runtime. An outdated Node gets future daylight-saving
+  changes wrong, as every `Intl`-based library does. See [Backend and frontend](/docs/backend-and-frontend).
+- Versions before 1.0 can change their API in a minor release. Each change is listed in the
+  [changelog](/docs/changelog), and breaking ones in [Upgrading NeramJS](/docs/upgrading).

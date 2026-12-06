@@ -1,35 +1,79 @@
 ---
 icon: Api
 title: API
-description: Options and queries for cron().
+description: Every function, option, field, query, type and error in @neramjs/cron.
 ---
 
-## cron(expression, \{ tz, start, end \})
+```ts
+import { cron, Cron, Schedule } from '@neramjs/cron'
+import type { CronOptions, OccurrenceRecord, As } from '@neramjs/cron'
+```
 
-| Option | Meaning |
-|---|---|
-| `expression` | 5 or 6 fields, or `@yearly` `@monthly` `@weekly` `@daily` `@hourly`. See [Syntax](/docs/cron#syntax). |
-| `tz` | the zone the schedule runs in (default: the system zone) |
-| `start` / `end` | no runs before `start` or after `end`; `all()` starts at `start` (default now) |
+Requires `neramjs` 0.3 as a peer dependency.
 
-Schedule methods: `toString()`, `toJSON()` (`{ expression, tz }`), `isInfinite()`, plus the queries below.
+## `cron(expression, options?)`
 
-## Queries
+```ts
+cron(expression: string, options?: CronOptions): Cron
+```
 
-Every schedule has these. They are the same as for repeat rules in `@neramjs/recur`.
+`expression` is 5 or 6 fields, or a macro such as `@daily`. See [Syntax](/docs/cron/syntax). Throws `RangeError`
+for a bad expression: see [Errors](#errors).
+
+### `CronOptions`
+
+| Option | Default | Meaning |
+|---|---|---|
+| `tz` | the neram default zone | the zone the expression is read in. See [Time zones and DST](/docs/cron/time-zones). |
+| `start` | none (now) | no run before this. Also where `all()` begins and how far back `before()` looks. |
+| `end` | none | no run after this, inclusive. A date-only string means midnight at the start of that day. |
+
+## `Cron`
+
+| Field | Type | Value |
+|---|---|---|
+| `expression` | `string` | the expression as given, trimmed |
+| `tz` | `string` | the zone |
+| `hasSeconds` | `boolean` | `true` for 6 fields |
+| `allDay` | `false` | always |
 
 | Method | Returns |
 |---|---|
-| `between(from, to, { as, inclusive, limit })` | runs in the range, including both ends by default |
-| `after(date?, { as, inclusive })` | next run after `date` (default now), or `null` |
-| `before(date?, { as, inclusive })` | previous run, or `null` |
-| `take(n, { from, as })` | next `n` after `from` (default now) |
-| `all({ limit, as })` | every run; endless schedules need `limit` |
-| `instances(from, to, { duration, as })` | `{ start, end }` overlapping the range |
-| `includes(date)` | `true` if `date` is exactly a run |
-| `for (const d of schedule)` | iterate lazily |
+| `isInfinite()` | `true` when there is no `end` |
+| `toString()` | the expression |
+| `toJSON()` | `{ expression, tz }`. `start` and `end` aren't included. |
 
-Date strings without an offset are read in the schedule's zone.
+```js
+import { cron } from '@neramjs/cron'
+
+const job = cron('*/10 * * * * *', { tz: 'Asia/Kolkata' })
+
+job.hasSeconds   // → true
+job.toJSON()     // → { expression: '*/10 * * * * *', tz: 'Asia/Kolkata' }
+job.isInfinite() // → true
+
+const stored = job.toJSON()
+cron(stored.expression, { tz: stored.tz }).tz // → 'Asia/Kolkata'
+```
+
+## Queries
+
+`Cron` and `RRule` (from `@neramjs/recur`) both extend `Schedule` and have the same queries. A date string
+without an offset is read in the schedule's zone.
+
+| Query | Returns |
+|---|---|
+| `after(date = now, { as, inclusive = false })` | the first run after `date`, or `null` |
+| `before(date = now, { as, inclusive = false })` | the last run before `date`, or `null`. Never earlier than `start` (default: now). |
+| `take(n, { from = now, as })` | the next `n` runs after `from` |
+| `between(from, to, { as, inclusive = true, limit })` | every run in the range |
+| `all({ as, limit })` | every run from `start` (default: now). Needs `limit` without `end`. |
+| `instances(from, to, { duration, as })` | `{ start, end }` for each run that overlaps `[from, to)` |
+| `includes(date)` | `true` when `date` is exactly a run |
+| `for (const d of schedule)` | each run as a neramjs value, from `start` or now |
+
+See [Next runs](/docs/cron/next-runs) for examples, and the full query reference in the
+[recur API](/docs/recur/api#queries).
 
 ## Output formats
 
@@ -39,18 +83,53 @@ Every query takes `as`:
 |---|---|---|
 | *(omitted)* | a neramjs value in the schedule's zone | more date math |
 | `'iso'` | `'2026-12-07T03:30:00.000Z'` | storing, APIs |
-| `'epoch'` / `'unix'` | `1796614200000` / `1796614200` | storing, sorting |
+| `'epoch'` / `'unix'` | `1796614200000` / `1796614200` | timers, sorting |
 | `'zoned'` | `'2026-12-07T09:00:00+05:30[Asia/Kolkata]'` | storing with the zone |
-| `'local'` | `'2026-12-07T09:00:00'` | display, grouping by day |
+| `'local'` | `'2026-12-07T09:00:00'` | display |
 | `'record'` | `{ utc, local, tz, epoch, allDay }` | inserting database rows |
 | `'date'` | a JavaScript `Date` | other libraries |
 | `(d) => …` | whatever the function returns | custom formats |
 
+See [Output formats](/docs/recur/output-formats).
+
+## Types
+
+| Type | Shape |
+|---|---|
+| `CronOptions` | `{ tz?: string, start?: NeramInput, end?: NeramInput }` |
+| `OccurrenceRecord` | `{ utc, local, tz, epoch, allDay }` |
+| `As`, `OutputFormat`, `OutputMap`, `Out`, `Formatter`, `Instance` | as in [`@neramjs/recur`](/docs/recur/api#types) |
+
+## Errors
+
+All are `RangeError`, and every message starts with `neram:`.
+
+| Message | Cause |
+|---|---|
+| `cron needs 5 or 6 fields, got 7 in "…"` | wrong number of fields, or an unknown macro such as `@reboot` |
+| `cron hour value 25 is out of range 0-23` | a number outside the field's range |
+| `invalid cron minute "H"` | not a number or a name |
+| `invalid cron day of week "MOX"` | a bad weekday name, or `n#k` with `k` above 5 |
+| `invalid cron weekday "8"` | a weekday above 7 in `n#k` or `nL` |
+| `invalid cron step "*/0"` | a step that isn't a positive whole number |
+| `empty item in cron minute` | `0,,5` |
+| `invalid cron day of month "L-31" (L-n needs n from 0 to 30)` | |
+| `invalid cron day of month "32W" (nW needs n from 1 to 31)` | |
+| `unknown time zone "…"` | a bad `tz` |
+| `invalid date …` | a bad `start`, `end` or query date |
+| `this schedule never ends; pass { limit } or use between()` | `all()` without `end` or `limit` |
+| `take(n) must be a whole number of zero or more, got …`, `limit must be …` | |
+| `instances() needs a duration of zero or more` | |
+| `unknown output format "…"` | a bad `as` |
+
 ```js
 import { cron } from '@neramjs/cron'
 
-const job = cron('0 9 * * MON', { tz: 'Asia/Kolkata' })
+const message = (f) => { try { f() } catch (e) { return e.message } }
 
-job.after('2026-12-04', { as: 'iso' })   // → '2026-12-07T03:30:00.000Z'
-job.after('2026-12-04', { as: 'local' }) // → '2026-12-07T09:00:00'
+message(() => cron('@reboot'))         // → 'neram: cron needs 5 or 6 fields, got 1 in "@reboot"'
+message(() => cron('*/0 * * * *'))     // → 'neram: invalid cron step "*/0"'
+message(() => cron('0 9 32W * *'))     // → 'neram: invalid cron day of month "32W" (nW needs n from 1 to 31)'
+message(() => cron('0 9 * * 8#1'))     // → 'neram: invalid cron weekday "8"'
+message(() => cron('0 9 * * *', { tz: 'UTC', start: 'nope' })) // → 'neram: invalid date "nope"'
 ```

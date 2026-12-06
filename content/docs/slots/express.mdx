@@ -1,0 +1,93 @@
+---
+icon: Server
+title: Express.js
+description: Serve the config and free slots, and verify bookings before saving, in an Express app.
+---
+
+Three routes cover most booking apps: one sends the rules to the browser, one lists free slots, one books. This
+example runs against Express 5.3 on Node.js 24, and is checked with the rest of the docs.
+
+```js title="app.js"
+import express from 'express'
+import { createSlotEngine } from '@neramjs/slots'
+
+const engine = createSlotEngine({
+  tz: 'Europe/London',
+  duration: 45, gap: 15,
+  hours: { 'mon-fri': ['09:00-17:00'] },
+  breaks: { 'mon-fri': ['13:00-14:00'] },
+  minNotice: 'PT2H',
+})
+const bookings = []                       // your database; see the PostgreSQL page
+
+export const app = express()
+app.use(express.json())
+
+// The rules, for a browser that builds its own engine
+app.get('/api/slots/config', (req, res) => {
+  res.json({ config: engine.config, version: engine.version })
+})
+
+// Free slots for one day: /api/slots?date=2027-03-16
+app.get('/api/slots', (req, res) => {
+  const from = String(req.query.date ?? '')
+  const to = engine.toInstant(from) + 86_400_000
+  if (!Number.isFinite(to)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' })
+  res.json(engine.slots(from, to, { now: req.now, bookings, as: 'iso' }))
+})
+
+// Book: { start, end, version } from the browser
+app.post('/api/bookings', (req, res) => {
+  const { start, end, version } = req.body ?? {}
+  const result = engine.verify({ start, end, version }, { now: req.now, bookings })
+  if (!result.ok) return res.status(result.reason === 'booked' ? 409 : 422).json({ reason: result.reason })
+  const booking = { start: result.start, end: result.end }   // the server's times, not the browser's
+  bookings.push(booking)
+  res.status(201).json({ start: new Date(booking.start).toISOString(), end: new Date(booking.end).toISOString() })
+})
+```
+
+`req.now` is undefined in production, so the engine uses the current time. The test below sets it, so the result is
+the same every day.
+
+```js title="try-it.js"
+const clock = express()
+clock.use((req, res, next) => { req.now = '2027-03-15T08:00'; next() }, app)
+const server = clock.listen(0)
+const url = `http://localhost:${server.address().port}`
+
+const day = await (await fetch(`${url}/api/slots?date=2027-03-16`)).json()
+day.map((s) => s.start.slice(11, 16))
+// → ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00']
+
+const { version } = await (await fetch(`${url}/api/slots/config`)).json()
+const book = (body) => fetch(`${url}/api/bookings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+
+const first = await book({ start: '2027-03-16T10:00', end: '2027-03-16T10:45', version })
+first.status // → 201
+const second = await book({ start: '2027-03-16T10:00', end: '2027-03-16T10:45', version })
+second.status // → 409
+await second.json() // → { reason: 'booked' }
+const old = await book({ start: '2027-03-16T10:00', version: 'old' })
+old.status // → 422
+
+server.close()
+```
+
+London is on GMT until 28 March, so the ISO times match the wall times here.
+
+## Status codes
+
+| Reason | Status | Why |
+|---|---|---|
+| `booked` | 409 Conflict | Someone else has the time. Show fresh slots. |
+| `stale-config`, `mismatch` | 422 | The browser's rules are old. Reload `/api/slots/config`. |
+| anything else | 422 | The request can't be booked as sent. |
+
+## Before production
+
+- The `bookings` array stands in for a database. Load active bookings and insert inside one transaction, or two
+  requests can both pass `verify()`: see [Concurrency and transactions](/docs/slots/concurrency).
+- Build the engine once per config, not per request. Rebuild it when the saved config changes.
+- Validate `start` as a string or number before passing it on: the engine gives `'invalid'` for anything it can't
+  read, but your logs will be clearer.

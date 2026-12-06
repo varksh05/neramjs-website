@@ -1,6 +1,6 @@
 ---
 icon: UserGroup
-title: Several resources
+title: Multiple resources
 description: Staff, rooms, courts or bays, each with their own hours, and services of different lengths, with createResourceEngine().
 ---
 
@@ -136,7 +136,7 @@ freeTime(salon.engineFor('asha'), '2027-03-17', '2027-03-18', { now: '2027-03-15
 `salon.config` is the normalised config: each service with its `duration` in minutes, and each resource's schedule as
 a slot engine writes it. `salon.version` is its hash, and changes when any service or any resource's hours change.
 `validateResourceConfig(config)` lists every problem without throwing, with paths such as
-`resources[1].hours.mon[0]` or `services.haircut.duration`. In the [JSON Schema](/docs/slots/config), the resource
+`resources[1].hours.mon[0]` or `services.haircut.duration`. In the [JSON Schema](/docs/slots/api/config#json-schema), the resource
 config is `#/$defs/resourceConfig`.
 
 Not yet: a service that needs two resources at once, such as a doctor and a room.

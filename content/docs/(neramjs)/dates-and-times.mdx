@@ -1,0 +1,119 @@
+---
+icon: Calendar
+title: Dates and times
+description: Create a date, read its parts, change them, and check that it's valid.
+---
+
+## Create a date
+
+```js
+import { neram } from 'neramjs'
+
+neram('2026-12-04T09:00:00Z').toISOString()                      // → '2026-12-04T09:00:00.000Z'
+neram.tz('2026-12-04 09:00', 'Asia/Kolkata').toISOString()       // → '2026-12-04T03:30:00.000Z'
+neram.utc({ year: 2026, month: 11, date: 4, hour: 9 }).format() // → '2026-12-04T09:00:00+00:00'
+neram.unix(1796374800).toISOString()                             // → '2026-12-04T09:00:00.000Z'
+```
+
+| Call | Result |
+|---|---|
+| `neram()` or `neram.now()` | now, in the default zone |
+| `neram(input)` | an ISO or RFC 9557 string, epoch milliseconds, a `Date`, a neramjs value, fields, an array or a Temporal value |
+| `neram(input, options)` | `options`: `{ format, strict, locale, zone, utc, weekStart, disambiguation }` |
+| `neram(input, format, locale?, strict?)` | a custom format, as in Day.js |
+| `neram.tz(input, zone, options?)` | a wall time in `zone` |
+| `neram.utc(input?)` | a wall time in UTC |
+| `neram.unix(seconds)` | from seconds since the epoch |
+
+See [Parsing](/docs/parsing) for every input and format.
+
+## Read parts
+
+Each getter returns a number in the value's own zone.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.tz('2026-12-04 09:05:03.007', 'Asia/Kolkata')
+
+d.year()        // → 2026
+d.month()       // → 11
+d.date()        // → 4
+d.day()         // → 5
+d.hour()        // → 9
+d.minute()      // → 5
+d.millisecond() // → 7
+d.quarter()     // → 4
+d.dayOfYear()   // → 338
+d.isoWeek()     // → 49
+d.daysInMonth() // → 31
+d.isLeapYear()  // → false
+d.get('hour')   // → 9
+d.toObject()    // → { year: 2026, month: 11, date: 4, hour: 9, minute: 5, second: 3, millisecond: 7 }
+```
+
+| Part | Range |
+|---|---|
+| `month()` | 0 (January) to 11 |
+| `date()` | 1 to 31 |
+| `day()` | 0 (Sunday) to 6 (Saturday) |
+| `isoWeekday()` | 1 (Monday) to 7 (Sunday) |
+| `weekday()` | 0 (the locale's first day) to 6 |
+| `quarter()` | 1 to 4 |
+| `dayOfYear()` | 1 to 366 |
+| `isoWeek()` | 1 to 53 |
+
+## Change parts
+
+A setter returns a new value. The original doesn't change.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.utc('2026-03-31 09:00')
+
+d.hour(14).format('YYYY-MM-DD HH:mm')                    // → '2026-03-31 14:00'
+d.set({ hour: 14, minute: 30 }).format('HH:mm')          // → '14:30'
+d.month(1).format('YYYY-MM-DD')                          // → '2026-02-28'
+d.date(32).format('YYYY-MM-DD')                          // → '2026-04-01'
+d.format('YYYY-MM-DD HH:mm')                             // → '2026-03-31 09:00'
+```
+
+- Setting the month or year keeps the day inside the month: 31 March with `month(1)` is 28 February.
+- Other setters roll over, as `Date` does: `date(32)` in March is 1 April.
+- Parsing never rolls over. `'2026-02-30'` is invalid. See [Conventions](/docs/conventions).
+
+## Check that a date is valid
+
+An input that can't be read, or a date that doesn't exist, gives an invalid value instead of throwing.
+
+```js
+import { neram } from 'neramjs'
+
+neram('2026-02-30').isValid()                     // → false
+neram('not a date').isValid()                     // → false
+neram('2026-02-28').isValid()                     // → true
+neram('2026-02-30').add(1, 'day').isValid()       // → false
+neram('2026-02-30').toJSON()                      // → null
+```
+
+## Copies and type checks
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.utc('2026-12-04')
+
+d.clone().isSame(d)                  // → true
+neram.isNeram(d)                     // → true
+neram.isNeram(new Date())            // → false
+neram(d).isSame(d)                   // → true
+```
+
+Because values are immutable, you rarely need `clone()`. `neram(d)` also gives a copy.
+
+## Next
+
+- [Date math](/docs/date-math): add, subtract, start and end of a period.
+- [Comparing dates](/docs/comparing-dates).
+- [Formatting](/docs/formatting).

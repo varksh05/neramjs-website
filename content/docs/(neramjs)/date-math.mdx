@@ -1,7 +1,7 @@
 ---
 icon: Calculator
-title: Date math and comparison
-description: Add and subtract, jump to the start or end of a period, compare dates and measure differences.
+title: Date math
+description: Add and subtract, jump to the start or end of a period, round and clamp.
 ---
 
 ## Add, subtract, start and end
@@ -28,29 +28,35 @@ Adding months keeps the day inside the month: 31 January plus one month is 28 Fe
 
 ## Compare and measure
 
-```js
-import { neram } from 'neramjs'
+Comparisons (`isBefore`, `isSame`, `isBetween`), differences (`diff`, `durationTo`), `min`, `max` and `sort`
+are on [Comparing dates](/docs/comparing-dates).
 
-const a = neram.utc('2026-12-04 10:00')
-
-a.isBefore('2026-12-05')                          // → true
-a.isSame('2026-12-04 23:59', 'day')               // → true
-a.isBetween('2026-12-01', '2026-12-31')           // → true
-a.diff('2026-12-01', 'day')                       // → 3
-a.diff('2026-12-01', 'day', true)                 // → 3.4166666666666665
-a.diff('2025-12-04', 'month')                     // → 12
-a.durationTo('2027-03-01').toISOString()          // → 'P2M24DT14H'
-neram.max('2026-01-01', '2026-06-01').format('MMM') // → 'Jun'
-```
-
-<Callout title="diff() truncates">
-`diff()` truncates toward zero. Pass `true` as the third argument for a fractional result.
-</Callout>
-
-## Lists of dates
+## Round and clamp
 
 ```js
 import { neram } from 'neramjs'
 
-neram.range('2026-12-01', '2026-12-15', { unit: 'week' }).map((d) => d.format('D MMM')) // → ['1 Dec', '8 Dec', '15 Dec']
+const d = neram.utc('2026-12-04 10:40')
+
+d.round('hour').format('HH:mm')                                  // → '11:00'
+d.round('day').format('YYYY-MM-DD HH:mm')                        // → '2026-12-04 00:00'
+d.clamp('2026-12-05', '2026-12-31').format('YYYY-MM-DD')         // → '2026-12-05'
 ```
+
+`round(unit)` goes to the nearest start of a unit. `clamp(min, max)` keeps a date inside a range.
+
+## Across daylight saving
+
+Calendar units keep the wall time. Exact units add elapsed time.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.tz('2026-03-07 09:00', 'America/New_York')
+
+d.add(1, 'day').format('D MMM HH:mm')    // → '8 Mar 09:00'
+d.add(24, 'hour').format('D MMM HH:mm')  // → '8 Mar 10:00'
+d.add({ days: 1, hours: 1 }).format('D MMM HH:mm') // → '8 Mar 10:00'
+```
+
+For lists of dates, see [`neram.range()`](/docs/comparing-dates#ranges-of-dates).

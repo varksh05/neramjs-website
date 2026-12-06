@@ -1,26 +1,88 @@
 ---
 icon: Bug
 title: Errors and invalid input
-description: What throws, and what returns an invalid value instead.
+description: What throws, what returns an invalid value instead, and every error message neramjs gives.
 ---
 
-Bad dates don't throw; bad settings do.
+**Bad dates don't throw; bad settings do.** A date you can't trust is usually user input, so it gives an invalid
+value you can check. A bad setting is a bug in code or data, so it throws `RangeError` with the reason. Every
+message starts with `neram:`.
 
-| Situation | What happens |
+## Invalid values
+
+| Input | Result |
 |---|---|
-| Unparseable or impossible date (`'hello'`, `'2026-02-30'`, `null`) | invalid value: `isValid()` is `false`, `format()` gives `'Invalid Date'`, `toJSON()` gives `null`, math stays invalid |
-| Unknown zone, unit or locale | `RangeError` |
-| Invalid duration string, rule option or cron expression | `RangeError` with the reason |
-| `all()` on a schedule that never ends, without `limit` | `RangeError` |
-| A schedule that can never match (Feb 30) | queries return nothing instead of running forever |
+| unreadable (`'hello'`), impossible (`'2026-02-30'`), `null` | `isValid()` is `false` |
+| a custom format that doesn't match, in strict mode | invalid |
+| `disambiguation: 'reject'` and a wall time daylight saving skips or repeats | invalid |
+| `neram.duration(NaN)` | an invalid duration |
+
+An invalid value stays invalid through math. Its outputs:
+
+| Method | Gives |
+|---|---|
+| `format()`, `toZonedISOString()`, `toString()` | `'Invalid Date'` |
+| `toJSON()` | `null` |
+| `valueOf()`, `unix()`, `diff()` | `NaN` |
+| `isBefore()`, `isSame()` and other comparisons | `false` |
+| `toISOString()` | throws `RangeError`, as `Date` does, so an invalid date is never stored as text |
 
 ```js
 import { neram } from 'neramjs'
 
-neram('2026-02-30').isValid() // → false
-neram('nope').format()        // → 'Invalid Date'
-neram('nope').toJSON()        // → null
+neram('2026-02-30').isValid()           // → false
+neram('nope').format()                  // → 'Invalid Date'
+neram('nope').toJSON()                  // → null
+neram('nope').isBefore('2026-01-01')    // → false
 ```
 
-Check user input with `isValid()` before you store it. Catch `RangeError` where zones, locales or rules come
-from users or from data.
+Check user input with `isValid()` before you store it.
+
+## Errors from neramjs
+
+| Message | Cause |
+|---|---|
+| `unknown time zone "Mars/Base"` | a zone the runtime doesn't know, or a fixed offset beyond ±23:59 |
+| `unknown unit "fortnight"` | a unit that isn't in [Units](/docs/api#units) |
+| `invalid locale "…"` | a malformed BCP 47 tag. A well-formed tag the runtime doesn't know falls back, as `Intl` does. |
+| `disambiguation must be 'compatible', 'earlier', 'later' or 'reject', got …` | a bad `disambiguation` |
+| `invalid offset "…"` | `utcOffset()` with something that isn't a number or `±HH:MM` |
+| `invalid ISO 8601 duration "…"` | a duration string such as `'banana'`, in `duration()` or `add()` |
+| `use months for quarter durations` | `duration(1, 'quarter')` |
+| `invalid duration` | `toISOString()` on an invalid duration |
+| `business days must be a whole number, got 1.5` | `addBusinessDays()` with a fraction |
+| `invalid holiday "…"` | a holiday that isn't a valid date |
+| `weekend must list weekday numbers 0-6 (0 = Sunday), got …` | a bad `weekend` |
+| `weekend cannot include every day of the week` | no business days left |
+| `range step must be a positive number, got …` | `range()` with a step of zero, a negative step or `NaN` |
+| `range step must be a whole number of months, got 1.5` | a fractional step with a calendar unit |
+| `range limit must be a whole number, got …` | a bad `limit` |
+| `range has more than 100000 dates; …` | the range is longer than `limit` |
+| `Temporal is not available in this runtime` | `toTemporal()` without Temporal. This one is an `Error`. |
+
+```js
+import { neram } from 'neramjs'
+
+const message = (f) => { try { f() } catch (e) { return `${e.name}: ${e.message}` } }
+
+message(() => neram().tz('Mars/Base'))         // → 'RangeError: neram: unknown time zone "Mars/Base"'
+message(() => neram().add(1, 'fortnight'))     // → 'RangeError: neram: unknown unit "fortnight"'
+message(() => neram.duration('banana'))        // → 'RangeError: neram: invalid ISO 8601 duration "banana"'
+```
+
+## Errors from repeat rules and cron
+
+These are listed with each package:
+
+- [`@neramjs/recur` errors](/docs/recur/api#errors): bad rule options, conflicting overrides, unsupported RFC 5545
+  parts.
+- [`@neramjs/cron` errors](/docs/cron/api#errors): bad fields, values out of range.
+- Shared by both: `all()` on a schedule that never ends without `limit`, a `limit` or `take(n)` that isn't a whole
+  number, a negative `instances()` duration, an unknown `as`. See [Recurrence API](/docs/recur/api#errors).
+
+A schedule that can never match, such as 30 February, returns no occurrences instead of running forever.
+
+## Where to catch
+
+Catch `RangeError` where zones, locales, rules, cron expressions or slots configs come from users or from data.
+In code with fixed settings, let it throw: the error is a bug to fix.

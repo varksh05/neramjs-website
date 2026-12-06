@@ -1,0 +1,151 @@
+---
+title: createSlotEngine()
+description: Build a slot engine from a config. Its properties, hoursOn(), prepare() and toInstant().
+---
+
+```ts
+function createSlotEngine(config: SlotConfig, options?: EngineOptions): SlotEngine
+```
+
+Checks the config and returns an engine for one schedule. For several staff, rooms or bays, use
+[`createResourceEngine()`](/docs/slots/api/create-resource-engine).
+
+## Parameters
+
+| Parameter | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `config` | `SlotConfig` | yes | | The schedule, as plain JSON. Every key is on [Configuration](/docs/slots/api/config). |
+| `options.rrule` | `typeof rrule` from `@neramjs/recur` | only with `recurring` | | Reads [repeat rules](/docs/slots/recurring). Slots doesn't import recur itself, so apps that don't use rules don't carry it. |
+
+## Returns
+
+A `SlotEngine`. It's frozen: to change the rules, build a new engine. Building one takes about 60 µs for a config with
+several windows, breaks and a period (Apple M4, Node.js 24), so rebuild it whenever the saved config changes.
+
+| Member | Type | Meaning |
+|---|---|---|
+| `tz` | `string` | The engine's zone |
+| `config` | `SlotConfigJSON` | The normalised config: every weekday spelled out, breaks cut out, lengths in minutes. Building an engine from it gives the same engine. |
+| `version` | `string` | A hash of `config`. The same rules give the same version on any machine. |
+| `toJSON()` | `SlotConfigJSON` | `config`, so `JSON.stringify(engine)` works |
+| [`slots()`](/docs/slots/api/slots), [`next()`](/docs/slots/api/slots#next), [`count()`](/docs/slots/api/slots#count) | | List free slots |
+| [`check()`](/docs/slots/api/check), [`isSlot()`](/docs/slots/api/check#isslot) | | Check one time |
+| [`verify()`](/docs/slots/api/verify) | | Check a booking request on the server |
+| `hoursOn(date)` | `DayHours \| null` | The windows, breaks and sessions for one date |
+| `prepare(bookings)` | `PreparedBookings` | Bookings sorted and merged once, to reuse |
+| `toInstant(time)` | `number` | Any time input as epoch milliseconds, or `NaN` |
+
+## Example
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'UTC', duration: 30, hours: { 'mon-fri': ['09:00-10:00'] } })
+
+shop.tz                   // → 'UTC'
+shop.config.hours.mon     // → [{ time: '09:00-10:00', duration: 30, step: 30 }]
+shop.config.hours.sat     // → []
+createSlotEngine(shop.config).version === shop.version // → true
+Object.isFrozen(shop)     // → true
+```
+
+## Errors
+
+Throws [`SlotConfigError`](/docs/slots/api/types-and-errors#slotconfigerror), a `RangeError`, listing every problem in
+the config with its path. A config with `recurring` rules and no `options.rrule` is one of those problems.
+
+```js
+import { createSlotEngine, SlotConfigError } from '@neramjs/slots'
+
+let error
+try {
+  createSlotEngine({ tz: 'Mars/Olympus', duration: 30, hours: { mon: ['09:00-10:00'] } })
+} catch (e) {
+  error = e
+}
+error instanceof SlotConfigError // → true
+error.issues                     // → [{ path: 'tz', message: '"Mars/Olympus" is not a time zone this runtime knows' }]
+```
+
+To list the problems without throwing, for an admin form, use [`validateConfig()`](/docs/slots/api/config#validateconfig).
+
+## hoursOn()
+
+```ts
+hoursOn(date: string): DayHours | null
+```
+
+The windows and breaks for one date (`'YYYY-MM-DD'`), to draw a day. `null` for text that isn't a date that exists.
+
+| Field | Meaning |
+|---|---|
+| `date` | The date asked for |
+| `closed` | `true` when nothing opens |
+| `open` | `{ from, to, duration, step, label?, capacity?, salesOpen?, nextDay? }` for each window part, breaks cut out |
+| `breaks` | `{ from, to }` |
+| `period` | The label of the [period](/docs/slots/special-dates#seasonal-hours-periods) in force, or `null` |
+| `recurring` | The label (or rule) of the [repeat rule](/docs/slots/recurring) that sets the day, when one does |
+| `sessions` | The day's [sessions](/docs/slots/sessions), when there are any |
+| `carriedOver` | The parts of yesterday's [overnight windows](/docs/slots/opening-hours#late-nights) that run into the day |
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'UTC', duration: 30, hours: { 'mon-fri': ['09:00-13:00'] }, breaks: { daily: ['11:00-11:30'] } })
+
+shop.hoursOn('2027-01-04')
+// → { date: '2027-01-04', period: null, closed: false, open: [{ from: '09:00', to: '11:00', duration: 30, step: 30 }, { from: '11:30', to: '13:00', duration: 30, step: 30 }], breaks: [{ from: '11:00', to: '11:30' }] }
+shop.hoursOn('2027-02-30') // → null
+```
+
+## prepare()
+
+```ts
+prepare(bookings: readonly TimeRange[]): PreparedBookings
+```
+
+Sorts the bookings and merges ranges that overlap, once. Pass the result as `bookings` to any number of calls on the
+same engine. A plain list works too; `prepare()` only saves the work of sorting it on every call.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'UTC', duration: 30, hours: { daily: ['09:00-12:00'] } })
+const bookings = shop.prepare([
+  { start: '2027-01-04T09:00', end: '2027-01-04T09:30' },
+  { start: '2027-01-04T09:15', end: '2027-01-04T10:00' },   // overlaps the first: merged
+])
+
+bookings.size // → 1
+shop.count('2027-01-04', '2027-01-05', { now: '2027-01-01T00:00', bookings }) // → 4
+```
+
+- `size` is the number of merged ranges. With [capacity](/docs/slots/capacity), each booking still keeps its own
+  `seats` and `type` for counting places.
+- A booking whose times can't be read, that doesn't end after it starts, or whose `seats` isn't a whole number from 1
+  is dropped without an error. It blocks nothing, so check bookings when you save them.
+- `bookings` that isn't a list throws a `RangeError`.
+
+## toInstant()
+
+```ts
+toInstant(time: TimeInput): number
+```
+
+Reads any time the engine accepts and gives epoch milliseconds, or `NaN` when it isn't valid. Text without an offset is
+a wall time in the engine's zone. See [Time zones and DST](/docs/slots/time-zones#times-you-pass-in).
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const kolkata = createSlotEngine({ tz: 'Asia/Kolkata', duration: 30, hours: { daily: ['09:00-10:00'] } })
+
+new Date(kolkata.toInstant('2027-01-04T09:00')).toISOString() // → '2027-01-04T03:30:00.000Z'
+Number.isNaN(kolkata.toInstant('tomorrow'))                    // → true
+```
+
+## Related
+
+- [Configuration](/docs/slots/api/config): every config key, `validateConfig()` and the JSON Schema
+- [`createResourceEngine()`](/docs/slots/api/create-resource-engine): several resources
+- [Frontend and backend](/docs/slots/sync): sending `config` and `version` to the browser

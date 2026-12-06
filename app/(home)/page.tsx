@@ -16,6 +16,7 @@ import { author, npmUrl, repoUrl, sponsorUrl } from '@/lib/shared';
 import { GithubStars } from '@/components/github-stars';
 import { BarChart } from '@/components/bar-chart';
 import { CountUp } from '@/components/count-up';
+import { Flow } from '@/components/flow';
 import { benchmarks, timeZoneOpsChart } from '@/lib/benchmarks';
 
 const heroCode = `import { neram } from 'neramjs'
@@ -93,7 +94,7 @@ const packages = [
   {
     name: '@neramjs/slots',
     icon: 'CalendarCheck' as IconName,
-    size: '+6.6 KB',
+    size: '+11.1 KB',
     body: 'Bookable slots from opening hours. Check a time in under a microsecond, with the same config in the browser and on the server.',
     href: '/docs/slots',
   },
@@ -341,6 +342,23 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
+        <Flow
+          title="How they fit together"
+          steps={[
+            { label: 'neramjs', note: 'dates, time zones, formatting. Required by every package.' },
+            [
+              { label: '@neramjs/recur', note: 'repeat rules: when events happen' },
+              { label: '@neramjs/cron', note: 'cron: when jobs run' },
+              { label: '@neramjs/slots', note: 'bookable times; can use recur for repeat rules' },
+            ],
+            { label: 'Your app', note: 'storage, jobs, payments', muted: true },
+          ]}
+          caption="Each package is a separate install with neramjs as a peer dependency, so your app shares one copy of it."
+        />
+        <Link href="/docs/ecosystem#a-full-example" className="inline-flex items-center gap-1.5 text-sm font-medium text-fd-primary hover:underline">
+          See all four packages in one clinic-booking example
+          <HugeiconsIcon icon={ArrowRight02Icon} size={16} aria-hidden="true" />
+        </Link>
       </section>
 
       <section className="mx-auto w-full max-w-6xl px-6 pb-20" aria-labelledby="compare-heading">

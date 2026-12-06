@@ -35,17 +35,26 @@ const club = createResourceEngine({
 })
 
 const now = '2027-03-15T09:00'
-club.slots('doubles', '2027-03-16', '2027-03-17', { now, bookings: [] })
-// Tuesday, nothing booked → 28 start times. 07:00 and 07:30 on courts 1 and 2, then court 1 only while court 2 is closed.
-club.slots('singles', '2027-03-20', '2027-03-21', { now, bookings, resource: 'court-3' })
+const doubles = club.slots('doubles', '2027-03-16', '2027-03-17', { now, as: (d) => d.format('HH:mm') })
+
+doubles.length                 // → 28
+doubles.slice(0, 4).map((s) => [s.start, s.resources])
+// → [['07:00', ['court-1', 'court-2']], ['07:30', ['court-1', 'court-2']], ['08:00', ['court-1']], ['08:30', ['court-1']]]
+
 // Saturday on court 3 only
+club.slots('singles', '2027-03-20', '2027-03-21', { now, resource: 'court-3', as: (d) => d.format('HH:mm') }).length // → 19
 ```
+
+On Tuesday, nothing is booked: 07:00 and 07:30 are free on courts 1 and 2, then only court 1 while court 2 is
+closed.
 
 ## Meeting rooms
 
 Bookings of 30 minutes, an hour or half a day. Only the boardroom takes half days.
 
 ```js title="office.js"
+import { createResourceEngine } from '@neramjs/slots'
+
 const office = createResourceEngine({
   tz: 'America/Los_Angeles',
   step: 30,
@@ -60,8 +69,10 @@ const office = createResourceEngine({
   ],
 })
 
-office.slots('half-day', '2027-03-16', '2027-03-17', { now, bookings: [] })
-// nothing booked → 13 start times, 08:00 to 14:00, in the boardroom
+const halfDays = office.slots('half-day', '2027-03-16', '2027-03-17', { now: '2027-03-15T09:00', as: (d) => d.format('HH:mm') })
+
+halfDays.length                                                   // → 13
+[halfDays[0].start, halfDays.at(-1).start, halfDays[0].resources] // → ['08:00', '14:00', ['room-board']]
 ```
 
 ## Variations

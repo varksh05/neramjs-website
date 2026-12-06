@@ -1,6 +1,6 @@
 ---
 icon: Hourglass
-title: Services of different lengths
+title: Service durations
 description: One schedule, many service lengths. Give a duration per query, and start times stay on one grid.
 ---
 
@@ -81,17 +81,26 @@ A colour can't start at 12:00: it would run into the 13:00 lunch break. The next
 
 ## Saving a booking
 
-The browser sends the service, the server looks up its length, and `verify()` checks it against the same engine:
+The browser sends the service, the server looks up its length, and `verify()` checks it against the same engine.
+Save the `start` and `end` that `verify()` returns, never the client's end.
 
-```js title="server.js"
-db.exec('BEGIN IMMEDIATE')
-const result = chair.verify(
-  { start: request.start, duration: services[request.service].minutes, version: request.version },
-  { now: Date.now(), bookings: bookingsAround(request.start) },
-)
-if (result.ok) insertBooking(request, result.start, result.end)   // save the server's end, never the client's
-db.exec('COMMIT')
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const services = { cut: { minutes: 45 }, colour: { minutes: 120 } }
+const chair = createSlotEngine({ tz: 'Asia/Kolkata', step: 15, hours: { 'tue-sat': ['10:00-18:00'] } })
+const now = '2027-03-15T09:00'
+
+const request = { service: 'colour', start: '2027-03-16T15:00', version: chair.version }   // from the browser
+const result = chair.verify({ start: request.start, duration: services[request.service].minutes, version: request.version }, { now })
+
+result.ok                                                  // → true
+new Date(result.end).toISOString()                         // → '2027-03-16T11:30:00.000Z'
+chair.verify({ start: '2027-03-16T16:30', duration: 120 }, { now }).reason // → 'outside-hours'
 ```
+
+Run the check and the insert in one transaction, so two customers can't both get the time: see
+[Concurrency and transactions](/docs/slots/concurrency).
 
 ## Starts that overlap
 
