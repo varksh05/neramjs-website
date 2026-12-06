@@ -4,10 +4,14 @@ title: Cron
 description: Run background jobs on cron schedules in any time zone.
 ---
 
+```bash
+npm i neramjs @neramjs/cron
+```
+
 A cron expression is five fields: `minute hour day-of-month month day-of-week`.
 
 ```js
-import { cron } from 'neramjs/recur'
+import { cron } from '@neramjs/cron'
 
 const job = cron('0 9 * * MON-FRI', { tz: 'Asia/Kolkata' }) // weekdays at 9:00 in India
 

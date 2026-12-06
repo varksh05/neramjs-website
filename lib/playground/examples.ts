@@ -76,7 +76,7 @@ console.log(ld.weekdaysShort(d), 'first day of week:', ld.firstDayOfWeek())
   {
     id: 'recurring',
     title: 'Recurring events',
-    code: `import { rrule } from 'neramjs/recur'
+    code: `import { rrule } from '@neramjs/recur'
 
 const standup = rrule({
   freq: 'weekly',
@@ -107,7 +107,7 @@ console.log(payday.all({ limit: 4, as: (d) => d.format('ddd D MMM YYYY') }))
   {
     id: 'cron',
     title: 'Cron',
-    code: `import { cron } from 'neramjs/recur'
+    code: `import { cron } from '@neramjs/cron'
 
 const job = cron('0 9 * * MON-FRI', { tz: 'Asia/Kolkata' })
 

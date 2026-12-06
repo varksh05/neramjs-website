@@ -219,7 +219,8 @@ export function Playground() {
       </div>
 
       <p className="text-sm text-fd-muted-foreground">
-        Import from <code>&apos;neramjs&apos;</code> and <code>&apos;neramjs/recur&apos;</code> as in your app, and print
+        Import from <code>&apos;neramjs&apos;</code>, <code>&apos;@neramjs/recur&apos;</code>, <code>&apos;@neramjs/cron&apos;</code>
+        and <code>&apos;@neramjs/slots&apos;</code> as in your app, and print
         with <code>console.log()</code>. Code runs in your browser, in your own time zone, and stops after 5 seconds.
       </p>
     </div>

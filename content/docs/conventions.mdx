@@ -27,6 +27,6 @@ description: "How neramjs handles month ends, fractional amounts, invalid input 
 - Time-zone rules and localized wording come from the runtime's `Intl` (see [Backend and frontend](/docs/backend-and-frontend)).
 - `require()` and `import` load separate copies (as with Day.js), so a plugin added through `neram.extend` in one
   is not seen by the other. Use one module system per app.
-- `neramjs/min` and `neramjs/recur/min` are separate single-file builds that each contain their own copy of the core:
-  load one, not both. The normal imports share one copy.
+- `neramjs/min` is a single-file build with its own copy of the core, for CDNs: don't mix it with the normal
+  imports. `neramjs` and the `@neramjs/*` packages share one copy.
 - One RRULE per rule (no EXRULE or RSCALE). Cron has no `@reboot`, year field or Jenkins `H`.

@@ -4,17 +4,17 @@ title: Repeating events
 description: Create calendar repeat rules (RFC 5545) in any time zone and list their dates.
 ---
 
-```js
-import { rrule, cron } from 'neramjs/recur'
+```bash
+npm i neramjs @neramjs/recur
 ```
 
-`neramjs/recur` is a separate import, so apps that don't use it don't download it. Repeat rules follow
-RFC 5545, the standard used by Google Calendar, Outlook and iCalendar files.
+Repeat rules are in their own package, so apps that don't use them don't install them. They follow RFC 5545, the
+standard used by Google Calendar, Outlook and iCalendar files. For cron schedules, see [Cron](/docs/cron).
 
 ## Create a rule and list its dates
 
 ```js
-import { rrule } from 'neramjs/recur'
+import { rrule } from '@neramjs/recur'
 
 const standup = rrule({
   freq: 'weekly',
@@ -40,7 +40,7 @@ they are 0–11.
 ## Common rule shapes
 
 ```js
-import { rrule } from 'neramjs/recur'
+import { rrule } from '@neramjs/recur'
 
 const tz = 'UTC'
 const first = (r) => r.all({ limit: 3, as: (d) => d.format('ddd YYYY-MM-DD') })
@@ -71,7 +71,7 @@ To reschedule one meeting without changing the series, add an override. `origina
 time and `start` is its new time. `duration` is optional and is used by `instances()` for that occurrence.
 
 ```js
-import { rrule } from 'neramjs/recur'
+import { rrule } from '@neramjs/recur'
 
 const sync = rrule({
   freq: 'weekly',

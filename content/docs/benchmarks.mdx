@@ -64,7 +64,7 @@ Add `i × 7` days to a start date and format it, for 1,000 appointments.
   caption="neramjs is 2.3× faster than date-fns and about 4× faster than Day.js and Luxon."
 />
 
-The other libraries have no recurrence rules, so this test adds days by hand. With `neramjs/recur`, a real
+The other libraries have no recurrence rules, so this test adds days by hand. With `@neramjs/recur`, a real
 RFC 5545 rule for the same 1,000 weekly sessions in `Asia/Kolkata`
 (`rrule({ freq: 'weekly', dtstart, tz, count: 1000 }).all()`) takes about **16.6 ms**, including the first call
 that sets the rule up. That is slower than adding days, because the rule also handles daylight saving,

@@ -7,7 +7,7 @@ description: Store the rule, not every occurrence, and expand it when you need d
 ## Save and load
 
 ```js
-import { rrule } from 'neramjs/recur'
+import { rrule } from '@neramjs/recur'
 
 const event = rrule({ freq: 'weekly', byDay: ['MO', 'WE'], dtstart: '2026-12-07 09:00', tz: 'Asia/Kolkata', exdate: ['2026-12-09 09:00'] })
 
@@ -38,7 +38,7 @@ One `json` / `jsonb` column. Easy to query individual fields such as `freq` or `
 `with()` returns a new rule, so the original stays unchanged.
 
 ```js
-import { rrule } from 'neramjs/recur'
+import { rrule } from '@neramjs/recur'
 
 const event = rrule({ freq: 'weekly', byDay: ['MO', 'WE'], dtstart: '2026-12-07 09:00', tz: 'Asia/Kolkata', exdate: ['2026-12-09 09:00'] })
 const json = event.toJSON()
@@ -55,7 +55,7 @@ a single moved time, so `toString()` writes the original time as an `EXDATE` and
 Both give the same dates. Only JSON keeps the link to the original time and the override's own `duration`.
 
 ```js
-import { rrule } from 'neramjs/recur'
+import { rrule } from '@neramjs/recur'
 
 const event = rrule({
   freq: 'weekly', byDay: ['MO', 'WE'], dtstart: '2026-12-07 09:00', tz: 'Asia/Kolkata',

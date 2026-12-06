@@ -8,7 +8,7 @@ description: Get start and end times for every occurrence that overlaps a day, w
 started before the range and is still running.
 
 ```js
-import { rrule } from 'neramjs/recur'
+import { rrule } from '@neramjs/recur'
 
 const nightShift = rrule({ freq: 'daily', dtstart: '2026-12-01 23:00', tz: 'UTC' })
 
@@ -24,7 +24,7 @@ Expand each rule for the visible range, in the event's zone, then show the times
 
 ```js
 import { neram } from 'neramjs'
-import { rrule } from 'neramjs/recur'
+import { rrule } from '@neramjs/recur'
 
 const viewerTz = 'Europe/London'
 const yoga = rrule({ freq: 'weekly', byDay: 'TU', dtstart: '2026-12-01 18:00', tz: 'Asia/Kolkata' })

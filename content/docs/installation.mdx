@@ -8,23 +8,40 @@ description: Install neramjs and choose the imports you need.
 npm i neramjs
 ```
 
+Repeating events, cron and booking slots are optional packages. Install only the ones you use:
+
+```bash
+npm i @neramjs/recur   # repeat rules (RFC 5545)
+npm i @neramjs/cron    # cron schedules
+npm i @neramjs/slots   # booking slots from opening hours
+```
+
 ## Imports
 
 ```js
-import { neram } from 'neramjs'              // dates, time zones, locales, durations
-import { rrule, cron } from 'neramjs/recur' // recurring events and cron
+import { neram } from 'neramjs'                  // dates, time zones, locales, durations
+import { rrule } from '@neramjs/recur'           // repeating events
+import { cron } from '@neramjs/cron'             // cron schedules
+import { createSlotEngine } from '@neramjs/slots' // booking slots
 ```
-
-`neramjs/recur` is a separate import, so apps that don't use it don't download it.
 
 | Import | Contents |
 |---|---|
 | `neramjs` | `neram`, `Neram`, `duration`, `Duration`, and the TypeScript types |
-| `neramjs/recur` | `rrule`, `cron`, `parseRRule`, `RRule`, `Cron` |
 | `neramjs/min` | single-file minified build of `neramjs`, for CDNs |
-| `neramjs/recur/min` | single-file minified build of `neramjs/recur` |
 | `neramjs/global` | script-tag build: sets `window.neram` |
-| `neramjs/recur/global` | script-tag build with `neram.recur` |
+| `@neramjs/recur` | `rrule`, `parseRRule`, `RRule` |
+| `@neramjs/cron` | `cron`, `Cron` |
+| `@neramjs/slots` | `createSlotEngine`, `validateConfig`, `SlotConfigError` |
+| `@neramjs/recur/global`, `@neramjs/cron/global` | script-tag builds that add to `neram.recur` |
+
+The packages use the `neramjs` you install, so there is one copy of the core. Install matching versions:
+`@neramjs/recur` and `@neramjs/cron` 0.3 need `neramjs` 0.3.
+
+<Callout title="Upgrading from neramjs 0.2">
+`neramjs/recur` is now two packages. Import `rrule` from `'@neramjs/recur'` and `cron` from `'@neramjs/cron'`.
+The API and the answers are the same.
+</Callout>
 
 `neram` is also the default export, so `import neram from 'neramjs'` works too.
 
@@ -34,7 +51,7 @@ import { rrule, cron } from 'neramjs/recur' // recurring events and cron
 
 ```cjs
 const neram = require('neramjs')
-const { rrule, cron } = require('neramjs/recur')
+const { rrule } = require('@neramjs/recur')
 
 neram.utc('2026-12-04').add(1, 'day').format('YYYY-MM-DD') // '2026-12-05'
 ```
@@ -52,8 +69,14 @@ Destructuring works too: `const { neram, duration } = require('neramjs')`. TypeS
 </script>
 ```
 
-`neramjs/global` sets `window.neram`. `neramjs/recur/global` (`neram.recur.global.js`) also adds
-`neram.recur.rrule` and `neram.recur.cron`.
+`neramjs/global` sets `window.neram`. To use repeat rules or cron on the page, load their script builds after it.
+Each adds to `neram.recur`:
+
+```html
+<script src="https://unpkg.com/neramjs"></script>
+<script src="https://unpkg.com/@neramjs/recur"></script> <!-- neram.recur.rrule -->
+<script src="https://unpkg.com/@neramjs/cron"></script>  <!-- neram.recur.cron -->
+```
 
 ## Requirements
 

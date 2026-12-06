@@ -26,10 +26,11 @@ The examples and the playground use the **published** `neramjs` package from `pa
 exactly what `npm i neramjs` gives. After a library release, bump it here:
 
 ```bash
-npm install neramjs@latest
+npm install neramjs@latest @neramjs/recur@latest @neramjs/cron@latest @neramjs/slots@latest
 ```
 
-To write docs for a feature before it is released, point the scripts at a local checkout of the library:
+To write docs for a feature before it is released, point the scripts at a local checkout of the library. They
+use its builds, so run `npm run build` there and in each of its `packages/*` first:
 
 ```bash
 NERAM_DIR=../neram npm run check:examples

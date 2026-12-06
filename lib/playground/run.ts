@@ -9,12 +9,25 @@ export type OutputLine =
 
 const TIMEOUT_MS = 5000;
 
-/** Point `neramjs` and `neramjs/recur` imports at the bundles in public/playground/lib. */
+/**
+ * Point `neramjs` and `@neramjs/recur`, `@neramjs/cron` and `@neramjs/slots` imports at the bundles in
+ * public/playground/lib. `neramjs/recur` (before neramjs 0.3) still works, for old share links.
+ */
+const BUNDLES: [name: string, file: string][] = [
+  ['neramjs', 'neramjs.js'],
+  ['neramjs/recur', 'recur-compat.js'],
+  ['@neramjs/recur', 'recur.js'],
+  ['@neramjs/cron', 'cron.js'],
+  ['@neramjs/slots', 'slots.js'],
+];
+
 export function rewriteImports(code: string, origin: string): string {
   const lib = `${origin}${basePath}/playground/lib`;
-  return code
-    .replace(/(from\s*|import\s*\(\s*|import\s+)(['"])neramjs\/recur\2/g, `$1$2${lib}/recur.js$2`)
-    .replace(/(from\s*|import\s*\(\s*|import\s+)(['"])neramjs\2/g, `$1$2${lib}/neramjs.js$2`);
+  return BUNDLES.reduce(
+    (src, [name, file]) =>
+      src.replace(new RegExp(`(from\\s*|import\\s*\\(\\s*|import\\s+)(['"])${name}\\2`, 'g'), `$1$2${lib}/${file}$2`),
+    code,
+  );
 }
 
 /**
