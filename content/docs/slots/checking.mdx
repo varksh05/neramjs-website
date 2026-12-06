@@ -38,6 +38,7 @@ ISO string with an offset, a `Date`, epoch milliseconds, or a neramjs value.
 | `outside-hours` | Not inside a window, or the slot would run past the window's end. |
 | `off-grid` | Inside a window, but not at a slot start. |
 | `too-soon` | Earlier than `now` + `minNotice`. |
+| `not-on-sale` | Booking hasn't opened yet: `now` is before the slot's [`salesOpen`](/docs/slots/sessions#when-booking-opens). New in 0.2.0. |
 | `too-far` | Later than `now` + `maxAdvance`. |
 | `blocked` | Inside a `blocked` range. |
 | `booked` | Overlaps a booking. |

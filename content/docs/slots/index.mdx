@@ -49,10 +49,14 @@ A slot is offered only if it ends before its window closes. The 11:40 slot would
   <Card icon={<Icon name="Speed" />} title="Check a time" href="/docs/slots/checking" description="Whether a time can be booked, and why not." />
   <Card icon={<Icon name="Database" />} title="Bookings and busy times" href="/docs/slots/bookings" description="Leave out booked slots and busy times from other calendars." />
   <Card icon={<Icon name="Server" />} title="Frontend and backend" href="/docs/slots/sync" description="One config in the browser and on the server, checked again before saving." />
+  <Card icon={<Icon name="Hourglass" />} title="Services of different lengths" href="/docs/slots/service-lengths" description="One schedule, a duration per query." />
+  <Card icon={<Icon name="UserGroup" />} title="Capacity" href="/docs/slots/capacity" description="Classes, seminars and shows: places per slot and per ticket type." />
+  <Card icon={<Icon name="Ticket" />} title="Sessions" href="/docs/slots/sessions" description="Shows, classes and events at set times." />
+  <Card icon={<Icon name="Repeat" />} title="Repeat rules" href="/docs/slots/recurring" description="Alternate Saturdays, the first Monday closed." />
+  <Card icon={<Icon name="Hourglass" />} title="Holds and bookings" href="/docs/slots/holds" description="Hold a slot while the customer pays, then confirm, cancel or move it." />
+  <Card icon={<Icon name="Briefcase" />} title="Several resources" href="/docs/slots/several-resources" description="Staff, rooms, courts or bays, each with their own hours." />
 </Cards>
 
-## Limits in 0.1
+## Limits
 
-- Windows can't cross midnight, so `22:00-02:00` isn't supported yet.
-- Each slot holds one booking. There's no capacity setting yet.
 - Storage, payments and notifications are up to your app. The engine only answers which times can be booked.

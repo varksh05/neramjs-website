@@ -1,0 +1,101 @@
+---
+icon: Hourglass
+title: Services of different lengths
+description: One schedule, many service lengths. Give a duration per query, and start times stay on one grid.
+---
+
+A trainer offers a 30-minute consultation, a 60-minute session and a 90-minute assessment. A booking of any length
+blocks their time for every service. Use one engine for the trainer, set how often things can start with `step`, and
+give each query its own `duration`.
+
+**Fits:** personal trainers, coaches, salons, therapists with short and long sessions, garages, photographers.
+
+## One engine, any length
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const coach = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  step: 30,                     // a start every 30 minutes
+  hours: { 'mon-fri': ['06:00-10:00', '17:00-20:00'] },
+})
+
+const now = '2027-03-15T09:00'
+const bookings = [              // from your database
+  { start: '2027-03-16T07:00', end: '2027-03-16T08:00' },
+  { start: '2027-03-16T17:30', end: '2027-03-16T18:00' },
+]
+const times = (slots) => slots.map((s) => s.start.format('HH:mm'))
+
+times(coach.slots('2027-03-16', '2027-03-17', { now, bookings, duration: 30 }))
+// → ['06:00', '06:30', '08:00', '08:30', '09:00', '09:30', '17:00', '18:00', '18:30', '19:00', '19:30']
+times(coach.slots('2027-03-16', '2027-03-17', { now, bookings, duration: 60 }))
+// → ['06:00', '08:00', '08:30', '09:00', '18:00', '18:30', '19:00']
+times(coach.slots('2027-03-16', '2027-03-17', { now, bookings, duration: 90 }))
+// → ['08:00', '08:30', '18:00', '18:30']
+
+coach.check('2027-03-16T07:30', { now, bookings, duration: 90 }).reason   // → 'booked'
+coach.check('2027-03-16T09:00', { now, bookings, duration: 90 }).reason   // → 'outside-hours'
+coach.check('2027-03-16T08:30', { now, bookings, duration: 90 }).duration // → 90
+```
+
+- **Start times** stay on the window's grid (`step`), whatever the length. 07:30 + 90 minutes overlaps the 07:00
+  session, so it's `'booked'`.
+- **A slot never runs past its window** or into a break. 09:00 + 90 minutes would end at 10:30, after closing.
+- **Without `duration`** in a query, slots are the window's own length. A config with only `step` gives slots one
+  step long.
+
+`duration` takes minutes, an ISO duration (`'PT90M'`) or a duration object (`{ hours: 1, minutes: 30 }`), in
+`slots()`, `count()`, `next()`, `check()` and `verify()`.
+
+## Services as data
+
+Keep your services in your own data, and pass the length of the one the customer picked:
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const services = {
+  cut: { name: 'Haircut', minutes: 45 },
+  colour: { name: 'Colour', minutes: 120 },
+  beard: { name: 'Beard trim', minutes: 15 },
+}
+
+const chair = createSlotEngine({
+  tz: 'Europe/London',
+  step: 15,
+  hours: { 'tue-sat': ['09:00-17:30'] },
+  breaks: { daily: ['13:00-13:45'] },
+})
+
+const now = '2027-03-15T09:00'
+const pick = (service) => ({ now, duration: services[service].minutes })
+
+chair.count('2027-03-16', '2027-03-17', pick('beard'))    // → 31
+chair.count('2027-03-16', '2027-03-17', pick('colour'))   // → 17
+chair.next('2027-03-16T12:00', { ...pick('colour'), as: (d) => d.format('HH:mm') }).start   // → '13:45'
+```
+
+A colour can't start at 12:00: it would run into the 13:00 lunch break. The next start that fits is 13:45.
+
+## Saving a booking
+
+The browser sends the service, the server looks up its length, and `verify()` checks it against the same engine:
+
+```js title="server.js"
+db.exec('BEGIN IMMEDIATE')
+const result = chair.verify(
+  { start: request.start, duration: services[request.service].minutes, version: request.version },
+  { now: Date.now(), bookings: bookingsAround(request.start) },
+)
+if (result.ok) insertBooking(request, result.start, result.end)   // save the server's end, never the client's
+db.exec('COMMIT')
+```
+
+## Starts that overlap
+
+`step` can be shorter than `duration`, also in the config: `duration: 60, step: 30` offers an hour-long slot every
+half hour. Once one is booked, the starts it overlaps are taken, as with any booking.
+
+For several people or rooms, each with their own hours, see [Several resources](/docs/slots/several-resources).

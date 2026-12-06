@@ -1,0 +1,142 @@
+---
+icon: UserGroup
+title: Several resources
+description: Staff, rooms, courts or bays, each with their own hours, and services of different lengths, with createResourceEngine().
+---
+
+A slot engine describes **one schedule**. A business with several people or rooms needs one schedule each: every
+resource has its own hours, and a booking blocks only the resource it's with. `createResourceEngine()` does that.
+The same config builds the same engine on the server and in the browser.
+
+## The config
+
+```js
+import { createResourceEngine } from '@neramjs/slots'
+
+const salon = createResourceEngine({
+  tz: 'Asia/Kolkata',
+  step: 15,                         // start times every 15 minutes; services can be any length
+  minNotice: 'PT1H',                // optional, for everyone
+  holidays: ['2027-01-14'],         // optional: closed for everyone
+  services: {
+    haircut: { duration: 45, after: 15, label: 'Haircut' },   // after: clean-up time, not part of the customer's slot
+    colour: { duration: 120, label: 'Hair colour' },
+  },
+  resources: [
+    {
+      id: 'asha',
+      services: ['haircut', 'colour'],   // what this resource can do
+      // the rest is a normal slots schedule: hours, breaks, holidays, dates, periods, blocked, capacity, sessions, recurring
+      hours: { 'tue-sat': ['10:00-18:00'] },
+      breaks: { daily: ['13:00-14:00'] },
+      holidays: ['2027-03-19'],
+    },
+    { id: 'ravi', services: ['haircut'], hours: { 'wed-sun': ['12:00-20:00'] } },
+  ],
+})
+
+salon.resources   // → ["asha","ravi"]
+salon.services    // → ["haircut","colour"]
+```
+
+A resource can be a person, a room, a court, a chair or a service bay: the engine doesn't care which.
+
+## Listing and checking
+
+```js
+import { createResourceEngine } from '@neramjs/slots'
+
+const salon = createResourceEngine({
+  tz: 'Asia/Kolkata', step: 15,
+  services: { haircut: { duration: 45, after: 15 }, colour: { duration: 120 } },
+  resources: [
+    { id: 'asha', services: ['haircut', 'colour'], hours: { 'tue-sat': ['10:00-18:00'] }, breaks: { daily: ['13:00-14:00'] } },
+    { id: 'ravi', services: ['haircut'], hours: { 'wed-sun': ['12:00-20:00'] } },
+  ],
+})
+
+// Bookings come from your database. Each one says which resource it's with, and which service, for its clean-up time.
+const bookings = [{ resource: 'asha', service: 'colour', start: '2027-03-17T10:00', end: '2027-03-17T12:00' }]
+const now = '2027-03-15T09:00'
+const hhmm = (d) => d.format('HH:mm')
+
+salon.slots('haircut', '2027-03-17', { now, bookings, limit: 3, as: hhmm }).map((s) => [s.start, s.end, s.resources])
+// → [["12:00","12:45",["asha","ravi"]],["12:15","13:00",["ravi"]],["12:30","13:15",["ravi"]]]
+salon.slots('haircut', '2027-03-17', { now, bookings, limit: 1, resource: 'asha', as: hhmm })[0].start   // → "12:00"
+
+salon.check('haircut', '2027-03-17T12:15', { now, bookings }).resources   // → ["ravi"]
+salon.check('colour', '2027-03-17T12:00', { now, bookings }).reason      // → "outside-hours"
+salon.check('nails', '2027-03-17T12:00', { now, bookings }).reason       // → "invalid"
+salon.next('colour', '2027-03-17T12:00', { now, bookings, as: hhmm }).start   // → "14:00"
+```
+
+- A service fits where a resource that offers it is free for all of it, `after` included. Asha's 12:15 haircut would
+  run into her 13:00 break with its clean-up, so only Ravi is free then.
+- Slots have `start`, `end` (without `after`), `service`, `label` and `resources`: everyone free, in config order.
+- `check()` gives the first reason a resource gave, such as `'outside-hours'`, `'booked'` or `'closed'`. An unknown
+  service, or a resource that doesn't offer it, gives `'invalid'`.
+- `slots()`, `next()` and `check()` take `resource` to ask about one, and `seats` and `type` for resources with
+  [capacity](/docs/slots/capacity).
+
+## Booking on the server
+
+`verify()` checks the config version and the time again, and decides who takes the booking:
+
+```js
+import { createResourceEngine } from '@neramjs/slots'
+
+const salon = createResourceEngine({
+  tz: 'Asia/Kolkata', step: 15, assign: 'least-busy',
+  services: { haircut: { duration: 45 } },
+  resources: [
+    { id: 'asha', services: ['haircut'], hours: { 'tue-sat': ['10:00-18:00'] } },
+    { id: 'ravi', services: ['haircut'], hours: { 'wed-sun': ['12:00-20:00'] } },
+  ],
+})
+const now = '2027-03-15T09:00'
+const request = { service: 'haircut', start: '2027-03-17T12:00', resource: 'any', version: salon.version }
+
+salon.verify(request, { now, bookings: [] }).resource   // → "asha"
+const bookings = [{ resource: 'asha', start: '2027-03-17T10:00', end: '2027-03-17T11:00' }]
+salon.verify(request, { now, bookings }).resource       // → "ravi"
+salon.verify({ ...request, resource: 'asha' }, { now, bookings }).resource   // → "asha"
+salon.verify({ ...request, version: 'old' }, { now, bookings }).reason      // → "stale-config"
+```
+
+- `assign: 'first'` (the default) gives the booking to the first free resource in the config; `'least-busy'` to the
+  one with the fewest booked minutes that day, then config order. The same input always gives the same answer.
+- Check and save inside one transaction, so two people can't take the same resource at once. Save the server's
+  `resource`, `start` and `end`, never the browser's. To hold a slot while the customer pays, see
+  [Holds and bookings](/docs/slots/holds).
+- A browser can build the same engine from `salon.config`, with busy times (`{ resource, service, start, end }`, no
+  customer details), and show times instantly. The
+  [example server](https://github.com/varksh05/neramjs/tree/main/packages/slots/examples/resources) does both.
+
+## One resource's day
+
+```js
+import { createResourceEngine, freeTime } from '@neramjs/slots'
+
+const salon = createResourceEngine({
+  tz: 'Asia/Kolkata', step: 15,
+  services: { haircut: { duration: 45 } },
+  resources: [{ id: 'asha', services: ['haircut'], hours: { 'tue-sat': ['10:00-18:00'] }, breaks: { daily: ['13:00-14:00'] } }],
+})
+
+salon.hoursOn('asha', '2027-03-17').breaks   // → [{"from":"13:00","to":"14:00"}]
+const bookings = [{ start: '2027-03-17T10:00', end: '2027-03-17T12:00' }]
+freeTime(salon.engineFor('asha'), '2027-03-17', '2027-03-18', { now: '2027-03-15T09:00', bookings, as: (d) => d.format('HH:mm') })
+// → [{"start":"12:00","end":"13:00"},{"start":"14:00","end":"18:00"}]
+```
+
+`engineFor(id)` is the resource's own [slot engine](/docs/slots/api), for anything a slot engine does.
+
+## The config JSON and its version
+
+`salon.config` is the normalised config: each service with its `duration` in minutes, and each resource's schedule as
+a slot engine writes it. `salon.version` is its hash, and changes when any service or any resource's hours change.
+`validateResourceConfig(config)` lists every problem without throwing, with paths such as
+`resources[1].hours.mon[0]` or `services.haircut.duration`. In the [JSON Schema](/docs/slots/config), the resource
+config is `#/$defs/resourceConfig`.
+
+Not yet: a service that needs two resources at once, such as a doctor and a room.

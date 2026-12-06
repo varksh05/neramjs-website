@@ -1,0 +1,51 @@
+---
+icon: Dumbbell
+title: Personal trainers
+description: One person offering services of different lengths, where a short booking still blocks a long one.
+---
+
+One trainer offers a 30-minute consultation, a 60-minute session and a 90-minute assessment. Any booking blocks
+their time for every service, and a 90-minute assessment should be able to start every 30 minutes, not only every
+90.
+
+**Fits:** personal trainers, coaches, music teachers, therapists with short and long sessions, photographers.
+
+## The setup
+
+One engine for the trainer. `step: 30` says something can start every 30 minutes; each query gives the length of
+the service the customer picked. See [Services of different lengths](/docs/slots/service-lengths) for more.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const services = { consult: 30, session: 60, assessment: 90 }   // minutes
+
+const coach = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  step: 30,
+  hours: { 'mon-fri': ['06:00-10:00', '17:00-20:00'] },
+})
+
+// a session booked 07:00–08:00 and a consultation 17:30–18:00
+const bookings = [
+  { start: '2027-03-16T07:00', end: '2027-03-16T08:00' },
+  { start: '2027-03-16T17:30', end: '2027-03-16T18:00' },
+]
+const now = '2027-03-15T09:00'
+const free = (service) => coach.slots('2027-03-16', '2027-03-17', { now, bookings, duration: services[service] })
+  .map((s) => s.start.format('HH:mm'))
+
+free('consult')     // → ['06:00', '06:30', '08:00', '08:30', '09:00', '09:30', '17:00', '18:00', '18:30', '19:00', '19:30']
+free('session')     // → ['06:00', '08:00', '08:30', '09:00', '18:00', '18:30', '19:00']
+free('assessment')  // → ['08:00', '08:30', '18:00', '18:30']
+
+coach.check('2027-03-16T07:30', { now, bookings, duration: 90 }).reason   // → 'booked'
+coach.check('2027-03-16T09:00', { now, bookings, duration: 90 }).reason   // → 'outside-hours'
+```
+
+An assessment at 07:30 overlaps the 07:00 session. One at 09:00 would run past 10:00.
+
+## Several trainers
+
+For a gym with several trainers, each with their own hours and services, see
+[Several resources](/docs/slots/several-resources).

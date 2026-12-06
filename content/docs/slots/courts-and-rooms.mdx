@@ -1,0 +1,75 @@
+---
+icon: TennisBall
+title: Courts and rooms
+description: Tennis courts, meeting rooms, studios and other spaces, booked by the hour or longer.
+---
+
+A court or a room is a resource, the same as a person: it has opening hours, and it can hold one booking at a time.
+This uses [`createResourceEngine()`](/docs/slots/several-resources).
+
+**Fits:** tennis and padel courts, meeting rooms, recording studios, sports halls, desks, EV chargers.
+
+## Tennis courts
+
+Three courts. Court 2 is closed for maintenance on Tuesday morning, court 3 only opens at weekends, and bookings
+open 14 days ahead.
+
+```js title="club.js"
+import { createResourceEngine } from '@neramjs/slots'
+
+const club = createResourceEngine({
+  tz: 'America/New_York',
+  step: 30,
+  maxAdvance: 'P14D',
+  services: {
+    singles: { duration: 60 },
+    doubles: { duration: 90 },
+  },
+  resources: [
+    { id: 'court-1', services: ['singles', 'doubles'], hours: { daily: ['07:00-22:00'] } },
+    { id: 'court-2', services: ['singles', 'doubles'],
+      hours: { daily: ['07:00-22:00'] },
+      blocked: [{ start: '2027-03-16T09:00', end: '2027-03-16T12:00' }] },
+    { id: 'court-3', services: ['singles'], hours: { 'sat,sun': ['08:00-18:00'] } },
+  ],
+})
+
+const now = '2027-03-15T09:00'
+club.slots('doubles', '2027-03-16', '2027-03-17', { now, bookings: [] })
+// Tuesday, nothing booked → 28 start times. 07:00 and 07:30 on courts 1 and 2, then court 1 only while court 2 is closed.
+club.slots('singles', '2027-03-20', '2027-03-21', { now, bookings, resource: 'court-3' })
+// Saturday on court 3 only
+```
+
+## Meeting rooms
+
+Bookings of 30 minutes, an hour or half a day. Only the boardroom takes half days.
+
+```js title="office.js"
+const office = createResourceEngine({
+  tz: 'America/Los_Angeles',
+  step: 30,
+  services: {
+    '30-min': { duration: 30 },
+    '1-hour': { duration: 60 },
+    'half-day': { duration: 240 },
+  },
+  resources: [
+    { id: 'room-small', services: ['30-min', '1-hour'], hours: { 'mon-fri': ['08:00-18:00'] } },
+    { id: 'room-board', services: ['30-min', '1-hour', 'half-day'], hours: { 'mon-fri': ['08:00-18:00'] } },
+  ],
+})
+
+office.slots('half-day', '2027-03-16', '2027-03-17', { now, bookings: [] })
+// nothing booked → 13 start times, 08:00 to 14:00, in the boardroom
+```
+
+## Variations
+
+| You need | Config |
+|---|---|
+| Floodlit courts open later in summer | `periods` on that court |
+| A court closed for a tournament | `blocked` for that court, or `holidays` for the whole club |
+| Ten minutes to clear a room between meetings | `after: 10` on the service |
+| Peak and off-peak prices | your own code: slots gives the start time, you look up the price |
+| A room for up to 8 people | each booking takes the whole room, so nothing changes. For shared spaces, see [Classes and seminars](/docs/slots/classes-and-seminars). |

@@ -1,0 +1,169 @@
+---
+icon: UserGroup
+title: Capacity
+description: Slots that many people book at once, such as classes, seminars, tours and shows. Places per slot, seats per booking, and places per ticket type.
+---
+
+By default a slot holds one booking: once it's booked, it's gone. Set `capacity` when many people book the same
+time, such as a class with 12 places. The engine counts the places taken by the bookings you pass in, and tells you
+how many are left.
+
+**Fits:** fitness and yoga classes, seminars, workshops, tours, timed entry, group therapy, unreserved seating.
+
+## Places per slot
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const yoga = createSlotEngine({
+  tz: 'Australia/Sydney',
+  duration: 60,
+  capacity: 12,                                   // 12 places in every class
+  hours: { 'mon,wed,fri': ['07:00-08:00', '18:00-20:00'] },
+})
+
+const now = '2027-03-15T09:00'
+const bookings = [                                // from your database
+  { start: '2027-03-17T07:00', end: '2027-03-17T08:00', seats: 5 },
+  { start: '2027-03-17T18:00', end: '2027-03-17T19:00', seats: 12 },
+]
+
+const free = yoga.slots('2027-03-17', '2027-03-18', { now, bookings, as: (d) => d.format('HH:mm') })
+free.map((s) => [s.start, s.remaining])   // → [['07:00', 7], ['19:00', 12]]
+
+yoga.check('2027-03-17T18:00', { now, bookings }).reason      // → 'booked'
+yoga.check('2027-03-17T07:00', { now, bookings }).remaining   // → 7
+```
+
+The 18:00 class is full, so it isn't listed and `check()` says `'booked'`, as for any booked slot. With
+`includeTaken: true`, full slots are listed too, marked `taken: true`.
+
+Each slot and each successful check has `capacity` and `remaining`. Configs that don't set `capacity` don't get these
+fields, and nothing about them changes.
+
+## Bookings for several people
+
+A booking takes 1 place unless it has `seats`. Pass `seats` to a query to ask for several places at once: a slot
+counts as free only if that many are left.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const tour = createSlotEngine({
+  tz: 'Europe/Rome', duration: 90, step: 60, capacity: 20,
+  hours: { daily: ['09:00-17:00'] },
+})
+const now = '2027-05-01T08:00'
+const bookings = [
+  { start: '2027-05-03T10:00', end: '2027-05-03T11:30', seats: 15 },   // a school group
+  { start: '2027-05-03T10:00', end: '2027-05-03T11:30' },              // one person
+]
+
+tour.check('2027-05-03T10:00', { now, bookings }).remaining           // → 4
+tour.check('2027-05-03T10:00', { now, bookings, seats: 5 }).reason    // → 'booked'
+tour.check('2027-05-03T10:00', { now, bookings, seats: 4 }).ok        // → true
+tour.next('2027-05-03T10:00', { now, bookings, seats: 5, as: (d) => d.format('HH:mm') }).start   // → '12:00'
+```
+
+The 11:00 tour runs until 12:30, so it overlaps the school group's tour until 11:30 and has only 4 places too.
+
+`slots()`, `count()`, `next()`, `check()` and `verify()` all take `seats`.
+
+## Overlapping bookings
+
+Places are counted at the busiest moment of a slot, not added up over it. Two half-hour bookings one after the
+other in an hour-long slot take one place, not two:
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const studio = createSlotEngine({ tz: 'UTC', duration: 60, capacity: 3, hours: { daily: ['09:00-12:00'] } })
+const now = '2027-03-01T00:00'
+
+const backToBack = [
+  { start: '2027-03-17T09:00', end: '2027-03-17T09:30' },
+  { start: '2027-03-17T09:30', end: '2027-03-17T10:00' },
+]
+studio.check('2027-03-17T09:00', { now, bookings: backToBack }).remaining   // → 2
+
+const atOnce = [
+  { start: '2027-03-17T09:00', end: '2027-03-17T10:00' },
+  { start: '2027-03-17T09:30', end: '2027-03-17T10:00' },
+]
+studio.check('2027-03-17T09:00', { now, bookings: atOnce }).remaining       // → 1
+```
+
+## Places per ticket type
+
+Give `capacity` as an object to split the places into types, such as standard and VIP tickets. Each booking takes
+places of its own `type`; a booking without a type takes a place from every type, as when the whole room is
+closed for a moment.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const gig = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  duration: 180,
+  capacity: { standard: 150, vip: 20 },
+  hours: {},
+  dates: { '2027-04-10': ['19:00-22:00'] },
+})
+const now = '2027-04-01T10:00'
+const bookings = [
+  { start: '2027-04-10T19:00', end: '2027-04-10T22:00', type: 'vip', seats: 20 },
+  { start: '2027-04-10T19:00', end: '2027-04-10T22:00', type: 'standard', seats: 4 },
+]
+
+gig.check('2027-04-10T19:00', { now, bookings }).remaining                 // → { standard: 146, vip: 0 }
+gig.check('2027-04-10T19:00', { now, bookings, type: 'vip' }).reason       // → 'booked'
+gig.check('2027-04-10T19:00', { now, bookings, type: 'standard' }).ok      // → true
+gig.check('2027-04-10T19:00', { now, bookings, type: 'balcony' }).reason   // → 'invalid'
+```
+
+- A query with `type` asks for that type. Without a type, a slot is free if any type has room.
+- A type the slot doesn't have gives the reason `'invalid'`.
+- A type with `0` places is allowed, such as `{ standard: 150, vip: 0 }` on a day the VIP area is closed.
+
+## Different places on different days
+
+`capacity` can be set at the top of the config, on a window, in `dates` and in `periods`, like `duration`. The
+nearest one wins.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const pool = createSlotEngine({
+  tz: 'Europe/London',
+  duration: 60,
+  capacity: 30,
+  hours: {
+    'mon-fri': ['07:00-09:00', { time: '17:00-20:00', capacity: 40, label: 'Evening' }],
+  },
+  periods: [{ from: '2027-07-20', until: '2027-08-31', capacity: 50, label: 'Summer',
+              hours: { daily: ['08:00-20:00'] } }],
+})
+
+pool.hoursOn('2027-03-15').open.map((w) => [w.from, w.capacity])   // → [['07:00', 30], ['17:00', 40]]
+pool.hoursOn('2027-07-21').open.map((w) => [w.from, w.capacity])   // → [['08:00', 50]]
+```
+
+## Taking the last place
+
+As with any booking, check and save inside one database transaction, so two people can't both get the last place.
+`verify()` takes `seats` and `type` from the request:
+
+```js title="server.js"
+db.exec('BEGIN IMMEDIATE')
+const result = yoga.verify(
+  { start: request.start, seats: request.seats, version: request.version },
+  { now: Date.now(), bookings: bookingsAround(request.start) },
+)
+if (result.ok) insertBooking(request, result.start, result.end)
+db.exec('COMMIT')
+```
+
+## What it doesn't do
+
+The engine counts places. It doesn't pick seat numbers, hold places while someone pays, or sell tickets: keep those
+in your database, as on [Cinemas and concerts](/docs/slots/cinemas-and-concerts).

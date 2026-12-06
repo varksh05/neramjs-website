@@ -1,0 +1,133 @@
+---
+icon: Scissor
+title: Salons, clinics and teams
+description: Several staff with their own hours and breaks, services they can or can't do, and customers booking anyone or someone.
+---
+
+Several people, each with their own hours, breaks and days off, and services that only some of them do. A customer
+books a service with anyone, or with someone in particular. This uses [`createResourceEngine()`](/docs/slots/several-resources).
+
+**Fits:** salons, barbers, spas, clinics with several doctors, dental practices, vets, garages with several bays.
+
+## A salon
+
+Asha works Tuesday to Saturday with a lunch break and is on leave on 19 March. Ravi works afternoons, Wednesday to
+Sunday, and leaves early on 17 March. The massage room is booked like a person.
+
+```js title="salon.js"
+import { createResourceEngine } from '@neramjs/slots'
+
+const salon = createResourceEngine({
+  tz: 'Asia/Kolkata',
+  step: 15,
+  assign: 'least-busy',             // several free: the one with the fewest booked minutes that day
+  minNotice: 'PT1H',
+  maxAdvance: 'P60D',
+  holidays: ['2027-01-14'],
+  services: {
+    haircut: { duration: 45 },
+    colour: { duration: 120 },
+    beard: { duration: 30 },
+    massage: { duration: 60 },
+  },
+  resources: [
+    { id: 'asha', services: ['haircut', 'colour'],
+      hours: { 'tue-fri': ['10:00-18:00'], sat: ['09:00-13:00'] },
+      breaks: { 'tue-fri': ['13:00-14:00'] }, holidays: ['2027-03-19'] },
+    { id: 'ravi', services: ['haircut', 'beard'],
+      hours: { 'wed-sun': ['12:00-20:00'] }, breaks: { daily: ['15:00-15:30'] },
+      dates: { '2027-03-17': ['12:00-15:00'] } },
+    { id: 'room-1', services: ['massage'],
+      hours: { 'tue-sun': ['10:00-20:00'] } },
+  ],
+})
+```
+
+**Haircuts on Wednesday 17 March**, asked on Monday 15 March with nothing booked yet:
+
+```js title="query.js"
+const now = '2027-03-15T09:00'
+salon.slots('haircut', '2027-03-17', '2027-03-18', { now, bookings: [] })
+```
+
+| Start | Who is free |
+|---|---|
+| 10:00 to 11:45 | Asha |
+| 12:00, 12:15 | Asha or Ravi |
+| 12:30 to 13:45 | Ravi (Asha's lunch is 13:00–14:00) |
+| 14:00, 14:15 | Asha or Ravi (Ravi's last start on his short day) |
+| 14:30 to 17:15 | Asha |
+
+**Booking 12:00 with anyone, three times:**
+
+```js title="server.js"
+salon.verify({ service: 'haircut', start: '2027-03-17T12:00', resource: 'any', version }, { now, bookings })
+// 1st → { ok: true, resource: 'asha' }   both free and equally busy: the first in the config
+// 2nd → { ok: true, resource: 'ravi' }   Asha now has that time
+// 3rd → { ok: false, reason: 'booked' }  nobody left
+```
+
+## A clinic
+
+Two doctors and an ECG room. Only Dr Rao does full check-ups.
+
+```js title="clinic.js"
+const clinic = createResourceEngine({
+  tz: 'Asia/Kolkata', step: 15, minNotice: 'PT2H',
+  services: {
+    consult: { duration: 15 },
+    followup: { duration: 15 },
+    'full-checkup': { duration: 45 },
+    ecg: { duration: 30 },
+  },
+  resources: [
+    { id: 'dr-rao', services: ['consult', 'followup', 'full-checkup'],
+      hours: { 'mon-sat': ['09:00-13:00', '17:00-20:00'] }, holidays: ['2027-03-20'] },
+    { id: 'dr-iyer', services: ['consult', 'followup'],
+      hours: { 'mon,wed,fri': ['10:00-14:00'] } },
+    { id: 'ecg-room', services: ['ecg'],
+      hours: { 'mon-sat': ['08:00-12:00'] } },
+  ],
+})
+
+clinic.slots('full-checkup', '2027-03-16', '2027-03-17', { now, bookings: [] })
+// Tuesday, nothing booked → 24 start times, 09:00 to 12:15 and 17:00 to 19:15, all with Dr Rao
+```
+
+## A garage
+
+```js title="garage.js"
+const garage = createResourceEngine({
+  tz: 'Australia/Sydney', step: 30,
+  services: { 'oil-change': { duration: 30 }, service: { duration: 120 }, tyres: { duration: 60 } },
+  resources: [
+    { id: 'bay-1', services: ['oil-change', 'service', 'tyres'],
+      hours: { 'mon-fri': ['08:00-17:00'] }, breaks: { daily: ['12:30-13:00'] } },
+    { id: 'bay-2', services: ['oil-change', 'tyres'],
+      hours: { 'mon-sat': ['08:00-17:00'] } },
+  ],
+})
+
+garage.slots('service', '2027-03-16', '2027-03-17', { now, bookings: [] })
+// nothing booked → 11 start times: 08:00 to 10:30 (done by the 12:30 break) and 13:00 to 15:00 (done by 17:00), in bay 1
+```
+
+## What each person can have
+
+Each resource is a full slots schedule, so everything on [Opening hours](/docs/slots/opening-hours) works per
+person: hours that change by weekday, their own breaks, `holidays` for leave, `dates` for one-off hours, `periods`
+for a new rota, `blocked` for an afternoon away, and [repeat rules](/docs/slots/recurring) such as alternate
+Saturdays.
+
+## Clean-up time between customers
+
+Give a service `after`: the resource stays busy that long after it, but the customer's slot doesn't include it.
+
+```js
+const services = {
+  haircut: { duration: 45, after: 15 },   // the slot is 45 minutes; the chair is busy for 60
+  colour: { duration: 120, after: 30 },
+}
+```
+
+Save bookings with their `service`, so each one blocks its own clean-up time: `{ resource, service, start, end }`.

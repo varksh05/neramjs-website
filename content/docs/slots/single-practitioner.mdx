@@ -1,0 +1,61 @@
+---
+icon: Stethoscope
+title: One practitioner
+description: A doctor, physiotherapist, tutor or consultant on their own, with appointments of one length.
+---
+
+The simplest setup: one person, one schedule, appointments of one length. This is `createSlotEngine()` on its own.
+
+**Fits:** a physiotherapist, a GP, a counsellor, a tutor, a photographer, a consultant taking calls.
+
+## The config
+
+A physiotherapist in London: 45-minute appointments with 15 minutes between them, a lunch break Monday to
+Thursday, half-day Fridays, closed on Good Friday, booked at least 12 hours and at most 4 weeks ahead.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const physio = createSlotEngine({
+  tz: 'Europe/London',
+  duration: 45, gap: 15,
+  hours: { 'mon-thu': ['09:00-17:00'], fri: ['09:00-13:00'] },
+  breaks: { 'mon-thu': ['12:30-13:30'] },
+  holidays: ['2027-04-02'],
+  minNotice: 'PT12H',
+  maxAdvance: 'P28D',
+})
+```
+
+## The result
+
+```js title="query.js"
+const now = '2027-03-15T08:00'
+const hhmm = (d) => d.format('HH:mm')
+
+physio.slots('2027-03-16', '2027-03-17', { now, as: hhmm }).map((s) => s.start)
+// Tuesday → ['09:00', '10:00', '11:00', '13:30', '14:30', '15:30']   (lunch skipped, last one ends 16:15)
+physio.slots('2027-03-19', '2027-03-20', { now, as: hhmm }).map((s) => s.start)
+// Friday  → ['09:00', '10:00', '11:00', '12:00']
+
+physio.check('2027-04-02T09:00', { now }).reason   // → 'closed'     Good Friday
+physio.check('2027-03-15T10:00', { now }).reason   // → 'too-soon'   less than 12 hours away
+physio.check('2027-03-16T09:30', { now }).reason   // → 'off-grid'   not a start time
+physio.check('2027-04-20T09:00', { now }).reason   // → 'too-far'    more than 4 weeks ahead
+
+const bookings = [{ start: '2027-03-16T10:00', end: '2027-03-16T10:45' }]   // from your database
+physio.check('2027-03-16T10:00', { now, bookings }).reason   // → 'booked'
+```
+
+## Variations
+
+| You need | Config |
+|---|---|
+| Different lengths in the morning and evening | a window object: `{ time: '17:00-20:00', duration: 20 }` |
+| A Saturday clinic once a month | `dates: { '2027-04-10': ['09:00-12:00'] }` |
+| Summer hours | `periods: [{ from: '2027-07-01', until: '2027-08-31', hours: { ... } }]` |
+| A conference afternoon off | `blocked: [{ start: '2027-03-18T14:00', end: '2027-03-18T17:00' }]` |
+| Several appointment types of different lengths | [Personal trainers](/docs/slots/personal-trainer) |
+
+Next: [Bookings](/docs/slots/bookings) for passing bookings in, and [Sync](/docs/slots/sync) for running the same
+config in the browser.

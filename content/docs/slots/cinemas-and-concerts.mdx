@@ -1,0 +1,186 @@
+---
+icon: Ticket
+title: Cinemas and concerts
+description: Which parts of a cinema or concert app slots handles, and which belong in your database.
+---
+
+A cinema or a concert has two kinds of booking. Slots handles the first; your database handles the second.
+
+| | What's being booked | Who handles it |
+|---|---|---|
+| **Scheduling** shows on screens, different films on one screen | a time on a screen | slots, with screens as resources |
+| **Listing** showtimes, closing sales before a show | times | slots |
+| **Selling** a number of tickets per show | places at a time | slots, with each screen's seats as its [capacity](/docs/slots/capacity) |
+| **Picking a seat**, F7 or F8 | a seat, at a fixed time | your database |
+
+## Scheduling shows on screens
+
+Screens are resources and films are services. **One screen shows different films through the day**: a screen lists
+every film it can show, and each show blocks the screen for that film's length, whichever film it is. A film's
+length is its running time plus ads and cleaning, so the next show can start as soon as the previous one ends.
+This uses [`createResourceEngine()`](/docs/slots/several-resources).
+
+```js title="cinema.js"
+import { createResourceEngine } from '@neramjs/slots'
+
+const cinema = createResourceEngine({
+  tz: 'Asia/Kolkata',
+  step: 15,
+  services: {
+    'space-saga': { duration: 195 },   // 2h40 film + 15 min ads + 20 min cleaning
+    comedy: { duration: 135 },         // 1h45 + 15 min ads + 15 min cleaning
+  },
+  resources: [
+    { id: 'screen-1', services: ['space-saga', 'comedy'], hours: { daily: ['09:00-24:00'] } },
+    { id: 'screen-2', services: ['comedy'], hours: { daily: ['10:00-24:00'] } },
+  ],
+})
+```
+
+Screen 1 already has *Space Saga* in the morning and the comedy after it. Saved shows are the bookings, with the
+screen they're on:
+
+```js title="shows.js"
+const shows = [
+  { resource: 'screen-1', service: 'space-saga', start: '2027-04-09T09:30', end: '2027-04-09T12:45' },
+  { resource: 'screen-1', service: 'comedy',     start: '2027-04-09T13:00', end: '2027-04-09T15:15' },
+]
+const now = '2027-04-01T09:00'
+
+// Where can each film go next on screen 1?
+cinema.slots('space-saga', '2027-04-09', '2027-04-10', { now, bookings: shows, resource: 'screen-1' })
+// → 23 start times, 15:15 to 20:45 (the last one that ends by midnight)
+cinema.slots('comedy', '2027-04-09', '2027-04-10', { now, bookings: shows, resource: 'screen-1' })
+// → 27 start times, 15:15 to 21:45: it's shorter, so it can start later
+
+cinema.check('comedy', '2027-04-09T14:00', { now, bookings: shows, resource: 'screen-1' }).reason
+// → 'booked': the comedy is already showing then
+```
+
+To fill the rest of the day, add each show at the earliest time it fits and pass the growing list back in:
+
+```js title="plan.js"
+const plan = [...shows]
+for (const film of ['space-saga', 'comedy', 'comedy']) {
+  const [first] = cinema.slots(film, '2027-04-09', '2027-04-10', { now, bookings: plan, resource: 'screen-1' })
+  if (first) plan.push({ resource: 'screen-1', service: film, start: first.start, end: first.end })
+}
+```
+
+Screen 1's day:
+
+| Time | Film |
+|---|---|
+| 09:30–12:45 | Space Saga |
+| 13:00–15:15 | Comedy |
+| 15:15–18:30 | Space Saga |
+| 18:30–20:45 | Comedy |
+| 20:45–23:00 | Comedy |
+
+Screen 2 only lists the comedy, so `cinema.slots('space-saga', …, { resource: 'screen-2' })` is always empty. This is
+the cinema's own planning screen; customers only see the shows you've saved.
+
+## Seats per screen
+
+Each screen has its own seats: screen 1 has 150 standard seats and 24 recliners, screen 2 has 80 standard seats.
+To sell tickets, list the saved shows as [`sessions`](/docs/slots/sessions), each with its screen's seats as its
+[capacity](/docs/slots/capacity). One engine covers every screen, even when shows on different screens overlap, and
+counts the tickets sold per show and per seat type.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const screens = {
+  'screen-1': { standard: 150, recliner: 24 },
+  'screen-2': { standard: 80 },
+}
+
+// the saved shows, from the planning step above
+const shows = [
+  { id: 'show-1', resource: 'screen-1', film: 'Space Saga', start: '2027-04-09T09:30', end: '2027-04-09T12:45' },
+  { id: 'show-2', resource: 'screen-1', film: 'Comedy',     start: '2027-04-09T13:00', end: '2027-04-09T15:15' },
+  { id: 'show-3', resource: 'screen-2', film: 'Comedy',     start: '2027-04-09T10:00', end: '2027-04-09T12:15' },
+]
+
+const tickets = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  sessions: shows.map((show) => ({
+    id: show.id,
+    start: show.start,
+    duration: (Date.parse(show.end) - Date.parse(show.start)) / 60_000,
+    label: show.film,
+    capacity: screens[show.resource],   // this screen's seats, per type
+  })),
+  minNotice: 'PT30M',                   // sales close 30 minutes before a show
+})
+
+const sold = [                          // tickets sold so far, from your database
+  { session: 'show-2', type: 'standard', seats: 148 },
+  { session: 'show-2', type: 'recliner', seats: 24 },
+]
+const now = '2027-04-01T09:00'
+
+const day = tickets.slots('2027-04-09', '2027-04-10', { now, bookings: sold, as: (d) => d.format('HH:mm') })
+day.map((s) => [s.start, s.label, s.remaining])
+// → [['09:30', 'Space Saga', { standard: 150, recliner: 24 }], ['10:00', 'Comedy', { standard: 80 }], ['13:00', 'Comedy', { standard: 2, recliner: 0 }]]
+
+const ask = (session, type, seats) => ({ now, bookings: sold, session, type, seats })
+tickets.check('2027-04-09T13:00', ask('show-2', 'recliner', 1)).reason   // → 'booked'
+tickets.check('2027-04-09T13:00', ask('show-2', 'standard', 2)).ok       // → true
+tickets.check('2027-04-09T10:00', ask('show-3', 'recliner', 1)).reason   // → 'invalid'
+```
+
+- The recliners for the comedy are sold out, so a recliner ticket is `'booked'`; 2 standard seats are left.
+- Screen 2 has no recliners, so asking for one there is `'invalid'`.
+- Each ticket names its show with `session`, so it counts only there, even when shows on two screens overlap.
+- `minNotice: 'PT30M'` closes sales 30 minutes before each show.
+- Rebuild the engine when you save, move or cancel a show. Engines are cheap to make.
+
+## Selling tickets
+
+**Without seat numbers** (standing at a gig, unreserved seating, timed entry), a show is a slot with a number of
+places. Set [`capacity`](/docs/slots/capacity), with places per ticket type if you sell more than one kind:
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const gig = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  capacity: { standing: 400, balcony: 60 },
+  sessions: [{ id: 'gig', start: '2027-04-10T19:00', duration: 240, label: 'Doors 19:00' }],
+  salesOpen: '2027-03-01T10:00',                     // tickets go on sale 1 March, 10:00
+  minNotice: 'PT1H',                                 // sales close an hour before
+})
+
+const now = '2027-04-01T10:00'
+const sold = [
+  { session: 'gig', type: 'standing', seats: 380 },
+  { session: 'gig', type: 'balcony', seats: 60 },
+]
+
+gig.check('2027-04-10T19:00', { now, bookings: sold }).remaining                       // → { standing: 20, balcony: 0 }
+gig.check('2027-04-10T19:00', { now, bookings: sold, type: 'balcony' }).reason         // → 'booked'
+gig.check('2027-04-10T19:00', { now, bookings: sold, type: 'standing', seats: 4 }).ok  // → true
+gig.check('2027-04-10T19:00', { now: '2027-02-20T12:00' }).reason                      // → 'not-on-sale'
+```
+
+Timed entry is ordinary slots with capacity: 30-minute arrival windows, each with its own number of places.
+
+**With seat numbers**, the customer picks seats at a fixed time, which isn't a slots question. Use a tickets table
+where each seat can be sold once, and hold seats while the customer pays:
+
+```sql
+CREATE TABLE tickets (
+  show_id    INTEGER NOT NULL,
+  seat       TEXT    NOT NULL,          -- 'F7'
+  status     TEXT    NOT NULL,          -- 'held' or 'sold'
+  held_until INTEGER,                   -- epoch ms: a hold that has passed this is free again
+  UNIQUE (show_id, seat)                -- the database refuses a second F7 for the same show
+);
+```
+
+Before holding a seat, delete that show's expired holds in the same transaction. Slots can still close sales before
+the show: `minNotice: 'PT30M'` on the show's slot.
+
+The [lifecycle helpers](/docs/slots/holds) work on these rows too: `active(rows, { now })` drops expired holds, and
+`confirm()` refuses one that has run out.

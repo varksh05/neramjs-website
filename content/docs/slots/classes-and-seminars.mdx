@@ -1,0 +1,89 @@
+---
+icon: Presentation
+title: Classes and seminars
+description: Sessions with a number of places, such as fitness classes, seminars and workshops.
+---
+
+Many people book the same time, up to a limit. Set `capacity` to the number of places, pass the registrations as
+bookings, and the engine tells you which sessions still have room and how many places are left. See
+[Capacity](/docs/slots/capacity) for every option.
+
+**Fits:** fitness and yoga classes, seminars, workshops, group therapy, tours, cooking classes, timed entry.
+
+## A weekly class
+
+A yoga studio in Sydney with 12 places per class. Registration closes 2 hours before.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const yoga = createSlotEngine({
+  tz: 'Australia/Sydney',
+  duration: 60,
+  capacity: 12,
+  hours: { 'mon,wed,fri': ['07:00-08:00', '18:00-20:00'], sat: ['09:00-10:00'] },
+  minNotice: 'PT2H',
+})
+
+const now = '2027-03-15T09:00'
+// one row per registration, from your database: 5 people at 07:00, a group of 12 at 18:00
+const registrations = [
+  ...Array(5).fill({ start: '2027-03-17T07:00', end: '2027-03-17T08:00' }),
+  { start: '2027-03-17T18:00', end: '2027-03-17T19:00', seats: 12 },
+]
+
+const day = yoga.slots('2027-03-17', '2027-03-18', { now, bookings: registrations, includeTaken: true, as: (d) => d.format('HH:mm') })
+day.map((s) => [s.start, s.remaining, s.taken ?? false])
+// → [['07:00', 7, false], ['18:00', 0, true], ['19:00', 12, false]]
+
+yoga.check('2027-03-17T18:00', { now, bookings: registrations }).reason          // → 'booked'
+yoga.check('2027-03-17T07:00', { now, bookings: registrations, seats: 8 }).reason // → 'booked'
+yoga.check('2027-03-17T07:00', { now, bookings: registrations, seats: 7 }).ok     // → true
+```
+
+A registration for several people is one row with `seats`. Pass `seats` to a query when someone books for a group.
+
+## A seminar on set dates
+
+No weekly hours, only the [sessions](/docs/slots/sessions). Each session is one slot, so people can only pick a real
+start. 40 places, and registration closes 24 hours before.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const seminar = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  capacity: 40,
+  duration: 120,
+  sessions: [
+    { start: '2027-04-10T10:00', label: 'Morning session' },
+    { start: '2027-04-10T14:00', label: 'Afternoon session' },
+    { start: '2027-04-17T10:00', label: 'Repeat session', capacity: 25 },
+  ],
+  minNotice: 'PT24H',
+})
+
+const now = '2027-04-01T10:00'
+seminar.slots('2027-04-01', '2027-05-01', { now, as: 'local' }).map((s) => [s.label, s.capacity])
+// → [['Morning session', 40], ['Afternoon session', 40], ['Repeat session', 25]]
+
+seminar.check('2027-04-10T11:00', { now }).reason                             // → 'off-grid'
+seminar.check('2027-04-17T10:00', { now: '2027-04-16T12:00' }).reason         // → 'too-soon'
+```
+
+The repeat session is in a smaller room, so it sets its own `capacity`. Every session is 120 minutes, the config's
+`duration`; a session can set its own.
+
+## Taking the last place
+
+Check and save inside one database transaction, so two people can't both get the last place:
+
+```js title="server.js"
+db.exec('BEGIN IMMEDIATE')
+const result = yoga.verify(
+  { start: request.start, seats: request.seats, version: request.version },
+  { now: Date.now(), bookings: registrationsAround(request.start) },
+)
+if (result.ok) insertRegistration(request, result.start, result.end)
+db.exec('COMMIT')
+```

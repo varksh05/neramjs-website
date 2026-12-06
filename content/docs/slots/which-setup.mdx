@@ -1,0 +1,37 @@
+---
+icon: Store
+title: Which setup fits your business
+description: Pick the right slots setup for clinics, salons, trainers, courts, rooms, classes, seminars, cinemas and concerts.
+---
+
+`@neramjs/slots` works out **when something can be booked**. It doesn't store bookings (your database does), sell
+seats or take payments. Every business below uses the same engine; only the config and a little code around it
+change.
+
+## Start here
+
+| Your business | What customers choose | Setup | Page |
+|---|---|---|---|
+| A doctor, therapist, tutor or consultant on their own | a time | one schedule | [One practitioner](/docs/slots/single-practitioner) |
+| A salon, clinic, spa or garage with several people or bays | a time, and sometimes who | several resources | [Salons, clinics and teams](/docs/slots/teams) |
+| A trainer or coach with services of different lengths | a service, then a time | a `duration` per query | [Personal trainers](/docs/slots/personal-trainer) |
+| Tennis courts, meeting rooms, studios | a court or room, then a time | several resources | [Courts and rooms](/docs/slots/courts-and-rooms) |
+| Fitness classes, seminars, workshops | a session, with a place in it | capacity | [Classes and seminars](/docs/slots/classes-and-seminars) |
+| Cinemas and concerts | a show, then a seat or ticket | sessions, with seats in your database | [Cinemas and concerts](/docs/slots/cinemas-and-concerts) |
+
+## When to use slots, and when your database is enough
+
+- **The customer chooses *when*:** an appointment, a court at 6 PM, an entry time, a class. That's slots.
+- **The customer chooses *what* at a fixed time:** seat F7, a VIP ticket. That's your database: a table with a
+  unique rule. Most apps mix the two, as a cinema does.
+
+## What's in the package
+
+`capacity` (also per ticket type), a `duration` per query, windows that run past midnight, `sessions` at set
+times, `salesOpen` and `freeTime()` are in `@neramjs/slots` 0.2.0. 0.3.0 adds:
+
+| For | Use |
+|---|---|
+| Several people, rooms, courts or bays | [`createResourceEngine()`](/docs/slots/several-resources), with clean-up time between bookings |
+| Holding a slot while the customer pays | [`hold()`, `confirm()`, `cancel()`, `reschedule()`, `active()`](/docs/slots/holds) |
+| Alternate Saturdays, the first Monday closed | [`recurring` rules](/docs/slots/recurring), with @neramjs/recur |

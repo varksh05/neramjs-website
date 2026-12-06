@@ -28,6 +28,7 @@
     "migrating-from-luxon",
     "migrating-from-date-fns",
     "---More---",
+    "changelog",
     "performance",
     "benchmarks",
     "comparison"

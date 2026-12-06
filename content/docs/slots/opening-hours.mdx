@@ -102,6 +102,46 @@ For any day, the engine uses the first of these that applies:
 3. the period in force that day
 4. the normal `hours`
 
+## Late nights
+
+A window that ends before it starts runs into the next day: `'22:00-06:00'` for a night shift, `'18:00-02:00'` for
+a bar. The whole window belongs to the day it opens, so holidays, `dates` and periods go by that day.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const bar = createSlotEngine({
+  tz: 'Europe/London',
+  duration: 60,
+  hours: { 'mon-thu': ['18:00-24:00'], 'fri-sat': ['18:00-02:00'] },
+  holidays: ['2027-12-25'],
+})
+
+const now = '2027-12-01T00:00'
+const xmas = bar.slots('2027-12-24', '2027-12-26', { now, as: (d) => d.format('ddd HH:mm') })
+xmas.map((s) => s.start).slice(-3)          // → ['Fri 23:00', 'Sat 00:00', 'Sat 01:00']
+
+bar.check('2027-12-25T01:00', { now }).ok       // → true
+bar.check('2027-12-25T19:00', { now }).reason   // → 'closed'
+
+const [eve] = bar.hoursOn('2027-12-24').open
+eve.to                                          // → '02:00'
+eve.nextDay                                     // → true
+bar.hoursOn('2027-12-25').carriedOver           // → [{ from: '00:00', to: '02:00' }]
+```
+
+Christmas Eve is a Friday, so it runs until 02:00 on Christmas morning, and those slots are still offered. Christmas
+night itself is closed.
+
+- `'24:00'` is the end of a day, and `'00:00-24:00'` is the whole day. A window is at most 24 hours.
+- Breaks apply by the day the window opens: `breaks: { daily: ['23:30-00:00'] }` cuts a `'22:00-02:00'` window.
+- `hoursOn()` marks a window that ends the next day with `nextDay: true`, and lists the part of yesterday's window
+  that runs into the day as `carriedOver`.
+- A window that runs into the next day's first window is a config problem, such as `hours.fri: the window that opens
+  at 22:00 runs until 06:00 the next day, past that day's 05:00 opening`.
+- `engine.config` writes times after midnight past 24, as transit timetables do: `'18:00-26:00'`. You can write
+  either form.
+
 ## Daylight saving time
 
 Opening hours are wall times in `tz`. When clocks change, the engine follows the
@@ -110,3 +150,4 @@ Opening hours are wall times in `tz`. When clocks change, the engine follows the
 - A slot at a time the clocks skip doesn't exist, so it isn't offered.
 - A time that happens twice counts once, at its first occurrence.
 - A slot's length is real elapsed time, so a 30-minute slot is always 30 minutes long.
+- In a window that runs past midnight, times after midnight follow the next day's clock change.

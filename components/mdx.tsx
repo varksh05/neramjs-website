@@ -4,12 +4,15 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import type { MDXComponents } from 'mdx/types';
 import { Icon } from '@/lib/icons';
 import { BarChart } from '@/components/bar-chart';
+import { Release, ReleaseSummary } from '@/components/release';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
     BarChart,
     Icon,
+    Release,
+    ReleaseSummary,
     Step,
     Steps,
     Tab,

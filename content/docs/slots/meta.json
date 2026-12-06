@@ -11,9 +11,24 @@
     "checking",
     "bookings",
     "listing",
+    "service-lengths",
+    "capacity",
+    "sessions",
+    "recurring",
+    "holds",
     "sync",
     "config",
+    "---By business---",
+    "which-setup",
+    "single-practitioner",
+    "teams",
+    "personal-trainer",
+    "courts-and-rooms",
+    "classes-and-seminars",
+    "cinemas-and-concerts",
+    "several-resources",
     "---Reference---",
-    "api"
+    "api",
+    "changelog"
   ]
 }

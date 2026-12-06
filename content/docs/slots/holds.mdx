@@ -1,0 +1,130 @@
+---
+icon: Hourglass
+title: Holds and bookings
+description: Hold a slot while the customer pays, then confirm, cancel or move it. Plain functions on the records your database stores.
+---
+
+Between "this time is free" and "this time is booked" there's usually a payment. `hold()` takes the place for a few
+minutes; `confirm()` makes it a booking; a hold that isn't confirmed in time gives its place back by itself. Nothing
+is stored here: each function returns a plain record for you to save, and you pass every record back in as
+`bookings`.
+
+| From | Call | To |
+|---|---|---|
+| (nothing) | `hold()` | `held`, until `heldUntil` |
+| `held` | `confirm()` before `heldUntil` | `confirmed` |
+| `held` | `now` passes `heldUntil` | stops counting; `confirm()` gives `'expired'` |
+| `held`, `confirmed` | `cancel()` | `cancelled`: stops counting at once |
+| `held`, `confirmed` | `reschedule()` | the same status, at the new time, with `rescheduledFrom` |
+
+## Hold, then confirm
+
+```js
+import { createSlotEngine, hold, confirm } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'UTC', duration: 30, capacity: 2, hours: { 'mon-fri': ['09:00-12:00'] } })
+const now = Date.parse('2027-04-01T09:00Z')
+const records = []                      // your bookings table
+
+const a = hold(shop, { start: '2027-04-05T09:00', version: shop.version }, { now, bookings: records, ttl: 'PT10M', id: 'b-1' })
+a.booking.status                                        // → "held"
+a.booking.heldUntil - now                               // → 600000
+records.push(a.booking)
+
+const b = hold(shop, { start: '2027-04-05T09:00' }, { now, bookings: records })
+records.push(b.booking)
+hold(shop, { start: '2027-04-05T09:00' }, { now, bookings: records }).reason   // → "booked"
+
+confirm(a.booking, { now: now + 5 * 60_000 }).booking.status    // → "confirmed"
+confirm(b.booking, { now: now + 15 * 60_000 }).reason          // → "expired"
+hold(shop, { start: '2027-04-05T09:00' }, { now: now + 15 * 60_000, bookings: records }).ok   // → true
+```
+
+- `hold()` runs the engine's `verify()` against the bookings still taking a place, so it gives the same reasons:
+  `'booked'`, `'stale-config'`, `'too-soon'` and the rest. The record it returns has the server's `start` and `end`,
+  and `seats`, `type`, `session`, `service` and `resource` when they apply.
+- `ttl` is how long the hold lasts: minutes, `'PT10M'` or `{ minutes: 10 }`. 10 minutes by default.
+- A lapsed hold needs no clean-up job. It stops counting once `now` passes `heldUntil`; delete old ones whenever you
+  like.
+- Confirming twice, or cancelling twice, is fine: you get the same record back.
+
+## Which records count
+
+```js
+import { active } from '@neramjs/slots'
+
+const records = [
+  { id: 1, status: 'confirmed' },
+  { id: 2 },                                                       // no status: a booking from before holds
+  { id: 3, status: 'held', heldUntil: Date.parse('2027-04-01T09:10Z') },
+  { id: 4, status: 'held', heldUntil: Date.parse('2027-04-01T08:59Z') },
+  { id: 5, status: 'cancelled' },
+]
+active(records, { now: '2027-04-01T09:00Z' }).map((r) => r.id)   // → [1,2,3]
+```
+
+`active()` is what `hold()` and `reschedule()` use. Use it, or the same rule in SQL, when you load bookings for
+`slots()`:
+
+```sql
+SELECT resource, service, start_ms, end_ms FROM bookings
+WHERE start_ms < :to AND end_ms > :from
+  AND (status = 'confirmed' OR (status = 'held' AND held_until > :now))
+```
+
+## Cancel and reschedule
+
+```js
+import { createSlotEngine, cancel, reschedule } from '@neramjs/slots'
+
+const shop = createSlotEngine({ tz: 'UTC', duration: 30, hours: { 'mon-fri': ['09:00-12:00'] } })
+const now = '2027-04-01T09:00'
+const mine = { id: 'm', start: Date.parse('2027-04-05T09:00Z'), end: Date.parse('2027-04-05T09:30Z'), status: 'confirmed', note: 'window seat' }
+const other = { id: 'o', start: Date.parse('2027-04-05T10:00Z'), end: Date.parse('2027-04-05T10:30Z'), status: 'confirmed' }
+
+reschedule(shop, mine, '2027-04-05T10:00', { now, bookings: [mine, other] }).reason   // → "booked"
+const moved = reschedule(shop, mine, '2027-04-05T09:30', { now, bookings: [mine, other] }).booking
+new Date(moved.start).toISOString()                      // → "2027-04-05T09:30:00.000Z"
+moved.rescheduledFrom === mine.start                     // → true
+moved.note                                               // → "window seat"
+
+cancel(moved, { now: '2027-04-02T12:00Z' }).booking.status   // → "cancelled"
+```
+
+- `reschedule()` checks the new time against every other active booking, matched by `id` (or by the same object),
+  so the booking never blocks itself. It keeps your own fields, and `rescheduledFrom` keeps the first start.
+- A cancelled booking, or a lapsed hold, can't be confirmed or moved: `'cancelled'` or `'expired'`.
+
+## With several resources
+
+With a [resource engine](/docs/slots/several-resources), the request names its `service`, and the booking keeps the
+`resource` that `verify()` picked:
+
+```js
+import { createResourceEngine, hold, reschedule } from '@neramjs/slots'
+
+const salon = createResourceEngine({
+  tz: 'UTC', step: 15,
+  services: { haircut: { duration: 45, after: 15 } },
+  resources: [
+    { id: 'asha', services: ['haircut'], hours: { mon: ['09:00-12:00'] } },
+    { id: 'ravi', services: ['haircut'], hours: { mon: ['09:00-12:00'] } },
+  ],
+})
+const now = '2027-04-01T09:00'
+
+const first = hold(salon, { service: 'haircut', start: '2027-04-05T09:00' }, { now }).booking
+first.resource                                                                       // → "asha"
+hold(salon, { service: 'haircut', start: '2027-04-05T09:00' }, { now, bookings: [first] }).booking.resource   // → "ravi"
+reschedule(salon, first, '2027-04-05T10:00', { now, bookings: [first], resource: 'ravi' }).booking.resource  // → "ravi"
+```
+
+## Times and safety
+
+- `now` is epoch milliseconds, a `Date`, or ISO text with an offset. `hold()` and `reschedule()` also read text
+  without an offset in the engine's zone, as the engine does; `confirm()`, `cancel()` and `active()` have no engine,
+  so they refuse it rather than guess.
+- Two requests at the same moment can both pass `hold()`. Save holds inside a transaction, or behind a unique index,
+  as on [Syncing browser and server](/docs/slots/sync).
+- The same rows work for exact seats: a tickets table with `status` and `held_until`, as on
+  [Cinemas and concerts](/docs/slots/cinemas-and-concerts#selling-tickets).

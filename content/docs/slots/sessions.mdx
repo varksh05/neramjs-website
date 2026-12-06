@@ -1,0 +1,147 @@
+---
+icon: Ticket
+title: Sessions
+description: Shows, classes and events at set times, each one slot with its own length, label and capacity.
+---
+
+Weekly hours describe when something can start: every 30 minutes from 09:00. Some things happen at set times
+instead: a film at 19:15, a seminar at 10:00 on two Saturdays, a tour at 11:00. List those as `sessions`. Each one is
+a single slot with its own start, length, label and capacity.
+
+**Fits:** cinemas, concerts, seminars, workshops, tours, one-off classes, exams, open days.
+
+## A list of set times
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const seminar = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  capacity: 40,
+  sessions: [
+    { id: 'apr-10-am', start: '2027-04-10T10:00', duration: 120, label: 'Morning session' },
+    { id: 'apr-10-pm', start: '2027-04-10T14:00', duration: 120, label: 'Afternoon session' },
+    { id: 'apr-17', start: '2027-04-17T10:00', duration: 120, label: 'Repeat session', capacity: 25 },
+  ],
+  minNotice: 'PT24H',                  // registration closes a day before
+})
+
+const now = '2027-04-01T10:00'
+seminar.slots('2027-04-01', '2027-05-01', { now }).map((s) => [s.session, s.label, s.capacity])
+// → [['apr-10-am', 'Morning session', 40], ['apr-10-pm', 'Afternoon session', 40], ['apr-17', 'Repeat session', 25]]
+
+seminar.check('2027-04-10T11:00', { now }).reason                       // → 'off-grid'
+seminar.check('2027-04-17T10:00', { now: '2027-04-16T12:00' }).reason   // → 'too-soon'
+```
+
+- `start` is a time in the config's `tz`. `duration` falls back to the config's `duration`, then its `step`.
+  `capacity` falls back to the config's, and can be places per type.
+- `id` is optional. It comes back on each slot and check result as `session`, so bookings can name it.
+- With sessions, `hours` can be left out. A time that isn't a session start is `'off-grid'` on a day with sessions,
+  and `'closed'` on other days.
+
+## Bookings for a session
+
+A booking can name its session instead of giving times. It counts in that session only, so two sessions at the same
+time, such as two screens at 19:00, keep separate counts.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const shows = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  sessions: [
+    { id: 'screen-1', start: '2027-04-09T19:00', duration: 165, label: 'Space Saga', capacity: { standard: 150, recliner: 24 } },
+    { id: 'screen-2', start: '2027-04-09T19:00', duration: 135, label: 'Comedy', capacity: { standard: 80 } },
+  ],
+})
+
+const now = '2027-04-01T09:00'
+const sold = [
+  { session: 'screen-1', type: 'recliner', seats: 24 },
+  { session: 'screen-2', seats: 78 },               // no type: takes places of every type
+]
+
+shows.slots('2027-04-09', '2027-04-10', { now, bookings: sold }).map((s) => [s.session, s.remaining])
+// → [['screen-1', { standard: 150, recliner: 0 }], ['screen-2', { standard: 2 }]]
+
+shows.check('2027-04-09T19:00', { now, bookings: sold, seats: 3 }).session                       // → 'screen-1'
+shows.check('2027-04-09T19:00', { now, bookings: sold, session: 'screen-2', seats: 3 }).reason   // → 'booked'
+```
+
+- When several sessions start at the same time, `check()` gives the first one that fits, in config order. Pass
+  `session` to `check()` or `verify()` to ask about one.
+- A booking with `start` and `end` instead counts by time, as anywhere else: it takes every session and slot it
+  overlaps. Use that for a room that's closed for cleaning.
+
+## Next to weekly hours
+
+Sessions can sit next to weekly `hours`, for a studio with open slots and a few special classes. Slots come back in
+time order. Breaks in the weekly hours don't cut sessions; holidays, closed `dates` and `blocked` ranges do.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const studio = createSlotEngine({
+  tz: 'Europe/London',
+  duration: 60,
+  hours: { 'mon-fri': ['09:00-12:00'] },
+  breaks: { daily: ['10:00-10:30'] },
+  sessions: [
+    { start: '2027-04-09T10:00', duration: 45, label: 'Breathing workshop' },
+    { start: '2027-04-10T11:00', duration: 90, label: 'Saturday class' },
+  ],
+  holidays: ['2027-04-16'],
+})
+
+const now = '2027-04-01T09:00'
+studio.slots('2027-04-09', '2027-04-11', { now, as: (d) => d.format('ddd HH:mm') }).map((s) => [s.start, s.label])
+// → [['Fri 09:00', null], ['Fri 10:00', 'Breathing workshop'], ['Fri 10:30', null], ['Sat 11:00', 'Saturday class']]
+
+studio.hoursOn('2027-04-10').sessions
+// → [{ from: '11:00', to: '12:30', duration: 90, label: 'Saturday class' }]
+```
+
+## When booking opens
+
+`maxAdvance` counts from now. For a concert or a course, booking opens at a fixed time instead: set `salesOpen`.
+Set it at the top of the config, on a session, on a window or in `periods`; the most specific one wins. Sales close
+with `minNotice`.
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+
+const gig = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  capacity: 2000,
+  salesOpen: '2027-03-01T10:00',        // every session goes on sale 1 March, 10:00
+  sessions: [
+    { id: 'main', start: '2027-05-12T20:00', duration: 180, label: 'Main show' },
+    { id: 'late', start: '2027-05-12T23:30', duration: 60, label: 'Late set', salesOpen: '2027-04-01T10:00' },
+  ],
+  minNotice: 'PT1H',
+})
+
+gig.check('2027-05-12T20:00', { now: '2027-02-20T12:00' }).reason   // → 'not-on-sale'
+gig.check('2027-05-12T20:00', { now: '2027-03-01T10:00' }).ok       // → true
+
+const now = '2027-03-15T12:00'
+gig.slots('2027-05-12', '2027-05-13', { now }).map((s) => s.session)   // → ['main']
+gig.slots('2027-05-12', '2027-05-13', { now, includeTaken: true }).map((s) => [s.session, s.notOnSale ?? false])
+// → [['main', false], ['late', true]]
+gig.hoursOn('2027-05-12').sessions.map((s) => s.salesOpen)
+// → ['2027-03-01T10:00+05:30', '2027-04-01T10:00+05:30']
+```
+
+- Before `salesOpen`, `check()` gives `'not-on-sale'`, and `slots()`, `count()` and `next()` leave the slot out.
+  With `includeTaken`, `slots()` lists it with `notOnSale: true`, so a page can show "on sale 1 April, 10:00".
+- The reasons come in this order: `'too-soon'`, then `'not-on-sale'`, then `'too-far'`.
+- On weekly hours it works the same: `{ time: '09:00-12:00', salesOpen: '2027-02-01T09:00' }` on a window, or at
+  the top for every slot.
+
+## In the config JSON
+
+`engine.config` writes each session's start, and any `salesOpen`, with its offset, such as
+`'2027-04-10T10:00+05:30'`. On a night the
+clocks go back, that tells the two passes of a repeated hour apart. A config without sessions has no `sessions` key,
+so its `version` doesn't change.

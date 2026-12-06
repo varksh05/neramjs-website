@@ -1,0 +1,74 @@
+---
+icon: Repeat
+title: Repeat rules
+description: Alternate Saturdays, the first Monday of the month, every other Friday off. RRULE repeat rules in the config, with @neramjs/recur.
+---
+
+Weekly `hours` repeat every week. Some schedules don't: a barber open every other Saturday, a clinic closed the first
+Monday of the month for training, a teacher with a staff meeting every second Wednesday. List those as `recurring`
+rules. Each one is an [RFC 5545 RRULE](/docs/recur), and gives the days it hits their own `hours`, closes them, or
+adds `breaks`.
+
+```bash
+npm i @neramjs/recur
+```
+
+## A barber
+
+```js
+import { createSlotEngine } from '@neramjs/slots'
+import { rrule } from '@neramjs/recur'
+
+const barber = createSlotEngine({
+  tz: 'Europe/London',
+  duration: 30,
+  hours: { 'mon-fri': ['10:00-12:00'] },
+  recurring: [
+    { rule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=SA', from: '2027-03-06', hours: ['09:00-11:00'], label: 'Alternate Saturdays' },
+    { rule: 'FREQ=MONTHLY;BYDAY=1MO', from: '2027-03-01', closed: true, label: 'Training day' },
+    { rule: 'FREQ=WEEKLY;BYDAY=WE', from: '2027-03-01', breaks: ['10:30-11:00'] },
+  ],
+}, { rrule })
+
+const now = '2027-02-20T09:00'
+const day = (date, to) => barber.slots(date, to, { now, as: (d) => d.format('HH:mm') }).map((s) => s.start)
+
+day('2027-03-06', '2027-03-07')   // → ["09:00","09:30","10:00","10:30"]
+day('2027-03-13', '2027-03-14')   // → []
+day('2027-03-01', '2027-03-02')   // → []
+day('2027-03-03', '2027-03-04')   // → ["10:00","11:00","11:30"]
+
+barber.hoursOn('2027-03-01').recurring   // → "Training day"
+barber.check('2027-03-01T10:00', { now }).reason   // → "closed"
+```
+
+- `rule` is an RRULE without `DTSTART`: `from` is the first day it can hit, and the day it counts from, so
+  `INTERVAL=2` means every other week from `from`.
+- `until` (or the rule's own `COUNT` or `UNTIL`) ends it. Left out, it goes on.
+- Each rule does one thing: `hours` for the day's windows (as in weekly `hours`, objects with their own `duration`
+  included), `closed: true`, or `breaks` cut from the day's usual windows.
+- `label` comes back from `hoursOn()` as `recurring`; without one, the rule itself does.
+
+## Which wins
+
+On any day, the first of these that has something to say decides the hours:
+
+1. `holidays`: closed.
+2. `dates`: that day's own hours.
+3. `recurring`: on a day two rules hit, the later one in the list wins.
+4. `periods`, then weekly `hours`.
+
+A rule's `hours` take the config's `duration`, `step` and `gap`, and the day's `breaks`. Rules work in each resource
+of a [resource engine](/docs/slots/several-resources) too: `createResourceEngine(config, { rrule })`.
+
+## Why `rrule` is passed in
+
+The RRULE parser lives in @neramjs/recur. Passing it in keeps it out of apps that have no rules:
+`createSlotEngine(config, { rrule })` and `validateConfig(config, { rrule })`. A config with rules and no `rrule` is a
+config problem that says so.
+
+## In the config JSON
+
+`engine.config` keeps each rule as written, so its `version` stays the same however far ahead you look. With rules, it
+also writes each day's `breaks`, so a rule's hours read back the same. A config without rules has no `recurring` key,
+and keeps its version.
