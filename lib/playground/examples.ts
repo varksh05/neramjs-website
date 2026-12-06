@@ -1,6 +1,10 @@
+/** The package an example shows, in the order the playground's picker lists them. */
+export const exampleGroups = ['neramjs', '@neramjs/recur', '@neramjs/cron', '@neramjs/slots'] as const;
+
 export interface Example {
   id: string;
   title: string;
+  group: (typeof exampleGroups)[number];
   code: string;
 }
 
@@ -8,6 +12,7 @@ export const examples: Example[] = [
   {
     id: 'time-zones',
     title: 'Time zones',
+    group: 'neramjs',
     code: `import { neram } from 'neramjs'
 
 // A time stored in your database (UTC)
@@ -30,6 +35,7 @@ console.log('You are in', neram.guess())
   {
     id: 'date-math',
     title: 'Date math',
+    group: 'neramjs',
     code: `import { neram } from 'neramjs'
 
 const d = neram.utc('2026-01-31 10:00')
@@ -54,6 +60,7 @@ console.log(a.durationTo('2027-03-01').toISOString())
   {
     id: 'locales',
     title: 'Languages',
+    group: 'neramjs',
     code: `import { neram } from 'neramjs'
 
 const d = neram.utc('2026-12-04 14:30')
@@ -76,6 +83,7 @@ console.log(ld.weekdaysShort(d), 'first day of week:', ld.firstDayOfWeek())
   {
     id: 'recurring',
     title: 'Recurring events',
+    group: '@neramjs/recur',
     code: `import { rrule } from '@neramjs/recur'
 
 const standup = rrule({
@@ -107,6 +115,7 @@ console.log(payday.all({ limit: 4, as: (d) => d.format('ddd D MMM YYYY') }))
   {
     id: 'cron',
     title: 'Cron',
+    group: '@neramjs/cron',
     code: `import { cron } from '@neramjs/cron'
 
 const job = cron('0 9 * * MON-FRI', { tz: 'Asia/Kolkata' })
@@ -126,6 +135,7 @@ console.log(job.take(2, { from: '2026-12-04', as: 'record' }))
   {
     id: 'durations',
     title: 'Durations',
+    group: 'neramjs',
     code: `import { neram } from 'neramjs'
 
 console.log(neram.duration('PT1H30M').asMinutes())
@@ -139,6 +149,7 @@ console.log(neram.duration({ hours: 1, minutes: 30 }).toLocaleString('de'))
   {
     id: 'business-days',
     title: 'Business days',
+    group: 'neramjs',
     code: `import { neram } from 'neramjs'
 
 const friday = neram.utc('2026-12-04')
@@ -154,6 +165,7 @@ console.log(friday.locale('ar-SA').isWeekend(), friday.locale('en').isWeekend())
   {
     id: 'parsing',
     title: 'Parsing',
+    group: 'neramjs',
     code: `import { neram } from 'neramjs'
 
 console.log(neram('04/12/2026 3:15 PM', 'DD/MM/YYYY h:mm A').format('YYYY-MM-DD HH:mm'))
@@ -170,6 +182,37 @@ try {
 } catch (e) {
   console.error(e.message)
 }
+`,
+  },
+  {
+    id: 'slots',
+    title: 'Booking slots',
+    group: '@neramjs/slots',
+    code: `import { createSlotEngine } from '@neramjs/slots'
+
+// A clinic's opening hours, as plain JSON
+const clinic = createSlotEngine({
+  tz: 'Asia/Kolkata',
+  duration: 30, gap: 10,
+  hours: { 'mon-fri': ['09:00-13:00'], sat: ['10:00-12:00'] },
+  breaks: { daily: ['11:00-11:15'] },
+  holidays: ['2026-12-25'],
+})
+const now = '2026-12-07T08:00' // leave it out to use the current time
+
+// Free slots on one day, in the clinic's time
+console.log(clinic.slots('2026-12-08', '2026-12-09', { now, as: (d) => d.format('HH:mm') }).map((s) => s.start))
+
+// Leave out booked times
+const bookings = [{ start: '2026-12-08T09:40', end: '2026-12-08T10:10' }]
+console.log(clinic.slots('2026-12-08', '2026-12-09', { now, bookings, as: (d) => d.format('HH:mm') }).map((s) => s.start))
+
+// Can this time be booked? If not, why not?
+console.log(clinic.check('2026-12-08T09:45', { now }).reason)
+console.log(clinic.check('2026-12-25T10:00', { now }).reason)
+
+// The next 3 free slots, shown in the visitor's zone
+console.log(clinic.slots('2026-12-08T12:30', { now, limit: 3, as: (d) => d.tz('Europe/London').format('ddd HH:mm z') }).map((s) => s.start))
 `,
   },
 ];

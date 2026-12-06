@@ -10,12 +10,12 @@ import {
   MinusSignCircleIcon,
   Package01Icon,
   PlayIcon,
-  RepeatIcon,
 } from '@hugeicons/core-free-icons';
 import { Icon, type IconName } from '@/lib/icons';
 import { author, npmUrl, repoUrl } from '@/lib/shared';
 import { GithubStars } from '@/components/github-stars';
 import { BarChart } from '@/components/bar-chart';
+import { CountUp } from '@/components/count-up';
 import { benchmarks, timeZoneOpsChart } from '@/lib/benchmarks';
 
 const heroCode = `import { neram } from 'neramjs'
@@ -99,11 +99,26 @@ const packages = [
   },
 ];
 
+/** From the booking-app benchmark on /docs/benchmarks (npm run bench:app and bench:size). */
 const stats = [
-  { icon: FlashIcon, value: '13–240×', label: 'faster time-zone conversion than date-fns, Luxon and Day.js, on days already seen' },
-  { icon: Package01Icon, value: '14.2 KB', label: 'gzipped, with no dependencies' },
-  { icon: RepeatIcon, value: 'RRULE, cron, slots', label: 'optional packages for repeat rules, cron jobs and booking slots' },
-  { icon: CheckmarkCircle02Icon, value: '0', label: 'plugins or locale files to import' },
+  {
+    icon: FlashIcon,
+    value: 84,
+    suffix: '×',
+    label: 'faster than Day.js at showing a week of appointments. 17× faster than date-fns, 13× than Luxon.',
+  },
+  {
+    icon: Package01Icon,
+    value: 14.2,
+    decimals: 1,
+    suffix: ' KB',
+    label: 'gzipped, with no dependencies and no locale files to import',
+  },
+  {
+    icon: CheckmarkCircle02Icon,
+    value: 41600,
+    label: 'booking times checked across daylight-saving changes. neramjs got every one right.',
+  },
 ];
 
 type Support = 'yes' | 'partial' | 'no';
@@ -118,8 +133,12 @@ const comparison: { feature: string; cells: [Support, string][] }[] = [
     cells: [['yes', 'any Intl locale'], ['yes', 'any Intl locale'], ['partial', 'import locale files'], ['partial', 'import locales']],
   },
   {
-    feature: 'Repeat rules and cron',
-    cells: [['yes', '@neramjs/recur, /cron'], ['no', '–'], ['no', '–'], ['no', '–']],
+    feature: 'Repeat rules (RFC 5545)',
+    cells: [['yes', '@neramjs/recur'], ['no', '–'], ['no', '–'], ['no', '–']],
+  },
+  {
+    feature: 'Cron',
+    cells: [['yes', '@neramjs/cron'], ['no', '–'], ['no', '–'], ['no', '–']],
   },
   {
     feature: 'Booking slots',
@@ -254,11 +273,13 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto w-full max-w-6xl px-6 pb-16" aria-label="At a glance">
-        <ul className="grid gap-px overflow-hidden rounded-2xl border bg-fd-border sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-px overflow-hidden rounded-2xl border bg-fd-border sm:grid-cols-3">
           {stats.map((s) => (
             <li key={s.label} className="flex flex-col items-center bg-fd-card p-5 text-center sm:items-start sm:text-left">
               <HugeiconsIcon icon={s.icon} size={22} className="text-fd-primary" aria-hidden="true" />
-              <div className="mt-3 text-2xl font-bold tracking-tight">{s.value}</div>
+              <div className="mt-3 text-3xl font-bold tracking-tight">
+                <CountUp value={s.value} decimals={s.decimals} suffix={s.suffix} />
+              </div>
               <div className="mt-1 text-sm text-fd-muted-foreground">{s.label}</div>
             </li>
           ))}
@@ -294,7 +315,7 @@ export default function HomePage() {
 
       <section className="mx-auto w-full max-w-6xl px-6 pb-20" aria-labelledby="packages-heading">
         <SectionHeading id="packages-heading" eyebrow="Packages" title="Add only what your app needs" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           {packages.map((p) => (
             <Link
               key={p.name}
@@ -316,10 +337,7 @@ export default function HomePage() {
                   className="text-fd-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
                 />
               </h3>
-              <p className="mt-2 flex-1 text-sm text-fd-muted-foreground">{p.body}</p>
-              <code className="mt-4 rounded-md border bg-fd-background px-2.5 py-1.5 font-mono text-xs text-fd-foreground">
-                npm i {p.name === 'neramjs' ? 'neramjs' : `neramjs ${p.name}`}
-              </code>
+              <p className="mt-2 text-sm text-fd-muted-foreground">{p.body}</p>
             </Link>
           ))}
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { javascript } from '@codemirror/lang-javascript';
 import { keymap } from '@codemirror/view';
@@ -16,7 +16,8 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { decodeCode, encodeCode, runCode, type OutputLine } from '@/lib/playground/run';
-import { defaultExample, examples } from '@/lib/playground/examples';
+import { defaultExample, exampleGroups, examples } from '@/lib/playground/examples';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/cn';
 import { basePath } from '@/lib/shared';
 
@@ -127,22 +128,33 @@ export function Playground() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor="example">
-          Example
-        </label>
-        <select
-          id="example"
-          value={exampleId ?? ''}
-          onChange={(e) => pickExample(e.target.value)}
-          className="h-9 w-full rounded-lg border bg-fd-card px-3 text-sm sm:w-auto"
+        {/* grouped by package; shows "Your code" once the code no longer matches an example */}
+        <Select
+          value={exampleId ?? null}
+          onValueChange={(id) => id && pickExample(id)}
+          items={examples.map((ex) => ({ value: ex.id, label: ex.title }))}
         >
-          {exampleId === undefined && <option value="">Your code</option>}
-          {examples.map((ex) => (
-            <option key={ex.id} value={ex.id}>
-              {ex.title}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger aria-label="Example" className="w-full sm:w-52">
+            <SelectValue placeholder="Your code" />
+          </SelectTrigger>
+          <SelectContent>
+            {exampleGroups.map((group, i) => (
+              <Fragment key={group}>
+                {i > 0 && <SelectSeparator />}
+                <SelectGroup>
+                  <SelectLabel>{group}</SelectLabel>
+                  {examples
+                    .filter((ex) => ex.group === group)
+                    .map((ex) => (
+                      <SelectItem key={ex.id} value={ex.id}>
+                        {ex.title}
+                      </SelectItem>
+                    ))}
+                </SelectGroup>
+              </Fragment>
+            ))}
+          </SelectContent>
+        </Select>
 
         {/* on phones: the example picker full width, then three equal buttons */}
         <div className="grid w-full grid-cols-3 gap-2 sm:ml-auto sm:flex sm:w-auto sm:items-center">
