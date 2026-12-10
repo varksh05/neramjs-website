@@ -1,6 +1,7 @@
 name: CI
 
-# Vercel builds and deploys the site; this checks the docs on every push and pull request.
+# Checks the docs on every push and pull request, and that the Cloudflare Worker config is valid.
+# Deploying is `npm run deploy:cf` (wrangler deploy to neramjs.dev).
 on:
   push:
     branches: [main]
@@ -37,3 +38,5 @@ jobs:
       - run: npm run build
       # Internal links and anchors, after the build has generated the changelog pages.
       - run: npm run check:links
+      # wrangler.toml and the built assets in out/ (nothing is uploaded).
+      - run: npx wrangler deploy --dry-run

@@ -1,7 +1,7 @@
 /**
  * Checks every internal /docs link in content/docs: that the page exists and, for a link with #anchor, that the
  * page has a heading with that anchor. Fenced code blocks are ignored. Also checks the destinations of the
- * redirects in vercel.json.
+ * redirects in public/_redirects.
  *
  *   npm run check:links
  */
@@ -38,8 +38,11 @@ const check = (where, link) => {
 for (const { f, text } of pages.values()) {
   for (const m of text.matchAll(/(?:\]\(|href=["'{]+)(\/docs[^)"'}\s]*)/g)) check(`content/docs/${f}`, m[1])
 }
-const { redirects = [] } = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'))
-for (const r of redirects) if (r.destination.startsWith('/docs')) check(`vercel.json ${r.source}`, r.destination)
+// public/_redirects: `source destination status` per line, # for comments.
+for (const line of readFileSync(join(root, 'public', '_redirects'), 'utf8').split('\n')) {
+  const [source, destination] = line.trim().split(/\s+/)
+  if (source && !source.startsWith('#') && destination?.startsWith('/docs')) check(`_redirects ${source}`, destination)
+}
 
 console.log(`${pages.size} pages, ${bad} bad links`)
 process.exit(bad ? 1 : 0)
