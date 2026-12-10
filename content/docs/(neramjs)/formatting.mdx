@@ -34,7 +34,8 @@ Text follows the value's locale: `d.locale('de')`, or set a default with `neram.
 <Callout title="Don't store or compare localized text">
 Localized wording comes from the runtime's `Intl` and can change between Node and browser versions. neramjs
 replaces the narrow spaces `Intl` puts before "AM" with plain spaces, so strings compare equal more often, but
-store machine formats only. Turn the space replacement off with `neram.config({ normalizeSpaces: false })`.
+store machine formats only. Turn the space replacement off with `neram.config({ normalizeSpaces: false })`. See
+[Where each answer comes from](/docs/backend-and-frontend#where-each-answer-comes-from).
 </Callout>
 
 ## For machines

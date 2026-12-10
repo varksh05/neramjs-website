@@ -48,6 +48,9 @@ The **default zone** is used when you don't name one. It is `'local'`, the runti
 with `neram.config({ zone })`. On most servers the runtime's zone is UTC; in a browser it's the user's. So in code
 that runs in more than one place, always name the zone.
 
+neramjs does its own calendar maths and week rules, but zone offsets and localized words come from the runtime.
+See [Where each answer comes from](/docs/backend-and-frontend#where-each-answer-comes-from).
+
 ## Values are immutable
 
 Every method that changes a date returns a new value. The original stays as it was.

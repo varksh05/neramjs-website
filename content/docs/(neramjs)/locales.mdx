@@ -23,6 +23,8 @@ neram.locale('en')
 
 The week start and the weekend come from the locale's region: Monday for `en-GB`, Sunday for `en-US`,
 Saturday for `ar-EG`. These rules come from a built-in Unicode CLDR table, so they are the same on every runtime.
+The names and wording, on the other hand, come from the runtime's `Intl` and can differ slightly between runtime
+versions. See [Where each answer comes from](/docs/backend-and-frontend#where-each-answer-comes-from).
 Override the week start with `neram.config({ weekStart: 1 })` or `d.weekStart(1)`.
 
 ## Month and weekday names

@@ -59,6 +59,10 @@ meeting.tz('Asia/Tokyo', true).format('HH:mm Z')           // → '10:00 +09:00'
 
 ## Daylight saving time
 
+The offsets and daylight-saving dates of each zone come from the IANA time-zone database built into the runtime;
+neramjs does the conversions and the rules below. Keep runtimes updated so they agree on new rules. See
+[Where each answer comes from](/docs/backend-and-frontend#where-each-answer-comes-from).
+
 When a wall time doesn't exist (clocks jump forward), neramjs moves it forward by the gap. When a wall time
 happens twice (clocks go back), neramjs picks the earlier one. This is the same rule as Temporal's
 `'compatible'` option.

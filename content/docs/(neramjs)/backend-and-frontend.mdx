@@ -6,25 +6,53 @@ description: Get the same results in Node and in browsers.
 
 neramjs runs unchanged on Node and in browsers.
 
-## Always the same
+## Where each answer comes from
 
-neramjs computes these itself, so they are identical everywhere:
+neramjs gets its answers from three places. Only the first is under its control, so when servers and browsers
+must agree, it helps to know which is which.
 
-- instants, ISO strings and epoch values, date math, time-zone conversion
-- numeric formats such as `YYYY-MM-DD HH:mm`
-- recurrence and cron results
-- week rules (first day of week, weekend, week numbers), from a built-in Unicode CLDR 48 table
+| | Calendar rules | Localized text | Time-zone rules |
+|---|---|---|---|
+| **Comes from** | neramjs itself | the runtime's `Intl` (ICU with its CLDR data) | the runtime's IANA time-zone database, read through `Intl` |
+| **Covers** | date math, week rules, parsing, numeric formats, recurrence and cron | month and weekday names, `L` formats, relative time, duration wording, `toLocaleString()`, zone names in `z` and `zzz` | the UTC offset of each zone at each instant, and its daylight-saving changes |
+| **Same everywhere?** | yes | can differ slightly between runtime versions | yes, when the runtimes have the same database version |
+| **Check with** | – | `neram.environment().icu`, `.cldr` | `neram.environment().tzdata` |
+
+### Calendar rules: controlled by neramjs
+
+neramjs computes these itself, with no help from the runtime, so they are identical on every server and browser:
+
+- date math, start and end of periods, differences, durations, [intervals](/docs/intervals) and
+  [business days](/docs/business-days)
+- [week rules](/docs/weeks): the first day of the week, the weekend and week numbers, from a built-in Unicode CLDR 48
+  table, not from the runtime. `Intl.Locale#getWeekInfo` is missing in some runtimes, and the table makes servers
+  and browsers agree.
+- parsing ISO 8601, RFC 9557, email and HTTP dates and custom formats. Only text none of those match goes to the
+  runtime's `Date.parse`; turn that off with [`fallback: false`](/docs/parsing#other-text-fallback).
+- numeric formats such as `YYYY-MM-DD HH:mm`, and `toISOString()`, `toZonedISOString()` and `valueOf()`
+- [recurrence](/docs/recur) and [cron](/docs/cron) results, given the same zone offsets
 - zone names: old names some runtimes report, like `Asia/Calcutta`, become `Asia/Kolkata`
 
-## Can differ
+### Localized text: supplied by the runtime
 
-Two things come from the runtime:
+Words come from the runtime's `Intl`, so neramjs needs no locale files. The wording can change slightly between
+Node and browser versions, because each ships its own ICU and CLDR data: a comma, a short month name, "at" before a
+time. neramjs replaces the invisible Unicode spaces `Intl` inserts with plain spaces, so strings compare equal more
+often; turn that off with `neram.config({ normalizeSpaces: false })`.
 
-- **Wording of localized text** (`LL`, month names in other languages, `fromNow()`), which changes slightly
-  between browser and Node versions. neramjs replaces the invisible Unicode spaces that `Intl` inserts with
-  normal spaces so strings compare equal. Turn this off with `neram.config({ normalizeSpaces: false })`.
-- **Time-zone rules.** When a country changes its daylight-saving rules, an outdated runtime gets future times
-  wrong. Day.js and Temporal share this. Keep Node updated; browsers update themselves.
+Treat localized text as display only. Don't store it, compare it or parse it back. See
+[Formatting](/docs/formatting#for-machines) for formats that are the same everywhere.
+
+### Time-zone rules: from the runtime, converted by neramjs
+
+Which offset a zone has at an instant, and when its clocks change, comes from the IANA time-zone database built into
+the runtime. neramjs reads offsets through `Intl` and does the rest itself: converting between zones, wall times
+that daylight saving skips or repeats ([`disambiguation`](/docs/time-zones#choosing-what-happens-disambiguation)),
+and keeping wall times across DST in date math.
+
+So two runtimes with the same database version give the same instants. When a country changes its rules, a runtime
+with an older database gets times after the change wrong. Day.js, Luxon and Temporal share this. Keep Node updated
+on servers; browsers update themselves.
 
 ## Recommended setup
 
@@ -54,6 +82,19 @@ Expand recurring events on the server, and generate human-readable text in the b
 
 ## When something differs
 
-Log `neram.environment()` on both. It reports the Unicode and time-zone data versions, the zone and locale, and
-which `Intl` features exist. Runtimes without newer `Intl` features (some React Native engines) still work, with
+Log `neram.environment()` on both. It reports the zone and locale, which `Intl` features exist and, on Node, the
+data versions: `icu` and `cldr` for localized text, and `tzdata` for time-zone rules. Browsers don't expose these
+versions, so they are `undefined` there.
+
+```js
+import { neram } from 'neramjs'
+
+const env = neram.environment()
+
+typeof env.features.relativeTimeFormat // → 'boolean'
+Object.keys(env)                       // → ['zone', 'defaultZone', 'locale', 'runtimeLocale', 'icu', 'cldr', 'tzdata', 'features']
+```
+
+Two servers with different `tzdata` can disagree on times after a recent rule change. Different `icu` or `cldr`
+only changes localized wording. Runtimes without newer `Intl` features (some React Native engines) still work, with
 English fallbacks for relative time and durations.
