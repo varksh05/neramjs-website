@@ -69,7 +69,7 @@ cron('30 2,3 * * *', { tz: ny }).between('2027-03-14', '2027-03-15', { as: 'zone
 So a job never runs twice in the repeated hour, and never silently skips the day of a spring change.
 
 <Callout title="Need every elapsed hour?">
-Wall-clock schedules skip the repeated hour, as most cron daemons do. For a job that must run every 60 minutes of
+Wall-clock schedules skip the repeated hour, even with `*` in the hour field (Vixie cron runs such jobs again). For a job that must run every 60 minutes of
 real time, schedule it in `'UTC'`.
 </Callout>
 

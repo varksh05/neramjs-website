@@ -11,7 +11,7 @@ how they connect. It's split into blocks to explain each part, but it runs as on
 | Part | Guide |
 |---|---|
 | [The rules](#the-rules) | [Working hours and breaks](/docs/slots/opening-hours), [Holidays and special dates](/docs/slots/special-dates), [Time zones](/docs/slots/time-zones) |
-| [The database](#the-database) | [PostgreSQL](/docs/slots/postgresql), [Prisma and Drizzle](/docs/slots/prisma-drizzle) |
+| [The database](#the-database) | [PostgreSQL](/docs/slots/postgresql), [Drizzle and Prisma](/docs/slots/prisma-drizzle) |
 | [Listing slots](#listing-slots) | [Basic availability](/docs/slots/basic-availability), [Frontend and backend](/docs/slots/sync) |
 | [Holding a slot](#holding-a-slot) | [Booking lifecycle](/docs/slots/holds), [Concurrency and transactions](/docs/slots/concurrency) |
 | [Payment and confirm](#payment-and-confirm) | [Payment integration](/docs/slots/payments), [Booking expiration](/docs/slots/booking-expiration) |
@@ -32,7 +32,7 @@ const rules = {
   duration: 45, gap: 15,               // 45-minute appointments, 15 minutes to reset the room
   hours: { 'mon-fri': ['09:00-17:00'], sat: ['10:00-13:00'] },
   breaks: { 'mon-fri': ['13:00-14:00'] },
-  holidays: ['2027-04-02'],            // Good Friday
+  holidays: ['2027-04-02'],            // a bank holiday
   minNotice: 120,                      // book at least 2 hours ahead
   maxAdvance: 'P60D',                  // and at most 60 days ahead
 }

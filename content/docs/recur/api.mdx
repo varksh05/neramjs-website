@@ -39,7 +39,7 @@ Returns the `RRuleOptions` that `rrule(text, defaults)` would use, without build
 | Field | Type | Value |
 |---|---|---|
 | `freq` | `Frequency` | `'weekly'` and so on, in lower case |
-| `dtstart` | `Neram` | the first occurrence's start, in `tz` |
+| `dtstart` | `Neram` | the rule's start, in `tz` (an occurrence only when it matches the rule) |
 | `tz` | `string` | the zone the rule repeats in |
 | `allDay` | `boolean` | |
 

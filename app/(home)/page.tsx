@@ -33,7 +33,7 @@ const features = [
   {
     title: 'Real time zones',
     icon: 'TimeZone' as IconName,
-    body: 'Every IANA zone, with daylight saving handled the way Temporal does it. Offsets are cached per day, so converting is up to 13–21× faster than date-fns and Luxon.',
+    body: 'Every IANA zone, with daylight saving handled the way Temporal does it. Offsets are cached per day, so converting is 16–25× faster than date-fns and Luxon.',
     href: '/docs/time-zones',
   },
   {
@@ -57,7 +57,7 @@ const features = [
   {
     title: 'Server and browser agree',
     icon: 'Server' as IconName,
-    body: 'Week rules and date maths are computed by neramjs itself, so what you store never depends on the runtime.',
+    body: 'Week rules and date math are computed by neramjs itself, so what you store never depends on the runtime.',
     href: '/docs/backend-and-frontend',
   },
   {
@@ -448,7 +448,7 @@ export default function HomePage() {
           />
         </div>
         <p className="text-center text-sm text-fd-muted-foreground sm:text-left">
-          For plain date maths the gap is smaller: date-fns is as fast at adding days and faster at start of month.
+          For plain date math the gap is smaller: date-fns is as fast at adding days and faster at start of month.
           Measured on an Apple M4 with Node 24.{' '}
           <Link href="/docs/benchmarks" className="font-medium text-fd-primary hover:underline">
             See the booking-app benchmark

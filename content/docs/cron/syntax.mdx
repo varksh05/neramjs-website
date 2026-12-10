@@ -87,7 +87,7 @@ into April, so it runs on Monday the 3rd.
 
 This follows Vixie cron, the cron on most Linux systems:
 
-- If either day field starts with `*` (including `*/2`), **both** must match.
+- If either day field is `?` or starts with `*` (including `*/2`), **both** must match.
 - If both are restricted, **either** may match.
 
 ```js

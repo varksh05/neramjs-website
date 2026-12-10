@@ -11,7 +11,7 @@ The simplest setup: one person, one schedule, appointments of one length. This i
 ## The config
 
 A physiotherapist in London: 45-minute appointments with 15 minutes between them, a lunch break Monday to
-Thursday, half-day Fridays, closed on Good Friday, booked at least 12 hours and at most 4 weeks ahead.
+Thursday, half-day Fridays, closed on 2 April, booked at least 12 hours and at most 4 weeks ahead.
 
 ```js title="physio.js"
 import { createSlotEngine } from '@neramjs/slots'
@@ -49,7 +49,7 @@ const bookings = [{ start: '2027-03-16T10:00', end: '2027-03-16T10:45' }]   // f
 physio.check('2027-03-16T10:00', { now, bookings }).reason   // → 'booked'
 ```
 
-Good Friday (2 April) is a holiday, 10:00 on the 15th is less than 12 hours away, 09:30 isn't a start time, and
+2 April is a holiday, 10:00 on the 15th is less than 12 hours away, 09:30 isn't a start time, and
 20 April is more than 4 weeks ahead.
 
 ## Variations

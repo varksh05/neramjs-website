@@ -24,7 +24,7 @@ const rules = {
   duration: 45, gap: 15,                       // a 45-minute slot every hour
   hours: { 'mon-fri': ['09:00-17:00'] },
   breaks: { 'mon-fri': ['13:00-14:00'] },      // lunch
-  holidays: ['2027-04-02'],                    // Good Friday
+  holidays: ['2027-04-02'],                    // a bank holiday
   minNotice: 'PT2H',                           // book at least 2 hours ahead
   maxAdvance: 'P30D',                          // and at most 30 days ahead
 }
@@ -50,7 +50,7 @@ engine.slots('2027-03-16', '2027-03-17', { now, as: hhmm }).map((s) => s.start)
 engine.next('2027-04-02', { now, as: 'local' }).start // → '2027-04-05T09:00:00'
 ```
 
-Lunch removes 13:00. Good Friday (2 April) is closed, so the next slot after it is Monday 5 April.
+Lunch removes 13:00. The holiday on 2 April is closed, so the next slot after it is Monday 5 April.
 
 </Step>
 <Step>

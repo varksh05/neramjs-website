@@ -23,7 +23,7 @@ These apply everywhere in neramjs. When a result surprises you, check this list 
 7. **Days and hours behave differently across daylight-saving changes.** `add(1, 'day')` keeps the clock time
    (9:00 → 9:00 tomorrow). `add(24, 'hour')` adds exactly 24 hours of elapsed time.
 8. **Bad dates don't throw; bad settings do.** Unparseable or impossible dates (`'2026-02-30'`) give an
-   invalid value: check `isValid()`. Unknown zones, units or locales throw `RangeError`.
+   invalid value: check `isValid()`. Unknown zones and units, and malformed locale names, throw `RangeError`.
 9. **`diff()` truncates toward zero.** Pass `true` as the third argument for a fractional result.
 10. **Range boundaries:** `between()` includes both ends. `after()`, `before()` and `take()` exclude the date you
     pass. `isBetween()` excludes both ends unless you pass `'[]'`.

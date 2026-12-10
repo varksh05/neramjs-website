@@ -31,14 +31,14 @@ To hand a value back to code that expects a `Date`, call `.toDate()`.
 | `differenceInDays(a, b)` | `neram(a).diff(b, 'day')` |
 | `isBefore(a, b)` / `isAfter` / `isEqual` | `neram(a).isBefore(b)` / `isAfter` / `isSame` |
 | `isSameDay(a, b)` | `neram(a).isSame(b, 'day')` |
-| `isWithinInterval(d, { start, end })` | `neram(d).isBetween(start, end, null, '[]')` |
+| `isWithinInterval(d, { start, end })` | `neram(d).isBetween(start, end, undefined, '[]')` |
 | `isValid(date)` | `neram(date).isValid()` |
 | `getDay(date)` | `d.day()` (Sunday = 0, the same) |
 | `getDaysInMonth(date)` | `d.daysInMonth()` |
 | `max([a, b])` / `min` | `neram.max(a, b)` / `neram.min` |
 | `formatDistanceToNow(d, { addSuffix: true })` | `neram(d).fromNow()` |
 | `addBusinessDays(date, 5)` | `neram(date).addBusinessDays(5)`, with holidays if you need them |
-| `eachDayOfInterval({ start, end })` | a daily [repeat rule](/docs/recur) |
+| `eachDayOfInterval({ start, end })` | `neram.range(start, end)` |
 
 ```js
 import { neram } from 'neramjs'
@@ -53,10 +53,10 @@ neram.utc('2026-12-04').addBusinessDays(3, { holidays: ['2026-12-08'] }).format(
 ```
 
 ```js
-import { rrule } from '@neramjs/recur'
+import { neram } from 'neramjs'
 
 // eachDayOfInterval({ start, end })
-rrule({ freq: 'daily', dtstart: '2026-12-01', allDay: true, tz: 'UTC', until: '2026-12-03' }).all({ as: 'local' })
+neram.range('2026-12-01', '2026-12-03').map((d) => d.format('YYYY-MM-DD'))
 // → ['2026-12-01', '2026-12-02', '2026-12-03']
 ```
 
@@ -84,7 +84,7 @@ No locale imports: pass the locale's name.
 
 ```diff
 - import { fr } from 'date-fns/locale'
-- format(date, 'PPPP', { locale: fr })
+- format(date, 'PPP', { locale: fr })
 + neram(date).locale('fr').format('LL')
 ```
 
@@ -104,7 +104,7 @@ neram.tz('2026-12-04 15:30', 'Asia/Kolkata').locale('fr').format('LLLL') // → 
 | weekday name | `EEEE` | `dddd` |
 | hours, minutes, seconds | `HH:mm:ss` | `HH:mm:ss` |
 | offset | `xxx` | `Z` |
-| long localized date | `PPPP` | `LL` (`LLLL` with time) |
+| long localized date | `PPP` | `LL` (`LLLL` with weekday and time) |
 
 See [Format tokens](/docs/format-tokens) for the full list.
 

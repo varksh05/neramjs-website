@@ -27,7 +27,7 @@ const now = '2027-03-15T08:00'                  // a Monday morning, in the engi
 assert.equal(engine.check('2027-03-16T13:00', { now }).reason, 'outside-hours')
 // Two hours' notice
 assert.equal(engine.check('2027-03-15T09:00', { now }).reason, 'too-soon')
-// Good Friday is closed
+// The holiday is closed
 assert.equal(engine.check('2027-04-02T10:00', { now }).reason, 'closed')
 // A normal Tuesday has seven slots
 assert.equal(engine.count('2027-03-16', '2027-03-17', { now }), 7)

@@ -19,7 +19,7 @@ does, and also rejects a request made with an older config or with an end time t
 | `version` | `string` | no | The `engine.version` the browser used. If given and it isn't the server's: `'stale-config'`. |
 | `duration`, `seats`, `type`, `session` | | no | As for `check()`. They override the same options. |
 
-`options` takes `now` and `bookings`, as for `check()`.
+`options` takes `now` and `bookings`, plus `duration`, `seats`, `type` and `session`, which the request's own fields override.
 
 ## Returns
 

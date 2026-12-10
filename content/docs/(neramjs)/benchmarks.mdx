@@ -15,7 +15,7 @@ is timed on one input repeated thousands of times, so a library's caches only he
 server.
 
 <Callout title="How it was measured">
-Apple M4, Node 24.20. neramjs 0.3.1 with `@neramjs/recur` 0.3.1 and `@neramjs/slots` 0.1.0, Luxon 3.7.2, Day.js
+Apple M4, Node 24.20. neramjs 0.3.1 with `@neramjs/recur` 0.3.1 and `@neramjs/slots` 0.3.0, Luxon 3.7.2, Day.js
 1.11.23 with its `utc` and `timezone` plugins, date-fns 4.4.0 with `@date-fns/tz` 1.5.0. Each library runs in its
 own Node process. Each figure is the median of 7 timed runs after a warm-up, averaged over 3 processes, in
 milliseconds per 1,000 requests. Run it yourself with `npm run bench:app` in the
@@ -49,7 +49,7 @@ stores it as UTC, and checks the weekday.
   lowerIsBetter
   digits="auto"
   bars={benchmarks.book}
-  caption="ms per 1,000 requests. neramjs is 10× faster than date-fns, 12× faster than Luxon and 14× faster than Day.js."
+  caption="ms per 1,000 requests. neramjs is 10× faster than date-fns, 11× faster than Luxon and 14× faster than Day.js."
 />
 
 ### A day's free slots
@@ -64,7 +64,7 @@ bookings handled for you.
   lowerIsBetter
   digits="auto"
   bars={benchmarks.daySlots}
-  caption="ms per 1,000 requests. neramjs is 9× faster than Day.js, 34× faster than date-fns and 100× faster than Luxon."
+  caption="ms per 1,000 requests. neramjs is 10× faster than Day.js, 36× faster than date-fns and 106× faster than Luxon."
 />
 
 ### A weekly session for a year
@@ -79,7 +79,7 @@ sessions.
   lowerIsBetter
   digits="auto"
   bars={benchmarks.weeklySeries}
-  caption="ms per 1,000 requests. neramjs is 9.5× faster than date-fns and 12× faster than Luxon. Day.js is fast here but wrong for 45% of the sessions."
+  caption="ms per 1,000 requests. neramjs is 9.7× faster than date-fns and 12× faster than Luxon. Day.js is fast here but wrong for 45% of the sessions."
 />
 
 ## Correctness
@@ -116,7 +116,7 @@ The same booking-app code, bundled with esbuild (minified, ESM, browser) and gzi
 neramjs is bigger than Day.js and date-fns. It ships one class with the whole API (time zones, every locale
 through `Intl`, durations, business days), so a bundler can't drop the parts an app doesn't use. Its size stays the
 same as the app uses more of it, while Day.js grows with each plugin and date-fns with each function. If size
-matters more than speed and correct daylight-saving handling, Day.js or date-fns will be smaller.
+matters more than speed, Day.js or date-fns will be smaller (Day.js gets the weekly series wrong across clock changes).
 
 The optional packages add only what you install:
 
@@ -127,7 +127,7 @@ The optional packages add only what you install:
   lowerIsBetter
   digits={1}
   bars={benchmarks.packageSize}
-  caption="gzipped, bundled with esbuild. @neramjs/recur and @neramjs/slots together add 17.7 KB."
+  caption="gzipped, bundled with esbuild. @neramjs/recur and @neramjs/slots together add about 17.6 KB."
 />
 
 ## The code that was timed

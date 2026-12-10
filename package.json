@@ -29,7 +29,7 @@
     "@fontsource/inter": "^5.3.0",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
-    "@neramjs/cron": "^0.3.0",
+    "@neramjs/cron": "^0.3.1",
     "@neramjs/recur": "^0.3.1",
     "@neramjs/slots": "^0.3.0",
     "@uiw/react-codemirror": "^4.25.14",

@@ -183,7 +183,7 @@ where each seat can be sold once, and hold seats while the customer pays:
 CREATE TABLE tickets (
   show_id    INTEGER NOT NULL,
   seat       TEXT    NOT NULL,          -- 'F7'
-  status     TEXT    NOT NULL,          -- 'held' or 'sold'
+  status     TEXT    NOT NULL,          -- 'held' or 'confirmed'
   held_until INTEGER,                   -- epoch ms: a hold that has passed this is free again
   UNIQUE (show_id, seat)                -- the database refuses a second F7 for the same show
 );
@@ -192,5 +192,6 @@ CREATE TABLE tickets (
 Before holding a seat, delete that show's expired holds in the same transaction. Slots can still close sales before
 the show: `minNotice: 'PT30M'` on the show's slot.
 
-The [lifecycle helpers](/docs/slots/holds) work on these rows too: `active(rows, { now })` drops expired holds, and
+The [lifecycle helpers](/docs/slots/holds) work on these rows too if you read them as `{ status, heldUntil }`
+(select `held_until AS "heldUntil"`): `active(rows, { now })` drops expired holds, and
 `confirm()` refuses one that has run out.

@@ -17,9 +17,9 @@ for a time that can't be booked.
 | `too-soon` | all | Earlier than `now + minNotice` | "Please book at least … ahead." |
 | `too-far` | all | Later than `now + maxAdvance` | "Bookings open … ahead." |
 | `not-on-sale` | all | `now` is before the slot's `salesOpen`. Only for configs that set it (0.2.0). | "Booking opens on …" |
-| `blocked` | all | Inside a `blocked` range | "That time isn't available." |
+| `blocked` | all | Overlaps a `blocked` range | "That time isn't available." |
 | `booked` | all | Overlaps a booking, or not enough places left | "Someone just took that time." |
-| `stale-config` | `verify()`, `hold()`, `reschedule()` | The request used an older config `version` | Reload the slots and ask again. |
+| `stale-config` | `verify()`, `hold()` | The request used an older config `version` | Reload the slots and ask again. |
 | `mismatch` | `verify()`, `hold()` | The request's `end` isn't the slot's end | Reload the slots and ask again. |
 | `expired` | `confirm()`, `reschedule()` | A hold that lapsed | "Your hold ran out." Hold again. |
 | `cancelled` | `confirm()`, `reschedule()` | The booking was cancelled | |
@@ -79,6 +79,7 @@ Every type is exported from `@neramjs/slots` with `import type`.
 | Type | What it is |
 |---|---|
 | `SlotConfig`, `SlotConfigBase`, `ScheduleSpec` | A slot config, and its parts |
+| `DateExceptions` | `holidays`, `dates`, `periods` and `blocked`, which a slot config and each resource take (from 0.3.1) |
 | `Hours`, `Breaks`, `DayKey`, `Weekday`, `WindowSpec`, `WindowObject` | Weekly hours |
 | `Clock`, `ClockRange`, `DateString`, `Length`, `TimeInput`, `TimeRange` | Values in a config or a query |
 | `Period`, `SessionSpec`, `RecurringSpec`, `Capacity` | Parts of a config |

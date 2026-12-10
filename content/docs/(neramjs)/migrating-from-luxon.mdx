@@ -45,7 +45,7 @@ neram('2026-02-30').isValid()                           // → false
 | `dt.minus({ weeks: 1 })` | `d.subtract(1, 'week')` |
 | `dt.startOf('month')` / `endOf` | `d.startOf('month')` / `endOf` |
 | `dt.set({ hour: 9 })` | `d.hour(9)` or `d.set('hour', 9)` |
-| `a.diff(b, 'days').days` | `a.diff(b, 'day')` |
+| `a.diff(b, 'days').days` | `a.diff(b, 'day', true)` (or `a.diff(b, 'day')` for whole days) |
 | `a.hasSame(b, 'day')` | `a.isSame(b, 'day')` |
 | `a < b` | `a.isBefore(b)` |
 | `dt.setLocale('fr')` | `d.locale('fr')` |
@@ -67,7 +67,7 @@ neram('2026-12-04T09:00:00Z').tz('Asia/Tokyo').format('YYYY-MM-DD HH:mm') // →
 |---|---|
 | `dt.toFormat('yyyy-MM-dd')` | `d.format('YYYY-MM-DD')` |
 | `dt.toISO()` | `d.format()` (with offset) or `d.toISOString()` (UTC) |
-| `dt.toLocaleString(DateTime.DATETIME_FULL)` | `d.format('LLLL')` |
+| `dt.toLocaleString(DateTime.DATETIME_FULL)` | `d.format('LLL z')` |
 | `dt.toRelative()` | `d.fromNow()` |
 | `dt.toMillis()` | `d.valueOf()` |
 | `dt.toJSDate()` | `d.toDate()` |

@@ -109,7 +109,8 @@ SELECT resource, service, start_at AS start, end_at AS "end"
    AND (status = 'confirmed' OR (status = 'held' AND held_until > now()));
 ```
 
-The `(resource, start_at, end_at)` index keeps this fast however many bookings there are. The `status` condition is
+This lists every resource's bookings. For one resource's calendar, add `resource = $3`: the
+`(resource, start_at, end_at)` index then keeps it fast however many bookings there are. The `status` condition is
 [`active()`](/docs/slots/api/hold#active) in SQL.
 
 ## Storing the config
