@@ -1,0 +1,69 @@
+---
+icon: Shield
+title: Stability and support
+description: How stable each NeramJS package is, what a release may change, and which versions get fixes.
+---
+
+Every NeramJS package is before 1.0. This page says what that means for each one, so you can decide what to adopt
+and how to pin it.
+
+## Each package
+
+| Package | Label | Why |
+|---|---|---|
+| `neramjs` | <Stability pkg="neramjs" compact /> | Every release so far has been backwards compatible: 0.4 changed only how two rare inputs are read. |
+| `@neramjs/recur` | <Stability pkg="recur" compact /> | Follows RFC 5545, tested against the cases from the standard. |
+| `@neramjs/cron` | <Stability pkg="cron" compact /> | Follows Unix and Quartz cron, including daylight-saving edge cases. |
+| `@neramjs/slots` | <Stability pkg="slots" compact /> | Its JSON config is the stored format; no release has broken it. |
+| `@neramjs/calendar` | <Stability pkg="calendar" compact /> | First released with neramjs 0.5. |
+| `@neramjs/ical` | <Stability pkg="ical" compact /> | First released with neramjs 0.5. Tested with files in the shape Google Calendar, Outlook and Apple Calendar export, not yet with a wide set of real files. |
+| `@neramjs/natural` | <Stability pkg="natural" compact /> | First released with neramjs 0.5. English only. |
+
+The labels:
+
+- **Stable API, pre-1.0.** The API is not expected to change before 1.0. If it has to, the change comes with a
+  migration path on [Upgrading](/docs/upgrading).
+- **Established, pre-1.0.** The package follows a published standard, so its answers are fixed by the standard,
+  and its API has settled across several releases.
+- **New.** The first releases. Use it, but expect the API to change in 0.2, based on what people need. Pin the
+  minor version (`~0.1.0`) if you want no surprises.
+
+## What a release may change
+
+Before 1.0, NeramJS follows the semver rules for 0.x versions:
+
+| Release | Example | May change |
+|---|---|---|
+| Patch | 0.5.0 → 0.5.1 | Bug fixes, and accepting newer versions of other NeramJS packages. Never breaking. |
+| Minor | 0.4 → 0.5 | New features. Can include breaking changes, each listed on [Upgrading](/docs/upgrading) with what to do. |
+
+A `^` range (`^0.5.0`) gets patches only, so it is safe to use. Every change is in each package's changelog.
+
+A bug fix can change an answer that was wrong, such as a date that was off by an hour across a clock change. Those
+fixes ship in patches, and the changelog says which answers change.
+
+## Which versions get fixes
+
+Until 1.0, fixes go only to the **latest minor version** of each package. If you're on neramjs 0.4 and a bug is
+fixed, the fix is in 0.5.x: upgrade to get it. Minor releases have had no breaking changes so far, so this is
+usually a version bump.
+
+## Using the packages together
+
+The add-on packages have `neramjs` as a peer dependency, so your app has one copy of it. When neramjs releases a
+new minor version, the add-ons get patch releases that accept it, on the same day. The ranges are on
+[Ecosystem](/docs/ecosystem#version-compatibility).
+
+`@neramjs/recur` and `@neramjs/cron` use building blocks inside neramjs, so they check that its internals match when
+they load, and throw rather than give wrong dates if they don't. The others use only the public API.
+
+## Runtimes
+
+Every package needs Node.js 20.19 or later. On every change, `neramjs` is tested on Node.js 20.19, 22 and 24, and
+the add-on packages on 22 and 24, on Linux and Windows. In the browser, NeramJS needs `Intl.DateTimeFormat` with
+time-zone support, which every current browser has. A tested browser list isn't published yet.
+
+## What 1.0 will mean
+
+From 1.0, a package's API changes only in a major version (1.x → 2.0), and each major version has a migration
+guide. Core will reach 1.0 first; the newer packages follow when their APIs have settled.

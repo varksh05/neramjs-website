@@ -8,6 +8,7 @@ import { Flow } from '@/components/flow';
 import { Release, ReleaseSummary } from '@/components/release';
 import { SlotTimeline } from '@/components/slot-timeline';
 import { SlotsPlayground } from '@/components/slots-playground';
+import { Stability } from '@/components/stability';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -19,6 +20,7 @@ export function getMDXComponents(components?: MDXComponents) {
     ReleaseSummary,
     SlotTimeline,
     SlotsPlayground,
+    Stability,
     Step,
     Steps,
     Tab,
