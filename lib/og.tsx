@@ -89,7 +89,7 @@ export async function ogImage({ title, description, eyebrow }: { title: string; 
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{ display: 'flex', width: 12, height: 12, borderRadius: 999, background: ORANGE }} />
-            neramjs-website.vercel.app
+            neramjs.dev
           </div>
           <div
             style={{

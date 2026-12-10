@@ -2,6 +2,17 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "neramjs-website.vercel.app"
+        }
+      ],
+      "destination": "https://neramjs.dev/:path",
+      "permanent": true
+    },
+    {
       "source": "/docs/recurrence",
       "destination": "/docs/recur/",
       "permanent": true

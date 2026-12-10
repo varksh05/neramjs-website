@@ -5,7 +5,7 @@ export const appName = 'neramjs';
 export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 /**
  * Where the site lives: NEXT_PUBLIC_SITE_URL if set, else the Vercel project's production domain
- * (Vercel sets NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL for Next.js builds, e.g. 'neramjs.vercel.app').
+ * (Vercel sets NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL for Next.js builds, e.g. 'neramjs.dev').
  */
 export const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -18,7 +18,7 @@ export const docsImageRoute = '/og/docs';
  * Added to share-image URLs as ?v=…. LinkedIn and others cache images by URL, so bump it when the images'
  * design changes, or they keep showing the old ones.
  */
-export const ogImageVersion = '2';
+export const ogImageVersion = '3';
 
 /** The library's repository. */
 export const gitConfig = {
