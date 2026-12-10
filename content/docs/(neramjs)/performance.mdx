@@ -27,7 +27,7 @@ For plain date math the gap is small: date-fns is as fast at adding days and a l
 and Day.js is level on differences.
 
 <Callout title="How it was measured">
-Apple M4, Node 24.20. neramjs 0.3.1, Luxon 3.7.2, Day.js 1.11.23 with its `utc` and `timezone` plugins, date-fns
+Apple M4, Node 24.20. neramjs 0.5.0, Luxon 3.7.2, Day.js 1.11.23 with its `utc` and `timezone` plugins, date-fns
 4.4.0 with `@date-fns/tz` 1.5.0 (wall times built with `TZDate.tz(zone, year, month, …)`). Each operation runs on
 1,000 different instants in `America/New_York`, 200,000 times after a warm-up, and the figure is the median of 7.
 In the "a new day every call" rows, each call is on a day no earlier call used, 10,000 times. Every result is
@@ -54,6 +54,6 @@ and the next 20 runs of a cron job about 0.17 ms.
 
 ## Size
 
-About 14 KB gzipped for `neramjs`, with no dependencies and no locale files. The optional packages add about
+About 17 KB gzipped for `neramjs`, with no dependencies and no locale files. The optional packages add about
 6.6 KB (`@neramjs/recur`), 2.6 KB (`@neramjs/cron`) or 11.0 KB (`@neramjs/slots`, `createSlotEngine` only). See
 [Benchmarks](/docs/benchmarks#bundle-size) for how it was measured.

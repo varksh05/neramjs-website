@@ -15,7 +15,7 @@ is timed on one input repeated thousands of times, so a library's caches only he
 server.
 
 <Callout title="How it was measured">
-Apple M4, Node 24.20. neramjs 0.3.1 with `@neramjs/recur` 0.3.1 and `@neramjs/slots` 0.3.0, Luxon 3.7.2, Day.js
+Apple M4, Node 24.20. neramjs 0.5.0 with `@neramjs/recur` 0.3.4 and `@neramjs/slots` 0.3.3, Luxon 3.7.2, Day.js
 1.11.23 with its `utc` and `timezone` plugins, date-fns 4.4.0 with `@date-fns/tz` 1.5.0. Each library runs in its
 own Node process. Each figure is the median of 7 timed runs after a warm-up, averaged over 3 processes, in
 milliseconds per 1,000 requests. Run it yourself with `npm run bench:app` in the
@@ -35,7 +35,7 @@ This is what a calendar page or an API response does.
   lowerIsBetter
   digits="auto"
   bars={benchmarks.showWeek}
-  caption="ms per 1,000 requests. neramjs is 13× faster than Luxon, 17× faster than date-fns and 84× faster than Day.js."
+  caption="ms per 1,000 requests. neramjs is 13× faster than Luxon, 17× faster than date-fns and 85× faster than Day.js."
 />
 
 ### Book a time
@@ -49,7 +49,7 @@ stores it as UTC, and checks the weekday.
   lowerIsBetter
   digits="auto"
   bars={benchmarks.book}
-  caption="ms per 1,000 requests. neramjs is 10× faster than date-fns, 11× faster than Luxon and 14× faster than Day.js."
+  caption="ms per 1,000 requests. neramjs is 10× faster than date-fns, 12× faster than Luxon and 14× faster than Day.js."
 />
 
 ### A day's free slots
@@ -64,7 +64,7 @@ bookings handled for you.
   lowerIsBetter
   digits="auto"
   bars={benchmarks.daySlots}
-  caption="ms per 1,000 requests. neramjs is 10× faster than Day.js, 36× faster than date-fns and 106× faster than Luxon."
+  caption="ms per 1,000 requests. neramjs is 10× faster than Day.js, 35× faster than date-fns and 106× faster than Luxon."
 />
 
 ### A weekly session for a year
@@ -79,7 +79,7 @@ sessions.
   lowerIsBetter
   digits="auto"
   bars={benchmarks.weeklySeries}
-  caption="ms per 1,000 requests. neramjs is 9.7× faster than date-fns and 12× faster than Luxon. Day.js is fast here but wrong for 45% of the sessions."
+  caption="ms per 1,000 requests. neramjs is 9.6× faster than date-fns and 12× faster than Luxon. Day.js is fast here but wrong for 45% of the sessions."
 />
 
 ## Correctness

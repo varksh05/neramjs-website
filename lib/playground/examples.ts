@@ -1,5 +1,13 @@
 /** The package an example shows, in the order the playground's picker lists them. */
-export const exampleGroups = ['neramjs', '@neramjs/recur', '@neramjs/cron', '@neramjs/slots'] as const;
+export const exampleGroups = [
+  'neramjs',
+  '@neramjs/recur',
+  '@neramjs/cron',
+  '@neramjs/slots',
+  '@neramjs/calendar',
+  '@neramjs/ical',
+  '@neramjs/natural',
+] as const;
 
 export interface Example {
   id: string;
@@ -213,6 +221,101 @@ console.log(clinic.check('2026-12-25T10:00', { now }).reason)
 
 // The next 3 free slots, shown in the visitor's zone
 console.log(clinic.slots('2026-12-08T12:30', { now, limit: 3, as: (d) => d.tz('Europe/London').format('ddd HH:mm z') }).map((s) => s.start))
+`,
+  },
+  {
+    id: 'intervals',
+    title: 'Intervals',
+    group: 'neramjs',
+    code: `import { neram } from 'neramjs'
+
+// A meeting, from 09:00 up to (not including) 10:30
+const meeting = neram.interval(neram.tz('2026-12-10 09:00', 'Asia/Kolkata'), neram.tz('2026-12-10 10:30', 'Asia/Kolkata'))
+console.log(meeting.format('ddd HH:mm'))
+console.log(meeting.length('minutes'), 'minutes')
+
+// Does it clash with a call from 10:00 to 11:00?
+const call = neram.interval(neram.tz('2026-12-10 10:00', 'Asia/Kolkata'), neram.tz('2026-12-10 11:00', 'Asia/Kolkata'))
+console.log(meeting.overlaps(call), meeting.intersection(call).format('HH:mm'))
+
+// Free time in a 09:00–17:00 day
+const day = neram.interval(neram.tz('2026-12-10 09:00', 'Asia/Kolkata'), neram.tz('2026-12-10 17:00', 'Asia/Kolkata'))
+console.log(day.difference(meeting, call).map((free) => free.format('HH:mm')))
+
+// Split it into 2-hour blocks
+console.log(day.splitBy({ hours: 2 }).map((block) => block.format('HH:mm')))
+`,
+  },
+  {
+    id: 'month-grid',
+    title: 'Month grid',
+    group: '@neramjs/calendar',
+    code: `import { monthGrid, zoneInfo } from '@neramjs/calendar'
+
+// December 2026 as a calendar, weeks starting on Monday (en-GB)
+const grid = monthGrid('2026-12-10', { zone: 'Europe/London', locale: 'en-GB' })
+console.log(grid.weekdays.map((d) => d.min).join(' '))
+for (const week of grid.weeks) {
+  console.log(week.map((d) => (d.inMonth ? String(d.day).padStart(2) : '  ')).join(' '))
+}
+
+// The same month in the US starts weeks on Sunday
+console.log(monthGrid('2026-12-10', { zone: 'America/New_York', locale: 'en-US' }).weekdays[0].name)
+
+// When do London's clocks change next?
+const london = zoneInfo('Europe/London', '2026-12-10')
+console.log(london.offsetText, london.abbreviation, london.usesDST)
+console.log(london.next.at.format('YYYY-MM-DD HH:mm'), london.next.offsetBefore, '→', london.next.offsetAfter)
+`,
+  },
+  {
+    id: 'ics',
+    title: '.ics files',
+    group: '@neramjs/ical',
+    code: `import { parseICS, toICS, occurrences } from '@neramjs/ical'
+
+// An event exported from Outlook, with a Windows time-zone name
+const file = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'BEGIN:VEVENT',
+  'UID:standup@example.com',
+  'DTSTART;TZID=India Standard Time:20261207T093000',
+  'DTEND;TZID=India Standard Time:20261207T094500',
+  'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=6',
+  'SUMMARY:Standup',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\\r\\n')
+
+const cal = parseICS(file)
+const standup = cal.events[0]
+console.log(standup.summary, standup.zone, standup.start.format('ddd HH:mm'))
+console.log(occurrences(standup, '2026-12-01', '2027-01-01').map((o) => o.start.format('ddd D MMM')))
+
+// Write an event for "Add to calendar", in the organiser's zone
+const launch = { uid: 'demo-1', summary: 'Launch', zone: 'Europe/London', start: '2026-12-15 15:00', end: '2026-12-15 16:00' }
+console.log(toICS({ events: [launch] }, { now: '2026-12-10T00:00:00Z' }))
+`,
+  },
+  {
+    id: 'natural',
+    title: 'Dates in plain words',
+    group: '@neramjs/natural',
+    code: `import { parseDate, findDates } from '@neramjs/natural'
+
+// Fixed so the output is the same every day; leave ref out to use now
+const opts = { ref: '2026-12-10 09:00', zone: 'Asia/Kolkata', locale: 'en-GB' }
+
+for (const text of ['tomorrow at 3pm', 'next mon', 'in 2 hours', 'fri 2-4pm', 'end of month', '03/04']) {
+  const r = parseDate(text, opts)
+  const when = r.date ? r.date.format('ddd D MMM HH:mm') : r.interval.format('ddd D MMM HH:mm')
+  console.log(text.padEnd(16), when, r.ambiguous ? '(ambiguous)' : '')
+}
+
+// Every date in a message, with where it is
+const msg = 'Lunch with Meena tomorrow at 1pm, then call Sam next friday at 9'
+console.log(findDates(msg, opts).map((r) => [r.text, r.index, r.ambiguous]))
 `,
   },
 ];

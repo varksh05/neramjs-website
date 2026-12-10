@@ -73,7 +73,7 @@ const packages = [
   {
     name: 'neramjs',
     icon: 'Clock' as IconName,
-    size: '14.2 KB',
+    size: '17.1 KB',
     body: 'Dates, time zones, formatting, durations and business days. Everything else builds on it.',
     href: '/docs',
   },
@@ -125,13 +125,13 @@ const packages = [
 const stats = [
   {
     icon: FlashIcon,
-    value: 84,
+    value: 85,
     suffix: '×',
     label: 'faster than Day.js at showing a week of appointments. 17× faster than date-fns, 13× than Luxon.',
   },
   {
     icon: Package01Icon,
-    value: 14.2,
+    value: 17.1,
     decimals: 1,
     suffix: ' KB',
     label: 'gzipped, with no dependencies and no locale files to import',
@@ -429,7 +429,7 @@ export default function HomePage() {
                 <th scope="row" className="p-4 text-start font-medium">
                   Size, gzipped
                 </th>
-                <td className="bg-fd-primary/5 p-4 tabular-nums">14.2 KB</td>
+                <td className="bg-fd-primary/5 p-4 tabular-nums">17.1 KB</td>
                 <td className="p-4 tabular-nums text-fd-muted-foreground">22.0 KB</td>
                 <td className="p-4 tabular-nums text-fd-muted-foreground">5.0 KB</td>
                 <td className="p-4 tabular-nums text-fd-muted-foreground">7.2 KB</td>

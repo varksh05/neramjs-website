@@ -12,6 +12,10 @@ import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { appName, getPageImageUrl, ogImageVersion } from '@/lib/shared';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { runnableBlocks } from '@/lib/runnable';
+import { RunnablePre } from '@/components/run-code';
 
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
@@ -19,6 +23,8 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   if (!page) notFound();
 
   const MDX = page.data.body;
+  // Code blocks the reader can run: the same ones scripts/check-examples.mjs runs
+  const runnables = runnableBlocks(readFileSync(join(process.cwd(), 'content', 'docs', page.path), 'utf8'));
   const markdownUrl = `/llms.mdx${page.url}.md`;
 
   return (
@@ -34,6 +40,9 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
           components={getMDXComponents({
             // this allows you to link to other pages with relative file paths
             a: createRelativeLink(source, page),
+            ...(runnables.length > 0 && {
+              pre: (props: React.ComponentProps<'pre'>) => <RunnablePre {...props} runnables={runnables} />,
+            }),
           })}
         />
       </DocsBody>
