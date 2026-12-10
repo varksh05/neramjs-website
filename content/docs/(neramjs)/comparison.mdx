@@ -17,6 +17,10 @@ Compared with Luxon 3.7, Day.js 1.11 (with its `utc` and `timezone` plugins) and
 | Repeat rules (RFC 5545) | `@neramjs/recur` | – | – | – |
 | Cron | `@neramjs/cron` | – | – | – |
 | Booking slots | `@neramjs/slots` | – | – | – |
+| Month calendar grids | `@neramjs/calendar` | – | – | – |
+| Calendar files (`.ics`) | `@neramjs/ical` | – | – | – |
+| Dates in plain words | `@neramjs/natural` | – | – | – |
+| Intervals | built in | built in (`Interval`) | – | functions (`areIntervalsOverlapping`, …) |
 | Business days | built in, locale weekends | – | – | Sat–Sun only |
 
 The weekly series row comes from the [booking-app benchmark](/docs/benchmarks#correctness): Day.js keeps the UTC
@@ -41,8 +45,12 @@ each plugin and date-fns with each function you import. The optional packages ad
 | `@neramjs/cron` | 2.6 KB |
 | `@neramjs/slots`, `createSlotEngine` only | 11.1 KB |
 | `@neramjs/slots`, every export | 14.5 KB |
+| `@neramjs/calendar` | 1.4 KB |
+| `@neramjs/ical`, on top of recur and calendar | 8.3 KB |
+| `@neramjs/natural` | 4.6 KB |
 
-Measured with neramjs 0.5.0, `@neramjs/recur` 0.3.4, `@neramjs/cron` 0.3.4 and `@neramjs/slots` 0.3.3, each bundled with
+Measured with neramjs 0.5.0, `@neramjs/recur` 0.3.4, `@neramjs/cron` 0.3.4, `@neramjs/slots` 0.3.3 and the 0.1.0
+releases of calendar, ical and natural, each bundled with
 `neramjs` minus `neramjs` alone.
 
 Day.js has the smallest core and the largest plugin ecosystem; date-fns tree-shakes per function; Luxon is a

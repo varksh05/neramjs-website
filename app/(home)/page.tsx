@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn';
 import Link from 'next/link';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -101,21 +102,21 @@ const packages = [
   {
     name: '@neramjs/calendar',
     icon: 'Calendar' as IconName,
-    size: '+1.8 KB',
+    size: '+1.4 KB',
     body: 'Month grids for calendar UIs in any zone and locale, and when a zone\'s clocks change next.',
     href: '/docs/calendar',
   },
   {
     name: '@neramjs/ical',
     icon: 'Download' as IconName,
-    size: '+9.3 KB',
+    size: '+8.3 KB',
     body: 'Read and write .ics files from Google Calendar, Outlook and Apple Calendar, repeats and Windows zone names included.',
     href: '/docs/ical',
   },
   {
     name: '@neramjs/natural',
     icon: 'Text' as IconName,
-    size: '+5.2 KB',
+    size: '+4.6 KB',
     body: 'Dates in plain words, like "tomorrow at 3pm" or "fri 2–4pm", with the words matched and whether they were ambiguous.',
     href: '/docs/natural',
   },
@@ -165,6 +166,22 @@ const comparison: { feature: string; cells: [Support, string][] }[] = [
   {
     feature: 'Booking slots',
     cells: [['yes', '@neramjs/slots'], ['no', '–'], ['no', '–'], ['no', '–']],
+  },
+  {
+    feature: 'Month calendar grids',
+    cells: [['yes', '@neramjs/calendar'], ['no', '–'], ['no', '–'], ['no', '–']],
+  },
+  {
+    feature: 'Calendar files (.ics)',
+    cells: [['yes', '@neramjs/ical'], ['no', '–'], ['no', '–'], ['no', '–']],
+  },
+  {
+    feature: 'Dates in plain words',
+    cells: [['yes', '@neramjs/natural'], ['no', '–'], ['no', '–'], ['no', '–']],
+  },
+  {
+    feature: 'Intervals',
+    cells: [['yes', 'built in'], ['yes', 'built in'], ['no', '–'], ['partial', 'functions']],
   },
   {
     feature: 'Business days',
@@ -337,12 +354,15 @@ export default function HomePage() {
 
       <section className="mx-auto w-full max-w-6xl px-6 pb-20" aria-labelledby="packages-heading">
         <SectionHeading id="packages-heading" eyebrow="Packages" title="Add only what your app needs" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          {packages.map((p) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {packages.map((p, i) => (
             <Link
               key={p.name}
               href={p.href}
-              className="group flex flex-col rounded-2xl border bg-fd-card p-6 transition-colors hover:border-fd-primary/50 hover:bg-fd-accent"
+              className={cn(
+                'group flex flex-col rounded-2xl border bg-fd-card p-6 transition-colors hover:border-fd-primary/50 hover:bg-fd-accent',
+                i === 0 && 'sm:col-span-2 lg:col-span-3',
+              )}
             >
               <div className="mb-4 flex items-center justify-between gap-2">
                 <span className="inline-flex rounded-lg border bg-fd-background p-2 text-fd-primary">
@@ -368,12 +388,22 @@ export default function HomePage() {
           steps={[
             { label: 'neramjs', note: 'dates, time zones, formatting. Required by every package.' },
             [
-              { label: '@neramjs/recur', note: 'repeat rules: when events happen' },
-              { label: '@neramjs/cron', note: 'cron: when jobs run' },
-              { label: '@neramjs/slots', note: 'bookable times; can use recur for repeat rules' },
-              { label: '@neramjs/calendar', note: 'month grids and zone clock changes' },
-              { label: '@neramjs/ical', note: '.ics files, built on recur and calendar' },
-              { label: '@neramjs/natural', note: 'dates in plain words' },
+              {
+                group: 'Scheduling',
+                items: [
+                  { label: '@neramjs/recur', note: 'when events repeat' },
+                  { label: '@neramjs/cron', note: 'when jobs run' },
+                  { label: '@neramjs/slots', note: 'bookable times' },
+                ],
+              },
+              {
+                group: 'Calendars',
+                items: [
+                  { label: '@neramjs/calendar', note: 'month grids, clock changes' },
+                  { label: '@neramjs/ical', note: '.ics files, uses recur' },
+                  { label: '@neramjs/natural', note: 'dates in plain words' },
+                ],
+              },
             ],
             { label: 'Your app', note: 'storage, jobs, payments', muted: true },
           ]}

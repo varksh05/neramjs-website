@@ -1,9 +1,27 @@
 import { cn } from '@/lib/cn';
 
-/** One box, or several boxes stacked in one column (things that happen side by side). */
-export type FlowStep = string | { label: string; note?: string; muted?: boolean } | FlowStep[];
+type FlowBox = string | { label: string; note?: string; muted?: boolean };
+/** A titled panel of boxes laid out in a row of up to three (on wide screens). */
+type FlowGroup = { group: string; items: FlowBox[] };
+/** One box, or several boxes or groups stacked in one column (things that happen side by side). */
+export type FlowStep = FlowBox | FlowGroup | (FlowBox | FlowGroup)[];
 
-function Box({ step }: { step: Exclude<FlowStep, FlowStep[]> }) {
+const isGroup = (s: unknown): s is FlowGroup => typeof s === 'object' && s !== null && 'group' in s;
+
+function Group({ group }: { group: FlowGroup }) {
+  return (
+    <div className="rounded-lg border border-dashed p-2">
+      <div className="mb-1.5 px-1 text-xs font-medium text-fd-muted-foreground">{group.group}</div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {group.items.map((s, i) => (
+          <Box key={i} step={s} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Box({ step }: { step: FlowBox }) {
   const { label, note, muted } = typeof step === 'string' ? { label: step, note: undefined, muted: false } : step;
   return (
     <div
@@ -29,7 +47,13 @@ export function Flow({ title, steps, caption }: { title?: string; steps: FlowSte
       {title && <figcaption className="mb-3 font-medium text-fd-foreground">{title}</figcaption>}
       <ol className="flex flex-col items-stretch gap-2 md:flex-row md:items-center">
         {steps.map((step, i) => (
-          <li key={i} className="flex flex-col items-stretch gap-2 md:flex-1 md:flex-row md:items-center">
+          <li
+            key={i}
+            className={cn(
+              'flex flex-col items-stretch gap-2 md:flex-row md:items-center',
+              (Array.isArray(step) ? step : [step]).some(isGroup) ? 'md:flex-[3]' : 'md:flex-1',
+            )}
+          >
             {i > 0 && (
               <span aria-hidden className="self-center text-fd-muted-foreground">
                 <span className="md:hidden">↓</span>
@@ -38,7 +62,7 @@ export function Flow({ title, steps, caption }: { title?: string; steps: FlowSte
             )}
             <div className="flex flex-1 flex-col gap-2">
               {(Array.isArray(step) ? step : [step]).map((s, j) =>
-                Array.isArray(s) ? null : <Box key={j} step={s} />,
+                isGroup(s) ? <Group key={j} group={s} /> : <Box key={j} step={s} />,
               )}
             </div>
           </li>
