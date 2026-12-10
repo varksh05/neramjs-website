@@ -1,0 +1,15 @@
+{
+  "title": "@neramjs/calendar",
+  "icon": "Calendar",
+  "root": true,
+  "pages": [
+    "---Getting started---",
+    "index",
+    "---Guides---",
+    "month-grid",
+    "zones",
+    "---Reference---",
+    "api",
+    "changelog"
+  ]
+}

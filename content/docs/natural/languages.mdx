@@ -1,0 +1,55 @@
+---
+icon: Translate
+title: Languages
+description: English is built in. A language is an object with a find() method, so more can be added.
+---
+
+The package has English (`en`). Numeric dates follow the locale you pass, so `en-GB`, `en-IN` and `en-AU` read
+03/04 as 3 April, and `en-US` as 4 March.
+
+## Adding a language
+
+A `Language` is `{ code, find(text, context) }`. `find` returns results like the built-in ones. The `Context` does
+the date work every language shares, in the right zone and locale, so a language only has to read its words:
+
+| `Context` member | Gives |
+|---|---|
+| `ref` | the reference date, in the zone and locale |
+| `day(n)` | the start of today plus `n` days |
+| `weekday(dow, mode)` | `'coming'`, `'after'`, `'next'` or `'last'` weekday, with `ambiguous` |
+| `period(unit, offset)` | this, next or last `'week'`, `'month'` or `'year'`, as an `Interval` |
+| `weekendRange(offset)` | this or next weekend, as an `Interval` |
+| `date(month, day, year?)` | a calendar date; without a year, the next one |
+| `at(day, hour, minute)` | a clock time on a day |
+| `nextTime(hour, minute)` | a time today, or tomorrow once it has passed |
+| `weekStart`, `weekend`, `forward`, `dateOrder` | the settings |
+
+`hour24(h, meridiem)` turns a spoken hour into a 24-hour one, with the same am/pm rules as English.
+
+A sketch of Tamil, which reads "naalai" (tomorrow) and "nettru" (yesterday):
+
+```js
+import { parseDate, en } from '@neramjs/natural'
+
+const WORDS = { naalai: 1, 'நாளை': 1, nettru: -1, 'நேற்று': -1, indru: 0, 'இன்று': 0 }
+
+const ta = {
+  code: 'ta',
+  find(text, ctx) {
+    const out = []
+    for (const [word, n] of Object.entries(WORDS)) {
+      const index = text.indexOf(word)
+      if (index >= 0) out.push({ text: word, index, date: ctx.day(n), grain: 'day', ambiguous: false })
+    }
+    return out.sort((a, b) => a.index - b.index)
+  },
+}
+
+const opts = { ref: '2026-12-10 09:00', zone: 'Asia/Kolkata', language: ta }
+parseDate('நாளை சந்திப்போம்', opts).date.format('YYYY-MM-DD') // → '2026-12-11'
+parseDate('naalai paarkalaam', opts).text                     // → 'naalai'
+en.code                                                        // → 'en'
+```
+
+A full Tamil language, with its word order ("நாளை காலை 9 மணிக்கு"), is the next one planned. Contributions of
+other languages are welcome.

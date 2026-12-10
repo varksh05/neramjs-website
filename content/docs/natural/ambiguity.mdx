@@ -1,0 +1,48 @@
+---
+icon: Alert
+title: Ambiguity
+description: Which phrases have more than one reading, which one is picked, and how to ask the user.
+---
+
+Some phrases mean different things to different people. `@neramjs/natural` picks the most common reading and sets
+`ambiguous: true`, so your app can confirm it ("Friday 18 December?") instead of guessing silently.
+
+| Phrase | Picked | The other reading |
+|---|---|---|
+| "next friday" (said on a Thursday) | Friday of next week | tomorrow |
+| "at 9", "fri 2-4" (no am or pm) | 8–11 as am, 1–7 as pm | the other half of the day |
+| "midnight" | the end of the day | the start of it |
+| "03/04" | the locale's order: 3 April for `en-GB` | 4 March |
+| "next weekend" | the weekend of next week | the coming one |
+| "friday, dec 14" (14 December is a Monday) | the date | the weekday |
+
+"next friday" is ambiguous only when the two readings differ: said on a Monday, the coming Friday is in this week,
+so they do; for "next mon" said on a Thursday they don't.
+
+```js
+import { parseDate } from '@neramjs/natural'
+
+const opts = { ref: '2026-12-10 09:00', zone: 'UTC', locale: 'en-GB' } // Thursday
+
+parseDate('next friday', opts).ambiguous   // → true
+parseDate('next mon', opts).ambiguous      // → false
+parseDate('at 9', opts).ambiguous          // → true
+parseDate('at 9am', opts).ambiguous        // → false
+parseDate('03/04', opts).date.format('D MMMM') // → '3 April'
+parseDate('03/04', { ...opts, locale: 'en-US' }).date.format('D MMMM') // → '4 March'
+```
+
+## Asking the user
+
+```js title="confirm.js"
+import { parseDate } from '@neramjs/natural'
+
+export function understand(text, user) {
+  const r = parseDate(text, { zone: user.tz, locale: user.locale })
+  if (!r) return { ok: false }
+  const when = r.date ?? r.interval.start
+  return { ok: true, when, confirm: r.ambiguous ? `Did you mean ${when.format('dddd D MMMM [at] HH:mm')}?` : null }
+}
+```
+
+Pass `ref` on the server when you check text a user typed earlier, so "tomorrow" means the day after they typed it.

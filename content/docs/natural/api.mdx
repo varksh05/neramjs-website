@@ -1,0 +1,52 @@
+---
+icon: Api
+title: API
+description: Every function, option and type in @neramjs/natural.
+---
+
+```ts
+import { parseDate, findDates, en, Context, hour24 } from '@neramjs/natural'
+import type { NaturalOptions, NaturalResult, Grain, Language, Meridiem } from '@neramjs/natural'
+```
+
+Requires `neramjs` 0.5 or later as a peer dependency.
+
+## `parseDate(text, options?)` and `findDates(text, options?)`
+
+```ts
+parseDate(text: string, options?: NaturalOptions): NaturalResult | null
+findDates(text: string, options?: NaturalOptions): NaturalResult[]
+```
+
+`findDates` returns every match in order; `parseDate` the first, or `null`. Throws `TypeError` when `text` isn't a
+string, and `RangeError` for an invalid `ref` or `weekStart`.
+
+### `NaturalOptions`
+
+| Option | Default | Meaning |
+|---|---|---|
+| `ref` | now | what "today" and "now" are. A `Neram` brings its zone and locale |
+| `zone` | the ref's zone if it is a `Neram`, else neram's default zone | zone of the results |
+| `locale` | the ref's locale | week start, weekend, and numeric date order (month first for `en`, `en-US`) |
+| `weekStart` | the locale's | 0 = Sunday … 6 = Saturday |
+| `forwardDate` | `true` | a time or date without a day or year that has passed means the next one |
+| `language` | `en` | a `Language` |
+
+### `NaturalResult`
+
+| Field | Type | Value |
+|---|---|---|
+| `text` | `string` | the words matched, as written |
+| `index` | `number` | where they start |
+| `date` | `Neram?` | a moment or the start of a day |
+| `interval` | `Interval?` | a range, end exclusive |
+| `grain` | `Grain` | `'instant'`, `'time'`, `'day'`, `'week'`, `'month'` or `'year'` |
+| `ambiguous` | `boolean` | another common reading exists: see [Ambiguity](/docs/natural/ambiguity) |
+
+Results are frozen. Exactly one of `date` and `interval` is set.
+
+## Languages
+
+`en` is the built-in English `Language`. `Language` is `{ code: string; find(text, ctx: Context): NaturalResult[] }`.
+`Context` is described on [Languages](/docs/natural/languages); `hour24(h, meridiem?)` returns
+`{ hour, ambiguous }` for a spoken hour, where `Meridiem` is `'am' | 'pm'`.

@@ -26,6 +26,9 @@ const SECTIONS = [
   { name: '@neramjs/recur', docs: 'recur', repoDir: 'packages/recur', what: '@neramjs/recur' },
   { name: '@neramjs/cron', docs: 'cron', repoDir: 'packages/cron', what: '@neramjs/cron' },
   { name: '@neramjs/slots', docs: 'slots', repoDir: 'packages/slots', what: '@neramjs/slots' },
+  { name: '@neramjs/calendar', docs: 'calendar', repoDir: 'packages/calendar', what: '@neramjs/calendar' },
+  { name: '@neramjs/ical', docs: 'ical', repoDir: 'packages/ical', what: '@neramjs/ical' },
+  { name: '@neramjs/natural', docs: 'natural', repoDir: 'packages/natural', what: '@neramjs/natural' },
 ]
 
 const require = createRequire(join(root, 'package.json'))

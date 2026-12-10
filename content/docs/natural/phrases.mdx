@@ -1,0 +1,115 @@
+---
+icon: Text
+title: Phrases
+description: Every kind of phrase @neramjs/natural understands, with examples.
+---
+
+All examples use the same reference: Thursday 10 December 2026, 09:00 in Kolkata, with `en-GB` (weeks start on
+Monday). `show()` prints a result in a short form.
+
+```js title="setup.js"
+import { parseDate } from '@neramjs/natural'
+
+const opts = { ref: '2026-12-10 09:00', zone: 'Asia/Kolkata', locale: 'en-GB' }
+const f = (d) => d.format('ddd D MMM HH:mm')
+const show = (text) => {
+  const r = parseDate(text, opts)
+  return r.date ? f(r.date) : `${f(r.interval.start)} → ${f(r.interval.end)}`
+}
+```
+
+## Days
+
+```js title="days.js"
+show('today')               // → 'Thu 10 Dec 00:00'
+show('tomorrow')            // → 'Fri 11 Dec 00:00'
+show('day after tomorrow')  // → 'Sat 12 Dec 00:00'
+show('friday')              // → 'Fri 11 Dec 00:00'
+show('next mon')            // → 'Mon 14 Dec 00:00'
+show('last friday')         // → 'Fri 4 Dec 00:00'
+show('coming thursday')     // → 'Thu 17 Dec 00:00'
+```
+
+A weekday alone, or with "this", is the next one, today included. "Coming" skips today. "Next" is the one in next
+week. A day is its start, with `grain: 'day'`.
+
+## Times
+
+```js title="times.js"
+show('3pm')                 // → 'Thu 10 Dec 15:00'
+show('15:45')               // → 'Thu 10 Dec 15:45'
+show('noon')                // → 'Thu 10 Dec 12:00'
+show('8am')                 // → 'Fri 11 Dec 08:00'
+show('tomorrow at 3pm')     // → 'Fri 11 Dec 15:00'
+show('3pm tomorrow')        // → 'Fri 11 Dec 15:00'
+show('tonight at 9')        // → 'Thu 10 Dec 21:00'
+show('tomorrow morning')    // → 'Fri 11 Dec 09:00'
+show('sat evening')         // → 'Sat 12 Dec 18:00'
+```
+
+A time with no day is today, or tomorrow once it has passed: "8am" said at 09:00 is tomorrow. Turn that off with
+`forwardDate: false`. Parts of the day are morning 09:00, afternoon 14:00, evening 18:00 and night 20:00.
+
+## Relative
+
+```js title="relative.js"
+show('in 3 days')           // → 'Sun 13 Dec 00:00'
+show('in two weeks at 5pm') // → 'Thu 24 Dec 17:00'
+show('3 days ago')          // → 'Mon 7 Dec 00:00'
+show('in 2 hours')          // → 'Thu 10 Dec 11:00'
+show('in half an hour')     // → 'Thu 10 Dec 09:30'
+show('a fortnight from now') // → 'Thu 24 Dec 00:00'
+```
+
+Minutes and hours count from `ref` (`grain: 'instant'`); days and longer give the day.
+
+## Calendar dates
+
+```js title="dates.js"
+show('dec 25')              // → 'Fri 25 Dec 00:00'
+show('25th of December at 6pm') // → 'Fri 25 Dec 18:00'
+show('jan 5')               // → 'Tue 5 Jan 00:00'
+show('the 15th')            // → 'Tue 15 Dec 00:00'
+show('03/04/2027')          // → 'Sat 3 Apr 00:00'
+show('2026-12-25 at 14:30') // → 'Fri 25 Dec 14:30'
+```
+
+A date without a year is the next one: "jan 5" is in 2027. Numeric dates follow the locale: day first for `en-GB`,
+month first for `en-US`.
+
+## Periods and edges
+
+```js title="periods.js"
+show('next week')           // → 'Mon 14 Dec 00:00 → Mon 21 Dec 00:00'
+show('this weekend')        // → 'Sat 12 Dec 00:00 → Mon 14 Dec 00:00'
+show('next month')          // → 'Fri 1 Jan 00:00 → Mon 1 Feb 00:00'
+show('in march')            // → 'Mon 1 Mar 00:00 → Thu 1 Apr 00:00'
+show('end of month')        // → 'Thu 31 Dec 00:00'
+show('start of next week')  // → 'Mon 14 Dec 00:00'
+```
+
+Weeks and weekends follow the locale: the weekend is Friday and Saturday for `ar-EG`.
+
+## Ranges
+
+```js title="ranges.js"
+show('fri 2–4pm')                  // → 'Fri 11 Dec 14:00 → Fri 11 Dec 16:00'
+show('11-1pm')                     // → 'Thu 10 Dec 11:00 → Thu 10 Dec 13:00'
+show('10pm-2am')                   // → 'Thu 10 Dec 22:00 → Fri 11 Dec 02:00'
+show('between 2 and 4pm tomorrow') // → 'Fri 11 Dec 14:00 → Fri 11 Dec 16:00'
+show('mon to wed')                 // → 'Mon 14 Dec 00:00 → Thu 17 Dec 00:00'
+show('dec 24-26')                  // → 'Thu 24 Dec 00:00 → Sun 27 Dec 00:00'
+```
+
+Ranges are [intervals](/docs/intervals) with an exclusive end, so "mon to wed" ends at the start of Thursday.
+
+## In sentences
+
+`findDates()` returns every match, in order. Words that only look like dates are left alone:
+
+```js
+import { findDates } from '@neramjs/natural'
+
+const opts = { ref: '2026-12-10 09:00', zone: 'Asia/Kolkata' }
+findDates('May I bring 3 people? The sun is out, see you sat at 10am', opts).map((r) => r.text) // → ['sat at 10am']
+```

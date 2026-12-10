@@ -1,0 +1,16 @@
+{
+  "title": "@neramjs/natural",
+  "icon": "Text",
+  "root": true,
+  "pages": [
+    "---Getting started---",
+    "index",
+    "---Guides---",
+    "phrases",
+    "ambiguity",
+    "languages",
+    "---Reference---",
+    "api",
+    "changelog"
+  ]
+}

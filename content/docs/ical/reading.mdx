@@ -1,0 +1,132 @@
+---
+icon: Download
+title: Reading files
+description: Turn an .ics file into events with neramjs dates, repeat rules and changed occurrences.
+---
+
+`parseICS(text)` returns the calendar's name and zone, its events, and a list of warnings.
+
+```js
+import { parseICS } from '@neramjs/ical'
+
+const text = `BEGIN:VCALENDAR
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+X-WR-CALNAME:Team
+X-WR-TIMEZONE:Asia/Kolkata
+BEGIN:VEVENT
+UID:review@example.com
+DTSTART:20261210T043000Z
+DTEND:20261210T053000Z
+SUMMARY:Design review\\, round 2
+LOCATION:Room 4\; 2nd floor
+ORGANIZER;CN=Priya Raman:mailto:priya@example.com
+ATTENDEE;CN=Sam;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:sam@example.com
+X-GOOGLE-CONFERENCE:https://meet.example.com/abc
+END:VEVENT
+BEGIN:VEVENT
+UID:holiday@example.com
+DTSTART;VALUE=DATE:20261225
+DTEND;VALUE=DATE:20261227
+SUMMARY:Office closed
+END:VEVENT
+END:VCALENDAR`
+
+const cal = parseICS(text)
+cal.name              // → 'Team'
+cal.zone              // → 'Asia/Kolkata'
+cal.warnings          // → []
+
+const [review, holiday] = cal.events
+review.summary        // → 'Design review, round 2'
+review.location       // → 'Room 4; 2nd floor'
+review.zone           // → 'UTC'
+review.end.diff(review.start, 'minute') // → 60
+review.organizer      // → { email: 'priya@example.com', name: 'Priya Raman' }
+review.attendees[0]   // → { email: 'sam@example.com', name: 'Sam', status: 'NEEDS-ACTION', rsvp: true }
+review.properties     // → [{ name: 'X-GOOGLE-CONFERENCE', params: {}, value: 'https://meet.example.com/abc' }]
+
+holiday.allDay        // → true
+holiday.start.format('YYYY-MM-DD') // → '2026-12-25'
+holiday.end.format('YYYY-MM-DD')   // → '2026-12-27'
+```
+
+Text values are unescaped, and `end` is always set: from `DTEND`, from `DURATION`, or the start (the next day for
+all-day events). All-day dates are in the calendar's zone (`X-WR-TIMEZONE`), or in `{ zone }` if you pass it.
+Properties the package doesn't read, like `X-…` extensions, stay in `properties` and are written back by `toICS()`.
+
+## Repeating events
+
+`RRULE`, `EXDATE` and `RDATE` become `event.rrule`, an [`@neramjs/recur`](/docs/recur) rule. `occurrences(event, from,
+to)` lists the occurrences that overlap a range; `expand(calendar, from, to)` does it for every event, in start order.
+
+A VEVENT with the same `UID` and a `RECURRENCE-ID` changes one occurrence. It is kept in `event.exceptions`. If it
+moves the occurrence, the rule gets a recur move, which keeps the link to the occurrence it replaces (unlike the
+`EXDATE` + `RDATE` pair RFC 5545 would need). If it is cancelled, the occurrence is left out.
+
+```js
+import { parseICS, occurrences } from '@neramjs/ical'
+
+const cal = parseICS(`BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:standup
+DTSTART;TZID=Europe/London:20261207T093000
+DTEND;TZID=Europe/London:20261207T094500
+RRULE:FREQ=DAILY;COUNT=5
+SUMMARY:Standup
+END:VEVENT
+BEGIN:VEVENT
+UID:standup
+RECURRENCE-ID;TZID=Europe/London:20261209T093000
+DTSTART;TZID=Europe/London:20261209T110000
+DTEND;TZID=Europe/London:20261209T113000
+SUMMARY:Standup (after the all-hands)
+END:VEVENT
+BEGIN:VEVENT
+UID:standup
+RECURRENCE-ID;TZID=Europe/London:20261210T093000
+DTSTART;TZID=Europe/London:20261210T093000
+STATUS:CANCELLED
+END:VEVENT
+END:VCALENDAR`)
+
+const standup = cal.events[0]
+standup.exceptions.length // → 2
+
+occurrences(standup, '2026-12-01', '2027-01-01').map((o) => `${o.start.format('ddd HH:mm')}-${o.end.format('HH:mm')} ${o.event.summary}`)
+// → ['Mon 09:30-09:45 Standup', 'Tue 09:30-09:45 Standup', 'Wed 11:00-11:30 Standup (after the all-hands)', 'Fri 09:30-09:45 Standup']
+
+standup.rrule.toJSON().overrides
+// → [{ original: '2026-12-09T09:30:00+00:00[Europe/London]', start: '2026-12-09T11:00:00+00:00[Europe/London]', duration: 'PT30M' }]
+```
+
+Each occurrence has `start`, `end`, `event` (the event, or the changed occurrence's own VEVENT) and, for repeating
+events, `recurrenceId`: the original start, which identifies the occurrence when you store a reply or a change.
+
+## Warnings instead of errors
+
+Calendar files come from many programs, and some are broken. `parseICS()` reads what it can and lists the rest:
+
+```js
+import { parseICS } from '@neramjs/ical'
+
+const cal = parseICS(`BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:a
+SUMMARY:No start
+END:VEVENT
+BEGIN:VEVENT
+UID:b
+DTSTART;TZID=Mars/Olympus:20261210T090000
+SUMMARY:Unknown zone
+END:VEVENT
+BEGIN:VTODO
+UID:c
+END:VTODO
+END:VCALENDAR`, { zone: 'UTC' })
+
+cal.events.map((e) => e.summary) // → ['Unknown zone']
+cal.warnings
+// → ['event "a" has no valid DTSTART and was skipped', 'unknown time zone "Mars/Olympus"; its times were read in UTC', '1 VTODO, VJOURNAL or VFREEBUSY component was skipped; this version reads VEVENT only']
+```
+
+`parseICS()` throws only when it isn't given a string.

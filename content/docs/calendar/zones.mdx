@@ -1,0 +1,78 @@
+---
+icon: TimeZone
+title: Zones and clock changes
+description: A zone's offset, daylight saving, and when its clocks change.
+---
+
+Offsets and daylight-saving dates come from the time-zone database built into the runtime, read through neramjs.
+See [Where each answer comes from](/docs/backend-and-frontend#where-each-answer-comes-from).
+
+## `zoneInfo(zone, at?)`
+
+Facts about a zone at an instant (default: now).
+
+```js
+import { zoneInfo } from '@neramjs/calendar'
+
+const paris = zoneInfo('Europe/Paris', '2026-07-01T12:00:00Z')
+paris.offset          // → 120
+paris.offsetText      // → '+02:00'
+paris.isDST           // → true
+paris.usesDST         // → true
+paris.standardOffset  // → 60
+paris.daylightOffset  // → 120
+paris.next.wallBefore // → '2026-10-25T03:00:00'
+paris.next.direction  // → 'back'
+
+const india = zoneInfo('Asia/Calcutta', '2026-12-10')
+india.zone            // → 'Asia/Kolkata'
+india.usesDST         // → false
+india.next            // → null
+```
+
+`abbreviation` ("EST") and `name` ("Eastern Standard Time") are the runtime's `Intl` wording, so they can differ
+slightly between runtimes. Show them; don't compare them.
+
+`previous` and `next` look 2 years each way. Pass `{ searchYears }` for more or less.
+
+## `transitions(zone, from, to)`
+
+Every change of the zone's offset in `[from, to)`.
+
+```js
+import { transitions } from '@neramjs/calendar'
+
+transitions('America/New_York', '2026-01-01', '2027-01-01').map((t) => [t.wallBefore, t.wallAfter, t.direction])
+// → [['2026-03-08T02:00:00', '2026-03-08T03:00:00', 'forward'], ['2026-11-01T02:00:00', '2026-11-01T01:00:00', 'back']]
+
+// Half-hour changes, and a day that never happened: Samoa skipped 30 December 2011.
+transitions('Australia/Lord_Howe', '2026-01-01', '2027-01-01').map((t) => t.offsetAfter - t.offsetBefore) // → [-30, 30]
+transitions('Pacific/Apia', '2011-12-29', '2012-01-01')[0].wallAfter // → '2011-12-31T00:00:00'
+```
+
+Each transition has:
+
+| Field | Meaning |
+|---|---|
+| `at` | the first instant at the new offset, as a `Neram` in the zone |
+| `offsetBefore`, `offsetAfter` | minutes east of UTC |
+| `direction` | `'forward'` when clocks jump ahead (a gap in wall time), `'back'` when an hour repeats |
+| `wallBefore` | the clock reading the change happens at, by the old offset |
+| `wallAfter` | the reading right after it, by the new offset |
+
+Use them to warn users about times that don't exist or happen twice, or to explain why an event moved by an hour.
+
+## Checking input
+
+`isValidZone()` and `isValidLocale()` say whether neramjs accepts the value, without throwing. Use them for form
+fields and stored settings.
+
+```js
+import { isValidZone, isValidLocale } from '@neramjs/calendar'
+
+isValidZone('Asia/Kolkata')   // → true
+isValidZone('+05:30')         // → true
+isValidZone('Mars/Olympus')   // → false
+isValidLocale('ta')           // → true
+isValidLocale('not a locale') // → false
+```

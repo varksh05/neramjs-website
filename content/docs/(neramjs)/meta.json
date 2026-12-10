@@ -1,6 +1,5 @@
 {
   "title": "neramjs",
-  "description": "Dates, times and time zones",
   "icon": "Clock",
   "root": true,
   "pages": [

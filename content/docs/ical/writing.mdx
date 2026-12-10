@@ -1,0 +1,93 @@
+---
+icon: Code
+title: Writing files
+description: Turn events, repeat rules and moved occurrences into .ics text.
+---
+
+`toICS(events)` writes a calendar file: CRLF line endings, long lines folded at 75 octets without splitting a
+character, and text escaped. Times are written in each event's IANA zone.
+
+```js
+import { toICS } from '@neramjs/ical'
+
+const ics = toICS([
+  { uid: 'lunch-1', summary: 'Lunch, with Meena', start: '2026-12-10 13:00', zone: 'Asia/Kolkata', duration: 'PT1H' },
+  { uid: 'xmas', summary: 'Office closed', start: '2026-12-25', end: '2026-12-27', allDay: true },
+], { name: 'Team', now: '2026-12-10T00:00:00Z' })
+
+ics.split('\r\n').slice(0, 7)
+// → ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//neramjs//@neramjs/ical//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Team', 'BEGIN:VEVENT', 'UID:lunch-1']
+ics.includes('SUMMARY:Lunch\\, with Meena') // → true
+ics.includes('DTSTART;VALUE=DATE:20261225\r\nDTEND;VALUE=DATE:20261227') // → true
+```
+
+Give each event a stable `uid` so calendar apps update it instead of adding a copy; without one, a `uid` is made from
+the start and summary. `now` sets `DTSTAMP` for events without a `stamp`.
+
+## Times
+
+| Event | Written as |
+|---|---|
+| `allDay: true` | `DTSTART;VALUE=DATE:20261225` |
+| zone `'UTC'` | `DTSTART:20261210T100000Z` |
+| an IANA zone | `DTSTART;TZID=Asia/Kolkata:20261210T130000` |
+| a fixed offset like `'+05:30'` | converted to UTC, since iCalendar has no fixed-offset zones |
+| `floating: true` | `DTSTART:20261210T070000`: the same clock time everywhere |
+
+The zone is `zone`, or the start's zone when it is a `Neram`, or the calendar's `zone`, or neram's default zone.
+
+## Repeating events and moves
+
+`rrule` takes an `RRule` from [`@neramjs/recur`](/docs/recur), RRULE text, or `rrule()` options. Cancelled
+occurrences are written as `EXDATE`. Moved occurrences become their own VEVENT with a `RECURRENCE-ID`, which is how
+calendar apps expect them.
+
+```js
+import { rrule } from '@neramjs/recur'
+import { toICS, parseICS, expand } from '@neramjs/ical'
+
+const rule = rrule({
+  freq: 'daily', count: 4, dtstart: '2026-12-07 09:00', tz: 'Europe/Paris',
+  exdate: ['2026-12-08 09:00'],
+  overrides: [{ original: '2026-12-09 09:00', start: '2026-12-09 15:00' }],
+})
+const ics = toICS([{ uid: 'standup', summary: 'Standup', start: rule.dtstart, duration: 'PT15M', rrule: rule }], { now: '2026-12-01' })
+
+ics.match(/^(RRULE|EXDATE|RECURRENCE-ID)[^\r]*/gm)
+// → ['RRULE:FREQ=DAILY;COUNT=4', 'EXDATE;TZID=Europe/Paris:20261208T090000', 'RECURRENCE-ID;TZID=Europe/Paris:20261209T090000']
+
+expand(parseICS(ics), '2026-12-01', '2027-01-01').map((o) => o.start.format('DD HH:mm'))
+// → ['07 09:00', '09 15:00', '10 09:00']
+
+const gym = toICS([{ uid: 'gym', start: '2026-12-07 07:00', zone: 'UTC', duration: 'PT1H', rrule: 'FREQ=WEEKLY;BYDAY=MO,TH' }])
+gym.includes('RRULE:FREQ=WEEKLY;BYDAY=MO,TH') // → true
+```
+
+## Round trips
+
+Every event from `parseICS()` can be passed back to `toICS()`, so you can read a file, change it and write it:
+changed occurrences, attendees, categories and unknown properties are kept. Alarms (`VALARM`) are not.
+
+```js
+import { parseICS, toICS } from '@neramjs/ical'
+
+const cal = parseICS('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x\r\nDTSTART:20261210T090000Z\r\nSUMMARY:Old\r\nX-CUSTOM:kept\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n')
+cal.events[0].summary = 'New'
+const again = parseICS(toICS(cal))
+again.events[0].summary    // → 'New'
+again.events[0].properties // → [{ name: 'X-CUSTOM', params: {}, value: 'kept' }]
+```
+
+## Serving a feed
+
+Serve the file with the `text/calendar` content type so calendar apps can subscribe to it:
+
+```js title="feed.js"
+import { toICS } from '@neramjs/ical'
+
+export function feed(events) {
+  return new Response(toICS(events, { name: 'Bookings', vtimezone: true }), {
+    headers: { 'content-type': 'text/calendar; charset=utf-8' },
+  })
+}
+```

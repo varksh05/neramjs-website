@@ -8,12 +8,15 @@ description: Install neramjs and choose the imports you need.
 npm i neramjs
 ```
 
-Repeating events, cron and booking slots are optional packages. Install only the ones you use:
+Repeating events, cron, booking slots and the rest are optional packages. Install only the ones you use:
 
 ```bash
-npm i @neramjs/recur   # repeat rules (RFC 5545)
-npm i @neramjs/cron    # cron schedules
-npm i @neramjs/slots   # booking slots from opening hours
+npm i @neramjs/recur     # repeat rules (RFC 5545)
+npm i @neramjs/cron      # cron schedules
+npm i @neramjs/slots     # booking slots from opening hours
+npm i @neramjs/calendar  # month grids and time-zone facts
+npm i @neramjs/ical      # .ics files (installs recur and calendar too)
+npm i @neramjs/natural   # dates in plain words
 ```
 
 ## Imports
@@ -23,6 +26,9 @@ import { neram } from 'neramjs'                  // dates, time zones, locales, 
 import { rrule } from '@neramjs/recur'           // repeating events
 import { cron } from '@neramjs/cron'             // cron schedules
 import { createSlotEngine } from '@neramjs/slots' // booking slots
+import { monthGrid } from '@neramjs/calendar'     // month grids, zone facts
+import { parseICS } from '@neramjs/ical'          // .ics files
+import { parseDate } from '@neramjs/natural'      // dates in plain words
 ```
 
 | Import | Contents |

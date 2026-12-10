@@ -1,0 +1,62 @@
+---
+icon: TimeZone
+title: Time zones
+description: How TZIDs become IANA zones, floating times, and VTIMEZONE blocks.
+---
+
+## Reading: TZID to IANA
+
+Each `TZID` becomes an IANA zone neramjs can use, tried in this order:
+
+1. An IANA name or alias: `Europe/Paris`, `Asia/Calcutta` (read as `Asia/Kolkata`).
+2. An IANA name after a vendor prefix: `/mozilla.org/20050126_1/Europe/Berlin`.
+3. A Windows name, as Outlook and Exchange write them: `W. Europe Standard Time`, `India Standard Time`. The table
+   comes from Unicode CLDR.
+4. The IANA zone with the same offsets as the file's `VTIMEZONE` block, and the same month for the start of daylight
+   saving. A zone whose city is in the TZID is preferred. This adds a warning, since several zones can match.
+5. An offset in the name, like `(UTC+05:30) Chennai, Kolkata`, as a fixed offset, with a warning.
+
+`resolveZone(tzid)` runs steps 1 to 3 on its own:
+
+```js
+import { resolveZone } from '@neramjs/ical'
+
+resolveZone('Asia/Calcutta')                          // → 'Asia/Kolkata'
+resolveZone('/mozilla.org/20050126_1/Europe/Berlin')  // → 'Europe/Berlin'
+resolveZone('Pacific Standard Time')                  // → 'America/Los_Angeles'
+resolveZone('Nowhere Standard Time')                  // → undefined
+```
+
+A TZID nothing matches is read in the calendar's zone, with a warning.
+
+## Floating times
+
+A time with no `TZID` and no `Z` is "floating": the same clock time wherever you are, like an alarm. It is read in
+the calendar's `X-WR-TIMEZONE`, or the `zone` you pass, or neram's default zone, and the event has
+`floating: true`. Writing it back keeps it floating.
+
+```js
+import { parseICS } from '@neramjs/ical'
+
+const cal = parseICS('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:yoga\r\nDTSTART:20261212T070000\r\nEND:VEVENT\r\nEND:VCALENDAR', { zone: 'Asia/Tokyo' })
+cal.events[0].floating                 // → true
+cal.events[0].start.format('HH:mm Z')  // → '07:00 +09:00'
+```
+
+## Writing: VTIMEZONE
+
+`toICS()` writes IANA names in `TZID`. Google Calendar and Apple Calendar need nothing more, but RFC 5545 asks for a
+`VTIMEZONE` block per zone, and Outlook works best with one. Pass `{ vtimezone: true }`:
+
+```js
+import { toICS } from '@neramjs/ical'
+
+const ics = toICS([{ uid: 'a', start: '2026-12-10 09:00', zone: 'America/New_York' }], { vtimezone: true, now: '2026-12-10' })
+ics.slice(ics.indexOf('BEGIN:VTIMEZONE'), ics.indexOf('END:VTIMEZONE')).split('\r\n').slice(0, 8)
+// → ['BEGIN:VTIMEZONE', 'TZID:America/New_York', 'BEGIN:DAYLIGHT', 'DTSTART:20260308T020000', 'TZOFFSETFROM:-0500', 'TZOFFSETTO:-0400', 'TZNAME:EDT', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU']
+```
+
+When the zone's changes follow a yearly rule ("the second Sunday of March"), the block has that rule. When they
+don't, it lists each change from the first event's year for ten years. Zones without daylight saving get one
+`STANDARD` part. The changes come from [`@neramjs/calendar`](/docs/calendar/zones)'s `transitions()`, so they are
+the runtime's time-zone data.

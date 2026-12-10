@@ -5,7 +5,7 @@
  *   npm run check:examples                       (the published npm packages in package.json)
  *   NERAM_DIR=../neram npm run check:examples    (a local checkout's builds, before a release)
  *
- * Blocks that import @neramjs/recur, @neramjs/cron or @neramjs/slots run against that package. A block whose
+ * Blocks that import an @neramjs package (recur, cron, slots, calendar, ical, natural) run against that package. A block whose
  * package isn't installed (or built, with NERAM_DIR) is skipped and counted.
  *
  * A block with a title (```js title="server.js") is one file of a larger example. A titled block that starts with

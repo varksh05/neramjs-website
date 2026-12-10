@@ -1,0 +1,112 @@
+---
+icon: Api
+title: API
+description: Every function, option and field in @neramjs/ical.
+---
+
+```ts
+import { parseICS, toICS, occurrences, expand, resolveZone } from '@neramjs/ical'
+import type { ICalendar, ICalEvent, ICalPerson, ICalProperty, ICalendarInput, ICalEventInput, Occurrence, ParseOptions, ToICSOptions } from '@neramjs/ical'
+```
+
+Peer dependencies: `neramjs` 0.5, `@neramjs/recur` 0.3.4 and `@neramjs/calendar` 0.1 or later.
+
+## `parseICS(text, options?)`
+
+```ts
+parseICS(text: string, options?: { zone?: string }): ICalendar
+```
+
+`ParseOptions` is `{ zone?: string }`. Reads every `VEVENT`. Throws `TypeError` only when `text` isn't a string; problems in the content are listed in
+`warnings`. `zone` is used for floating times and all-day dates; default: the file's `X-WR-TIMEZONE`, then neram's
+default zone.
+
+### `ICalendar`
+
+| Field | Type | From |
+|---|---|---|
+| `prodId`, `version`, `method` | `string?` | `PRODID`, `VERSION`, `METHOD` |
+| `name`, `description` | `string?` | `X-WR-CALNAME`, `X-WR-CALDESC` |
+| `zone` | `string?` | `X-WR-TIMEZONE`, as an IANA zone |
+| `events` | `ICalEvent[]` | the events, without changed occurrences (those are in each event's `exceptions`) |
+| `properties` | `ICalProperty[]` | other calendar properties |
+| `warnings` | `string[]` | what was skipped or guessed |
+
+### `ICalEvent`
+
+| Field | Type | From |
+|---|---|---|
+| `uid` | `string` | `UID`; made up, with a warning, when missing |
+| `start`, `end` | `Neram` | `DTSTART`; `DTEND` or `DTSTART` + `DURATION`. `end` is exclusive |
+| `allDay` | `boolean` | `VALUE=DATE` |
+| `zone` | `string` | the start's IANA zone; `'UTC'` for times ending in `Z` |
+| `floating` | `boolean` | a time with no zone |
+| `summary`, `description`, `location`, `url` | `string?` | unescaped |
+| `status`, `transparency` | `string?` | `STATUS`, `TRANSP`, upper case |
+| `sequence` | `number?` | |
+| `created`, `lastModified`, `stamp` | `Neram?` | `CREATED`, `LAST-MODIFIED`, `DTSTAMP` |
+| `organizer` | `ICalPerson?` | |
+| `attendees` | `ICalPerson[]` | |
+| `categories` | `string[]` | every `CATEGORIES` line |
+| `rrule` | `RRule?` | `RRULE`, `EXDATE`, `RDATE` and the moves, as an `@neramjs/recur` rule |
+| `recurrenceId` | `Neram?` | on a changed occurrence |
+| `exceptions` | `ICalEvent[]` | changed and cancelled occurrences, by `recurrenceId` |
+| `properties` | `ICalProperty[]` | properties not listed here |
+
+`ICalPerson` is `{ email?, name?, role?, status?, rsvp? }` from the value and the `CN`, `ROLE`, `PARTSTAT` and `RSVP`
+parameters. `ICalProperty` is `{ name, params, value }` with the value still escaped.
+
+## `occurrences(event, from, to)` and `expand(calendar, from, to)`
+
+```ts
+occurrences(event: ICalEvent, from: NeramInput, to: NeramInput): Occurrence[]
+expand(calendar: ICalendar | ICalEvent[], from: NeramInput, to: NeramInput): Occurrence[]
+```
+
+The occurrences that overlap `[from, to)`, in start order, including ones that started before `from` and are still
+going. Changed occurrences use their own VEVENT; cancelled ones are left out. Throws `RangeError` for invalid dates.
+
+| `Occurrence` field | Type | Value |
+|---|---|---|
+| `start`, `end` | `Neram` | |
+| `event` | `ICalEvent` | the event, or the changed occurrence |
+| `recurrenceId` | `Neram?` | for repeating events: the occurrence's original start |
+
+## `toICS(calendar, options?)`
+
+```ts
+toICS(calendar: ICalendarInput | ICalEventInput[], options?: ToICSOptions): string
+```
+
+`ICalendarInput` is `{ events, prodId?, method?, name?, description?, zone?, properties? }`. Every `ICalendar` and
+`ICalEvent` is a valid input. `ICalEventInput` has the `ICalEvent` fields, all optional except
+`start`, plus:
+
+| Field | Meaning |
+|---|---|
+| `start`, `end` | any `NeramInput`, read in `zone` |
+| `duration` | instead of `end`: `'PT1H'`, `{ minutes: 30 }` |
+| `zone` | default: the start's zone if it is a `Neram`, else the calendar's `zone`, else neram's default zone |
+| `rrule` | an `RRule`, RRULE text, or `rrule()` options |
+| `exceptions` | changed occurrences to write with `RECURRENCE-ID`; moves in the rule without one get a copy of the event |
+
+### `ToICSOptions`
+
+| Option | Default | Meaning |
+|---|---|---|
+| `prodId` | `'-//neramjs//@neramjs/ical//EN'` | `PRODID` |
+| `name` | the calendar's | `X-WR-CALNAME` |
+| `method` | the calendar's | `METHOD`, e.g. `'PUBLISH'` |
+| `vtimezone` | `false` | add a `VTIMEZONE` block per zone used |
+| `now` | now | `DTSTAMP` for events without a `stamp` |
+
+Throws `RangeError` for an invalid start or end, or a bad rule.
+
+## `resolveZone(tzid)`
+
+```ts
+resolveZone(tzid: string): string | undefined
+```
+
+The IANA zone for an IANA name or alias, a name with a vendor prefix, or a Windows name. See
+[Time zones](/docs/ical/time-zones).

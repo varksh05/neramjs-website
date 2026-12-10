@@ -1,0 +1,62 @@
+---
+icon: Download
+title: iCalendar files
+description: Read and write .ics files from Google Calendar, Outlook and Apple Calendar, with neramjs dates.
+---
+
+```bash
+npm i neramjs @neramjs/recur @neramjs/calendar @neramjs/ical
+```
+
+`@neramjs/ical` reads iCalendar (`.ics`) files into events with neramjs dates, and writes them back. Repeating
+events become [`@neramjs/recur`](/docs/recur) rules, so you can list their occurrences in any range.
+
+```js
+import { parseICS, expand, toICS } from '@neramjs/ical'
+
+const text = [
+  'BEGIN:VCALENDAR',
+  'BEGIN:VEVENT',
+  'UID:standup@example.com',
+  'DTSTART;TZID=America/New_York:20261207T090000',
+  'DTEND;TZID=America/New_York:20261207T091500',
+  'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+  'SUMMARY:Standup',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n')
+
+const cal = parseICS(text)
+cal.events[0].start.format('YYYY-MM-DD HH:mm z') // → '2026-12-07 09:00 EST'
+
+expand(cal, '2026-12-07', '2026-12-12').map((o) => o.start.format('ddd HH:mm'))
+// → ['Mon 09:00', 'Wed 09:00', 'Fri 09:00']
+
+const ics = toICS([{ summary: 'Lunch', start: '2026-12-10 13:00', zone: 'Asia/Kolkata', duration: 'PT1H' }])
+ics.includes('DTSTART;TZID=Asia/Kolkata:20261210T130000') // → true
+```
+
+`@neramjs/recur` and `@neramjs/calendar` are peer dependencies; npm installs them for you.
+
+## What it solves
+
+- **Every exporter's quirks.** Folded lines, escaped text, quoted parameters, LF or CRLF, all-day dates, UTC, zoned
+  and floating times, `DURATION` instead of `DTEND`. Tested with files in the shape Google Calendar, Outlook and
+  Apple Calendar export.
+- **Repeating events.** `RRULE`, `EXDATE` and `RDATE`, and changed occurrences (`RECURRENCE-ID`): moved ones become
+  recur moves, cancelled ones exclusions, and `expand()` shows each changed occurrence's own title and time.
+- **Time zones.** `TZID`s become IANA names, including Outlook's Windows names (`W. Europe Standard Time`). Writing
+  uses IANA names, with `VTIMEZONE` blocks if you ask.
+- **Bad files.** `parseICS()` never throws on content. What it skips or guesses is listed in `warnings`.
+
+This version reads `VEVENT`s. `VTODO`, `VJOURNAL` and `VFREEBUSY` are skipped with a warning, and alarms (`VALARM`)
+are not kept.
+
+## Guides
+
+<Cards>
+  <Card icon={<Icon name="Download" />} title="Reading files" href="/docs/ical/reading" description="Events, repeats, changed occurrences and warnings." />
+  <Card icon={<Icon name="Code" />} title="Writing files" href="/docs/ical/writing" description="Events, rules and moves to .ics text." />
+  <Card icon={<Icon name="TimeZone" />} title="Time zones" href="/docs/ical/time-zones" description="TZID, Windows names, floating times and VTIMEZONE." />
+  <Card icon={<Icon name="Api" />} title="API" href="/docs/ical/api" description="Every function, option and field." />
+</Cards>

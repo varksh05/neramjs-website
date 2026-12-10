@@ -1,0 +1,48 @@
+---
+icon: Calendar
+title: Calendar grids and zones
+description: Month grids for calendar UIs, and a zone's offsets, daylight saving and next clock change.
+---
+
+```bash
+npm i neramjs @neramjs/calendar
+```
+
+`@neramjs/calendar` answers two questions neramjs core leaves out: how a month looks as a calendar, and what a time
+zone does over time.
+
+```js
+import { monthGrid, zoneInfo } from '@neramjs/calendar'
+
+const grid = monthGrid('2026-12-10', { locale: 'en-GB', zone: 'UTC', now: '2026-12-10' })
+
+grid.weekdays.map((w) => w.short)          // → ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+grid.weeks[0].map((d) => d.day)            // → [30, 1, 2, 3, 4, 5, 6]
+grid.days.find((d) => d.isToday).key       // → '2026-12-10'
+
+const ny = zoneInfo('America/New_York', '2026-12-10T12:00:00Z')
+ny.offsetText                              // → '-05:00'
+ny.next.wallBefore                         // → '2027-03-14T02:00:00'
+```
+
+This is the Calendar / Info API from the [roadmap](https://github.com/varksh05/neramjs/blob/main/ROADMAP.md),
+in its own package because neramjs core is at its size limit. It is about 1.8 KB gzipped and uses only the public
+neramjs API, so it needs `neramjs` 0.5 or later.
+
+## What it solves
+
+- **Calendar UIs.** A month as rows of 7 days, starting on the locale's first day of the week, with the days from
+  the months around it, today and weekends marked, and week numbers. Each day is an
+  [`Interval`](/docs/intervals), so a 23-hour daylight-saving day is 23 hours long.
+- **Time-zone facts.** The offset at an instant, whether daylight saving is on, the standard and daylight offsets,
+  and the previous and next clock change, with the wall-clock times either side.
+- **Checking input.** `isValidZone()` and `isValidLocale()` say whether neramjs accepts a zone or a locale,
+  without throwing.
+
+## Guides
+
+<Cards>
+  <Card icon={<Icon name="Calendar" />} title="Month grid" href="/docs/calendar/month-grid" description="Weeks × days for a calendar UI, in any zone and locale." />
+  <Card icon={<Icon name="TimeZone" />} title="Zones and clock changes" href="/docs/calendar/zones" description="Offsets, daylight saving and transitions." />
+  <Card icon={<Icon name="Api" />} title="API" href="/docs/calendar/api" description="Every function, option and field." />
+</Cards>

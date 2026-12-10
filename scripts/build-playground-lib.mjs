@@ -25,7 +25,10 @@ const tmp = mkdtempSync(join(tmpdir(), 'neram-playground-'))
 const compat = join(tmp, 'recur-compat.mjs')
 writeFileSync(compat, `export * from ${JSON.stringify(neram.recur)}\nexport { cron, Cron } from ${JSON.stringify(neram.cron)}\n`)
 await build({
-  entryPoints: { neramjs: neram.index, recur: neram.recur, cron: neram.cron, slots: neram.slots, 'recur-compat': compat },
+  entryPoints: {
+    neramjs: neram.index, recur: neram.recur, cron: neram.cron, slots: neram.slots,
+    calendar: neram.calendar, ical: neram.ical, natural: neram.natural, 'recur-compat': compat,
+  },
   bundle: true,
   splitting: true,
   format: 'esm',

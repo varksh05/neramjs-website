@@ -1,0 +1,16 @@
+{
+  "title": "@neramjs/ical",
+  "icon": "Download",
+  "root": true,
+  "pages": [
+    "---Getting started---",
+    "index",
+    "---Guides---",
+    "reading",
+    "writing",
+    "time-zones",
+    "---Reference---",
+    "api",
+    "changelog"
+  ]
+}

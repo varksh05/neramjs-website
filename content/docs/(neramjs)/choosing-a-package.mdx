@@ -12,6 +12,9 @@ Every app needs `neramjs`. Add an optional package only for the problem it solve
 | Repeat a calendar event | `@neramjs/recur` | "Team standup every Monday, Wednesday and Friday at 09:00, until June" |
 | Run a background job on a schedule | `@neramjs/cron` | "Send the digest at 07:00 on weekdays, London time" |
 | Offer times customers can book | `@neramjs/slots` | "30-minute appointments, Monday to Friday 09:00–17:00, lunch off" |
+| Draw a month calendar, or explain a zone's clock changes | `@neramjs/calendar` | "A date picker that starts weeks on Monday in the UK" |
+| Import or export calendar files | `@neramjs/ical` | "Add to Google Calendar", "Import my Outlook calendar" |
+| Read dates people type | `@neramjs/natural` | "Remind me tomorrow at 3pm" |
 
 ## Repeat rule or cron?
 
@@ -46,6 +49,7 @@ Saturday". See [Repeat rules in slots](/docs/slots/recurring).
 | A calendar | `neramjs` + `@neramjs/recur` |
 | A job runner or notifications | `neramjs` + `@neramjs/cron` |
 | A booking site | `neramjs` + `@neramjs/slots`, plus `@neramjs/recur` for repeating availability |
-| A booking site that sends reminders | all four |
+| A booking site that sends reminders | `neramjs` + `@neramjs/slots` + `@neramjs/recur` + `@neramjs/cron` |
+| A calendar app with import, export and quick add | `neramjs` + `@neramjs/calendar` + `@neramjs/ical` + `@neramjs/natural` |
 
 See [Ecosystem](/docs/ecosystem) for how they share one copy of neramjs, and which versions go together.

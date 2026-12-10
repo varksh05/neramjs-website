@@ -98,6 +98,27 @@ const packages = [
     body: 'Bookable slots from opening hours. Check a time in under a microsecond, with the same config in the browser and on the server.',
     href: '/docs/slots',
   },
+  {
+    name: '@neramjs/calendar',
+    icon: 'Calendar' as IconName,
+    size: '+1.8 KB',
+    body: 'Month grids for calendar UIs in any zone and locale, and when a zone\'s clocks change next.',
+    href: '/docs/calendar',
+  },
+  {
+    name: '@neramjs/ical',
+    icon: 'Download' as IconName,
+    size: '+9.3 KB',
+    body: 'Read and write .ics files from Google Calendar, Outlook and Apple Calendar, repeats and Windows zone names included.',
+    href: '/docs/ical',
+  },
+  {
+    name: '@neramjs/natural',
+    icon: 'Text' as IconName,
+    size: '+5.2 KB',
+    body: 'Dates in plain words, like "tomorrow at 3pm" or "fri 2–4pm", with the words matched and whether they were ambiguous.',
+    href: '/docs/natural',
+  },
 ];
 
 /** From the booking-app benchmark on /docs/benchmarks (npm run bench:app and bench:size). */
@@ -350,13 +371,16 @@ export default function HomePage() {
               { label: '@neramjs/recur', note: 'repeat rules: when events happen' },
               { label: '@neramjs/cron', note: 'cron: when jobs run' },
               { label: '@neramjs/slots', note: 'bookable times; can use recur for repeat rules' },
+              { label: '@neramjs/calendar', note: 'month grids and zone clock changes' },
+              { label: '@neramjs/ical', note: '.ics files, built on recur and calendar' },
+              { label: '@neramjs/natural', note: 'dates in plain words' },
             ],
             { label: 'Your app', note: 'storage, jobs, payments', muted: true },
           ]}
           caption="Each package is a separate install with neramjs as a peer dependency, so your app shares one copy of it."
         />
         <Link href="/docs/ecosystem#a-full-example" className="inline-flex items-center gap-1.5 text-sm font-medium text-fd-primary hover:underline">
-          See all four packages in one clinic-booking example
+          See recur, cron and slots in one clinic-booking example
           <HugeiconsIcon icon={ArrowRight02Icon} size={16} aria-hidden="true" />
         </Link>
       </section>

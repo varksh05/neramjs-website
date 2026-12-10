@@ -19,6 +19,9 @@ const BUNDLES: [name: string, file: string][] = [
   ['@neramjs/recur', 'recur.js'],
   ['@neramjs/cron', 'cron.js'],
   ['@neramjs/slots', 'slots.js'],
+  ['@neramjs/calendar', 'calendar.js'],
+  ['@neramjs/ical', 'ical.js'],
+  ['@neramjs/natural', 'natural.js'],
 ];
 
 export function rewriteImports(code: string, origin: string): string {

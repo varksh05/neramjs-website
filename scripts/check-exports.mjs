@@ -22,6 +22,9 @@ const targets = [
   ['@neramjs/recur', neram.recur, 'recur'],
   ['@neramjs/cron', neram.cron, 'cron'],
   ['@neramjs/slots', neram.slots, 'slots'],
+  ['@neramjs/calendar', neram.calendar, 'calendar'],
+  ['@neramjs/ical', neram.ical, 'ical'],
+  ['@neramjs/natural', neram.natural, 'natural'],
 ]
 
 /** Names exported by a .d.ts file and the files it re-exports from. */

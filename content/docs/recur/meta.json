@@ -1,6 +1,5 @@
 {
   "title": "@neramjs/recur",
-  "description": "Repeating events (RFC 5545)",
   "icon": "Repeat",
   "root": true,
   "pages": [

@@ -3,6 +3,9 @@
     "(neramjs)",
     "recur",
     "cron",
-    "slots"
+    "slots",
+    "calendar",
+    "ical",
+    "natural"
   ]
 }

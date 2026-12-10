@@ -1,0 +1,53 @@
+---
+icon: Text
+title: Natural-language dates
+description: Find dates in plain words like "tomorrow at 3pm", "next mon" or "fri 2–4pm".
+---
+
+```bash
+npm i neramjs @neramjs/natural
+```
+
+`@neramjs/natural` finds dates and ranges in text and turns them into neramjs dates and
+[intervals](/docs/intervals), in the zone and locale you name.
+
+```js
+import { parseDate, findDates } from '@neramjs/natural'
+
+const opts = { ref: '2026-12-10 09:00', zone: 'Asia/Kolkata', locale: 'en-GB' } // a Thursday
+
+const lunch = parseDate('Lunch with Meena tomorrow at 1pm', opts)
+lunch.text                                    // → 'tomorrow at 1pm'
+lunch.index                                   // → 17
+lunch.date.format('ddd D MMM HH:mm')          // → 'Fri 11 Dec 13:00'
+lunch.grain                                   // → 'time'
+lunch.ambiguous                               // → false
+
+const slot = parseDate('free fri 2–4pm?', opts)
+slot.interval.format('ddd HH:mm')             // → 'Fri 14:00 – Fri 16:00'
+
+findDates('call Sam next friday at 9, or in 3 days', opts).map((r) => [r.text, r.ambiguous])
+// → [['next friday at 9', true], ['in 3 days', false]]
+```
+
+## What you get
+
+Each result has:
+
+- `text` and `index`: the words matched, where they are in your text. Highlight them, or cut them out of a task title.
+- `date` or `interval`: a `Neram` for a moment or a day, an `Interval` for a range. Exactly one is set.
+- `grain`: how precise it is: `instant` ("in 2 hours"), `time` ("3pm"), `day` ("tomorrow"), `week`, `month` or `year`.
+- `ambiguous`: `true` when the words have another common reading, so you can ask the user. See
+  [Ambiguity](/docs/natural/ambiguity).
+
+Dates are in `zone`, and follow the locale's first day of the week, weekend and numeric date order. Results
+depend only on `ref`, `zone` and `locale`, so the server and the browser agree.
+
+## Guides
+
+<Cards>
+  <Card icon={<Icon name="Text" />} title="Phrases" href="/docs/natural/phrases" description="Everything it understands, with examples." />
+  <Card icon={<Icon name="Alert" />} title="Ambiguity" href="/docs/natural/ambiguity" description="What counts as ambiguous, and which reading it picks." />
+  <Card icon={<Icon name="Translate" />} title="Languages" href="/docs/natural/languages" description="English now; how to add another language." />
+  <Card icon={<Icon name="Api" />} title="API" href="/docs/natural/api" description="Every function, option and field." />
+</Cards>

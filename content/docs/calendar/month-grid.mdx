@@ -1,0 +1,120 @@
+---
+icon: Calendar
+title: Month grid
+description: Lay out a month as weeks × days for a calendar UI, in any zone and locale.
+---
+
+`monthGrid(date, options)` returns the month that contains `date`, as rows of 7 days.
+
+```js
+import { monthGrid } from '@neramjs/calendar'
+
+const grid = monthGrid('2026-12-10', { zone: 'UTC', locale: 'en-GB' })
+
+grid.weeks.length                          // → 5
+grid.weeks.map((w) => w[0].key)            // → ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28']
+grid.weekNumbers                           // → [49, 50, 51, 52, 53]
+grid.weeks[0][0].inMonth                   // → false
+grid.days.filter((d) => d.inMonth).length  // → 31
+```
+
+## Drawing it
+
+Each day has what a cell needs: the day of the month, whether it belongs to the month, today and the weekend, and a
+stable `key` for lists in React or Vue.
+
+```tsx title="MonthView.tsx"
+function MonthView({ date, user }: { date: string; user: { tz: string; locale: string } }) {
+  const grid = monthGrid(date, { zone: user.tz, locale: user.locale })
+  return (
+    <table>
+      <thead>
+        <tr>{grid.weekdays.map((w) => <th key={w.day}>{w.short}</th>)}</tr>
+      </thead>
+      <tbody>
+        {grid.weeks.map((week, i) => (
+          <tr key={grid.weekNumbers[i]}>
+            {week.map((d) => (
+              <td key={d.key} className={[!d.inMonth && 'muted', d.isToday && 'today', d.isWeekend && 'weekend'].filter(Boolean).join(' ')}>
+                {d.day}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+```
+
+`grid.previous()` and `grid.next()` return the months before and after, with the same options.
+
+```js
+import { monthGrid } from '@neramjs/calendar'
+
+const dec = monthGrid('2026-12-10', { zone: 'UTC' })
+dec.next().month                // → 0
+dec.next().year                 // → 2027
+dec.previous().interval.toISO() // → '2026-11-01T00:00:00.000+00:00/2026-12-01T00:00:00.000+00:00'
+```
+
+## Week start, weekend and names follow the locale
+
+The first column is the locale's first day of the week, from neramjs's built-in CLDR table: Monday for `en-GB`,
+Sunday for `en-US`, Saturday for `ar-EG`. The weekend comes from the same table. Names come from the runtime's `Intl`.
+
+```js
+import { monthGrid } from '@neramjs/calendar'
+
+monthGrid('2026-12-10', { zone: 'UTC', locale: 'en-US' }).weeks[0][0].key // → '2026-11-29'
+monthGrid('2026-12-10', { zone: 'UTC', locale: 'ar-EG' }).weekStart       // → 6
+monthGrid('2026-12-10', { zone: 'UTC', locale: 'de' }).weekdays[0].name   // → 'Montag'
+
+// Override either one
+monthGrid('2026-12-10', { zone: 'UTC', weekStart: 1, weekend: [5, 6] }).days[4].isWeekend // → true
+```
+
+## Fixed height
+
+Months take 4, 5 or 6 rows. `fixedWeeks: true` always gives 6, so the grid doesn't jump in height when users page
+through months.
+
+```js
+import { monthGrid } from '@neramjs/calendar'
+
+monthGrid('2026-02-01', { zone: 'UTC', locale: 'en-US' }).weeks.length                    // → 4
+monthGrid('2026-02-01', { zone: 'UTC', locale: 'en-US', fixedWeeks: true }).weeks.length  // → 6
+```
+
+## Days are intervals
+
+`day.interval` is the whole day, from midnight to the next midnight, in the grid's zone. On a daylight-saving day it
+is 23 or 25 hours long, so events from neramjs [intervals](/docs/intervals) or [`@neramjs/recur`](/docs/recur) can be
+placed by overlap.
+
+```js
+import { neram } from 'neramjs'
+import { monthGrid } from '@neramjs/calendar'
+
+const march = monthGrid('2026-03-01', { zone: 'America/New_York' })
+const dstDay = march.days.find((d) => d.key === '2026-03-08')
+dstDay.interval.length('hour') // → 23
+
+const meeting = neram.interval(neram.tz('2026-03-09 10:00', 'America/New_York'), 'PT1H')
+march.days.filter((d) => d.interval.overlaps(meeting)).map((d) => d.key) // → ['2026-03-09']
+```
+
+## Zone and today
+
+Days are in `zone`, or in the date's zone when you pass a `Neram`. `isToday` uses `now`, which defaults to the
+current time; pass it on the server to render the same grid the user sees.
+
+```js
+import { neram } from 'neramjs'
+import { monthGrid } from '@neramjs/calendar'
+
+const late = neram.tz('2026-12-31 23:30', 'Asia/Kolkata')
+monthGrid(late, { now: late }).days.find((d) => d.isToday).key // → '2026-12-31'
+monthGrid(late, { zone: 'UTC', now: late }).days.find((d) => d.isToday).key // → '2026-12-31'
+monthGrid(late, { zone: 'America/Los_Angeles', now: late }).month // → 11
+```

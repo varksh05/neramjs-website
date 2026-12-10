@@ -4,17 +4,19 @@ title: Ecosystem
 description: How neramjs and the optional packages fit together, which versions match, and what they share.
 ---
 
-## One core, three optional packages
+## One core, six optional packages
 
 ```
-                neramjs
-     (dates, zones, Intl, durations)
-        │            │            │
- @neramjs/recur  @neramjs/cron  @neramjs/slots
-  repeat rules    cron jobs     booking slots
-        │                         ▲
-        └──── rrule() for ────────┘
-           repeating availability
+                          neramjs
+              (dates, zones, Intl, durations, intervals)
+   │              │             │              │                 │
+@neramjs/recur  @neramjs/cron  @neramjs/slots  @neramjs/calendar  @neramjs/natural
+ repeat rules    cron jobs     booking slots   month grids,       dates in
+   │                             ▲             zone changes       plain words
+   ├──── rrule() for ────────────┘                 │
+   │     repeating availability                    │
+   └──────────────► @neramjs/ical ◄────────────────┘
+                   .ics files: recur rules, VTIMEZONE
 ```
 
 - `neramjs` is a **peer dependency** of each package. Your app installs it once, and every package uses that
@@ -23,6 +25,10 @@ description: How neramjs and the optional packages fit together, which versions 
   isn't public API and can change in any release, so don't import it yourself.
 - `@neramjs/slots` doesn't depend on `@neramjs/recur`. For [repeat rules in slots](/docs/slots/recurring), you
   install recur and pass its `rrule` function to the engine.
+- `@neramjs/ical` builds on `@neramjs/recur` (repeating events) and `@neramjs/calendar` (`VTIMEZONE` blocks), which
+  are its peer dependencies; npm installs them with it.
+- `@neramjs/calendar` and `@neramjs/natural` use only the public neramjs API and need neramjs 0.5 or later, for
+  [intervals](/docs/intervals).
 
 ## Version compatibility
 
@@ -32,6 +38,9 @@ description: How neramjs and the optional packages fit together, which versions 
 | `@neramjs/recur` | 0.3.4 | `^0.3.0 \|\| ^0.4.0 \|\| ^0.5.0` |
 | `@neramjs/cron` | 0.3.4 | `^0.3.0 \|\| ^0.4.0 \|\| ^0.5.0` |
 | `@neramjs/slots` | 0.3.3 | `^0.2.8 \|\| ^0.3.0 \|\| ^0.4.0 \|\| ^0.5.0` |
+| `@neramjs/calendar` | 0.1.0 | `^0.5.0` |
+| `@neramjs/ical` | 0.1.0 | `^0.5.0`, with `@neramjs/recur ^0.3.4` and `@neramjs/calendar ^0.1.0` |
+| `@neramjs/natural` | 0.1.0 | `^0.5.0` |
 
 In neramjs 0.2, repeat rules and cron were part of neramjs, imported from `neramjs/recur`. See
 [Upgrading NeramJS](/docs/upgrading).

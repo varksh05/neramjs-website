@@ -1,5 +1,5 @@
 /**
- * Where the docs scripts load neramjs and its packages (@neramjs/recur, @neramjs/cron, @neramjs/slots) from.
+ * Where the docs scripts load neramjs and its packages (@neramjs/recur, cron, slots, calendar, ical, natural) from.
  *
  * - Default: the published packages in node_modules (the versions in package.json), so the docs and the
  *   playground show exactly what `npm i` gives.
@@ -14,7 +14,10 @@ import { dirname, join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 /** Import name → package folder in the neramjs repo. */
-export const PACKAGES = { recur: '@neramjs/recur', cron: '@neramjs/cron', slots: '@neramjs/slots' }
+export const PACKAGES = {
+  recur: '@neramjs/recur', cron: '@neramjs/cron', slots: '@neramjs/slots',
+  calendar: '@neramjs/calendar', ical: '@neramjs/ical', natural: '@neramjs/natural',
+}
 
 export function neramEntries() {
   if (process.env.NERAM_DIR) {
