@@ -126,7 +126,8 @@ reschedule(salon, first, '2027-04-05T10:00', { now, bookings: [first], resource:
 - `now` is epoch milliseconds, a `Date`, or ISO text with an offset. `hold()` and `reschedule()` also read text
   without an offset in the engine's zone, as the engine does; `confirm()`, `cancel()` and `active()` have no engine,
   so they refuse it rather than guess.
-- Two requests at the same moment can both pass `hold()`. Save holds inside a transaction, or behind a unique index,
-  as on [Syncing browser and server](/docs/slots/sync).
-- The same rows work for exact seats: a tickets table with `status` and `held_until`, as on
+- Two requests at the same moment can both pass `hold()`. Save holds inside a transaction, or behind a unique index:
+  see [Concurrency and transactions](/docs/slots/concurrency).
+- The same rows work for exact seats: a tickets table with `status` (`'held'` or `'confirmed'`) and a
+  `held_until` column read back as `heldUntil`, as on
   [Cinemas and concerts](/docs/slots/cinemas-and-concerts#selling-tickets).

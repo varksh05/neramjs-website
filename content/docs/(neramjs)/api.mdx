@@ -14,7 +14,7 @@ its own. See [Errors](/docs/errors).
 ## Exports
 
 ```ts
-import neram, { neram, Neram, duration, Duration, isDuration } from 'neramjs'
+import { neram, Neram, duration, Duration, isDuration } from 'neramjs' // or: import neram from 'neramjs'
 import type { NeramInput, ParseOptions, TzOptions, DurationInput /* … */ } from 'neramjs'
 ```
 
@@ -43,7 +43,7 @@ neram(input: string, format: string | string[], strict?: boolean): Neram
 | RFC 9557 string (`'…T10:30[Asia/Tokyo]'`) | a wall time in that zone; the value keeps the zone |
 | `number` | epoch milliseconds |
 | `Date`, `Neram`, Temporal value (`EpochLike`) | that instant |
-| `DateObject` (`{ year, month, date, hour, … }`, month 0–11) | a wall time. A missing `year` is the current year; other missing fields are January, the 1st, or 0. |
+| `DateObject` (`{ year, month, date, hour, … }`, month 0–11) | a wall time. A missing `year` is the current year; other missing fields are January, the 1st, or 0. An empty object `{}` is invalid. |
 | `number[]` (`[2026, 11, 4, 9, 30]`, month 0–11) | a wall time |
 
 `ParseOptions`:
@@ -194,7 +194,7 @@ See [Formatting](/docs/formatting) for what each gives on an invalid date.
 | Function | Returns |
 |---|---|
 | `neram.min(...dates)`, `neram.max(...dates)` | the earliest or latest valid date, or `null`. Takes arguments or one array. |
-| `neram.sort(dates)` | a sorted copy, earliest first. Invalid dates are kept, first. |
+| `neram.sort(dates)` | a sorted copy, earliest first. Remove invalid dates first: they make the order unpredictable. |
 | `neram.range(start, end, { unit, step, exclusive, limit })` | a list of dates. Defaults: `'day'`, `1`, `false`, `100000`. Throws past `limit`, or for a step that is zero, negative, or fractional with a calendar unit. |
 | `neram.isNeram(x)` | `boolean` |
 | `neram.guess()` | the runtime's IANA zone |
@@ -266,7 +266,7 @@ An unreadable string throws `RangeError`. `NaN` or `Infinity` give an invalid du
 | `humanize(withSuffix?, locale?)` | `'2 hours'`; with `true`, `'in 2 hours'` or `'2 hours ago'` |
 | `humanize(options)` | with `RelativeTimeOptions`. The suffix is on unless `withoutSuffix: true`. |
 | `format(tokens?)` | `'01:30:00'`, with tokens `Y M D H HH m mm s ss SSS` |
-| `toISOString()`, `toJSON()`, `toString()` | `'PT1H30M'`. When invalid, `toISOString()` throws and `toJSON()` is `null`. |
+| `toISOString()`, `toJSON()`, `toString()` | `'PT1H30M'` for `{ hours: 1, minutes: 30 }`; parts aren't normalized, so 90 minutes is `'PT90M'`. When invalid, `toISOString()` throws and `toJSON()` is `null`. |
 | `toLocaleString(locale?, style?)` | every non-zero part as written: `'1 hour, 30 minutes'`. `style`: `'long'` (default), `'short'`, `'narrow'`, `'digital'` |
 | `toObject()` | every part, including zeros |
 

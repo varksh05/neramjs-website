@@ -94,12 +94,12 @@ rule.rruleString() // → 'FREQ=WEEKLY;COUNT=4;BYDAY=MO,WE'
 | timed, in `UTC` | `DTSTART:…Z` |
 | all-day | `DTSTART;VALUE=DATE:` with the date. **The zone isn't written**, so pass `{ tz }` when you read it back, or store JSON. |
 
-`until` is written in UTC, as the standard requires. Moved occurrences are written as an `EXDATE` and an `RDATE`.
+`until` is written in UTC for timed rules and as a date for all-day rules, as the standard requires. Moved occurrences are written as an `EXDATE` and an `RDATE`.
 See [Storing rules](/docs/recur/storing-rules) for which format to keep.
 
 ## Behaviour that follows the standard
 
 - `count` counts occurrences before `EXDATE` removes any.
-- A `DTSTART` that doesn't match the rule is not an occurrence. (Some libraries always include it.)
+- A `DTSTART` that doesn't match the rule is not an occurrence. RFC 5545 leaves this case undefined and some libraries always include it, so set `dtstart` to the first real occurrence.
 - A numbered `BYDAY` (`1MO`, `-1FR`) needs `FREQ=MONTHLY` or `YEARLY`, and can't be combined with `BYWEEKNO`.
 - Invalid dates (31 April, 30 February) are skipped, not moved.

@@ -66,5 +66,5 @@ d.toString()          // → 'Fri, 04 Dec 2026 03:35:00 GMT'
 | `toTemporal()` | a `Temporal.ZonedDateTime`. Throws where the runtime has no Temporal. | – |
 | `toString()` | `Date`'s UTC string | `'Invalid Date'` |
 
-Each of these reads back to the same instant with `neram(value)`. Pass `{ zone }` with `toObject()` and
+Each of these reads back with `neram(value)`, except `unix()`, which needs `neram.unix(value)`. `format()`, `unix()` and `toString()` drop milliseconds. Pass `{ zone }` with `toObject()` and
 `toArray()`, since they hold wall-time parts. Only `toZonedISOString()` keeps the zone itself.

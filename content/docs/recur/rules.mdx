@@ -87,14 +87,14 @@ rrule({ freq: 'weekly', byDay: 'TU', dtstart: '2026-12-07 09:00', tz: 'UTC', cou
 // → ['2026-12-08T09:00:00', '2026-12-15T09:00:00']
 ```
 
-With `interval`, the cycle counts from the week (or month) containing `dtstart`: "every 2 weeks on Tuesday"
+With `interval`, the cycle counts from the week (starting on `wkst`) or month containing `dtstart`: "every 2 weeks on Tuesday"
 starting on Friday 1 January 2027 first occurs on Tuesday 12 January, because the Tuesday of the starting week
 has passed.
 
 ## Week start (`wkst`)
 
 `wkst` decides where a week begins, which changes the result only for weekly rules with `interval` above 1 and
-several weekdays, and for `byWeekNo`. This is the RFC 5545 example:
+`byDay`, and for `byWeekNo`. This is the RFC 5545 example:
 
 ```js
 import { rrule } from '@neramjs/recur'

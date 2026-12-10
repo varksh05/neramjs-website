@@ -52,7 +52,7 @@ standup.toString()
 ```
 
 <Callout title="Months are 1–12 here">
-In repeat rules, months are 1–12 (`byMonth: 12`), as in RFC 5545. Everywhere else in neramjs they are 0–11.
+In repeat rules, months are 1–12 (`byMonth: 12`), as in RFC 5545 and cron. In neramjs date methods such as `month()`, they are 0–11.
 </Callout>
 
 ## Guides
@@ -67,10 +67,6 @@ In repeat rules, months are 1–12 (`byMonth: 12`), as in RFC 5545. Everywhere e
   <Card icon={<Icon name="Database" />} title="Storing rules" href="/docs/recur/storing-rules" description="Save rules as text or JSON, edit a series, query by date." />
   <Card icon={<Icon name="Exchange" />} title="Output formats" href="/docs/recur/output-formats" description="ISO strings, epochs, database records and more." />
 </Cards>
-
-## Move one occurrence
-
-Moved to [Moved occurrences](/docs/recur/moved-occurrences).
 
 ## Performance and limits
 

@@ -80,7 +80,7 @@ shop.hoursOn('2026-12-08').period // → null
 When periods overlap, the one that starts later wins for the days they share. That's how the summer period
 above sits inside the permanent one.
 
-A period takes the same keys as the top of the config: `hours`, `breaks`, `duration`, `gap` and `step`.
+A period takes the same keys as the top of the config: `hours`, `breaks`, `duration`, `gap`, `step`, `capacity` and `salesOpen`.
 
 - **`hours`** is required.
 - **`breaks`:** without its own, a period keeps the config's breaks. `breaks: {}` removes them.

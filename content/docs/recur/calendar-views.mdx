@@ -64,8 +64,8 @@ ics.split('\r\n').slice(7, 9)
 // → ['DTSTART;TZID=Asia/Kolkata:20261201T180000', 'RRULE:FREQ=WEEKLY;COUNT=10;BYDAY=TU']
 ```
 
-`toString()` joins its lines with `\n`; RFC 5545 files use `\r\n`, so split and rejoin as above. A file that names a
-`TZID` should also include a `VTIMEZONE` block for it; most calendar apps know IANA names without one.
+`toString()` joins its lines with `\n`; RFC 5545 files use `\r\n`, so split and rejoin as above. RFC 5545 requires a
+`VTIMEZONE` block for each `TZID` a file names, though most calendar apps know IANA names without one.
 
 ## Import from calendar apps
 

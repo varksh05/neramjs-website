@@ -75,7 +75,11 @@ const report = (e, where, src) => {
   failures++
   console.error(`✖ ${where}: \`${src}\`\n  ${String(e.message).split('\n').slice(0, 8).join('\n  ')}\n`)
 }
-const compare = (value, expected) => assert.deepStrictEqual(JSON.parse(JSON.stringify(value)), expected)
+// Compared through JSON, so dates and neramjs values match the ISO strings the docs show. JSON writes NaN and
+// ±Infinity as null, which would let `// → null` pass for NaN, so those are kept as markers on both sides.
+const keepNonFinite = (_, v) => (typeof v === 'number' && !Number.isFinite(v) ? { nonFinite: String(v) } : v)
+const asJSON = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v, keepNonFinite)))
+const compare = (value, expected) => assert.deepStrictEqual(asJSON(value), asJSON(expected))
 globalThis.__check = (fn, expected, where, src) => {
   checks++
   try {

@@ -28,7 +28,7 @@ const london = createSlotEngine({ tz: 'Europe/London', duration: 60, hours: { da
 london.toInstant('2027-03-29T09:00')                 // → 1806307200000
 london.toInstant('2027-03-29T08:00Z')                // → 1806307200000
 london.toInstant(new Date('2027-03-29T08:00:00Z'))   // → 1806307200000
-london.toInstant('not a time')                       // → null
+london.toInstant('not a time')                       // → NaN
 ```
 
 On 29 March 2027 London is on summer time (UTC+1), so 09:00 there is 08:00 UTC. A bad time gives `NaN`, which JSON

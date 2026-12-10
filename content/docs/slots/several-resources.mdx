@@ -109,7 +109,7 @@ salon.verify({ ...request, version: 'old' }, { now, bookings }).reason      // â
   one with the fewest booked minutes that day, then config order. The same input always gives the same answer.
 - Check and save inside one transaction, so two people can't take the same resource at once. Save the server's
   `resource`, `start` and `end`, never the browser's. To hold a slot while the customer pays, see
-  [Holds and bookings](/docs/slots/holds).
+  [Booking lifecycle](/docs/slots/holds).
 - A browser can build the same engine from `salon.config`, with busy times (`{ resource, service, start, end }`, no
   customer details), and show times instantly. The
   [example server](https://github.com/varksh05/neramjs/tree/main/packages/slots/examples/resources) does both.

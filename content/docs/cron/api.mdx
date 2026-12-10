@@ -97,7 +97,7 @@ See [Output formats](/docs/recur/output-formats).
 | Type | Shape |
 |---|---|
 | `CronOptions` | `{ tz?: string, start?: NeramInput, end?: NeramInput }` |
-| `OccurrenceRecord` | `{ utc, local, tz, epoch, allDay }` |
+| `OccurrenceRecord` | `{ utc, local, tz, epoch, allDay, original? }` (`original` is never set for cron) |
 | `As`, `OutputFormat`, `OutputMap`, `Out`, `Formatter`, `Instance` | as in [`@neramjs/recur`](/docs/recur/api#types) |
 
 ## Errors

@@ -29,11 +29,14 @@ app.get('/api/slots/config', (req, res) => {
 })
 
 // Free slots for one day: /api/slots?date=2027-03-16
+// The next calendar date. A day isn't always 24 hours: clock changes make it 23 or 25.
+const nextDate = (date) => new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10)
 app.get('/api/slots', (req, res) => {
   const from = String(req.query.date ?? '')
-  const to = engine.toInstant(from) + 86_400_000
-  if (!Number.isFinite(to)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' })
-  res.json(engine.slots(from, to, { now: req.now, bookings, as: 'iso' }))
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !Number.isFinite(engine.toInstant(from))) {
+    return res.status(400).json({ error: 'date must be YYYY-MM-DD' })
+  }
+  res.json(engine.slots(from, nextDate(from), { now: req.now, bookings, as: 'iso' }))
 })
 
 // Book: { start, end, version } from the browser

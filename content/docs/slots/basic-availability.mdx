@@ -90,7 +90,7 @@ Every reason, with what to tell the visitor, is on [Types and errors](/docs/slot
 | `too-soon` | Earlier than `now` + `minNotice`. |
 | `not-on-sale` | Booking hasn't opened yet: `now` is before the slot's [`salesOpen`](/docs/slots/sessions#when-booking-opens). New in 0.2.0. |
 | `too-far` | Later than `now` + `maxAdvance`. |
-| `blocked` | Inside a `blocked` range. |
+| `blocked` | Overlaps a `blocked` range. |
 | `booked` | Overlaps a booking. |
 | `stale-config` | From `verify()` only: the request was made with old rules. |
 | `mismatch` | From `verify()` only: the request's end time doesn't match the slot. |

@@ -25,7 +25,7 @@ Slots holds no state, so stopping that is your database's job.
 | Approach | How | Works with capacity | Notes |
 |---|---|---|---|
 | Serialise writes | SQLite `BEGIN IMMEDIATE`; PostgreSQL `pg_advisory_xact_lock` per resource, or `SELECT … FOR UPDATE` on the resource's row | yes | Simple and general. Requests for the same resource wait for each other. |
-| Exclusion constraint | PostgreSQL `EXCLUDE USING gist (resource WITH =, during WITH &&)` | no: one booking per time | The database rejects overlaps even if your code forgets to check. |
+| Exclusion constraint | PostgreSQL `EXCLUDE USING gist (resource WITH =, tstzrange(start_at, end_at) WITH &&)` | no: one booking per time | The database rejects overlaps even if your code forgets to check. |
 | Serializable isolation | `SET TRANSACTION ISOLATION LEVEL SERIALIZABLE`, retry on a serialization failure | yes | Needs a retry loop. |
 
 Use the first unless you have a reason not to. Add the second as a safety net when each slot holds one booking.

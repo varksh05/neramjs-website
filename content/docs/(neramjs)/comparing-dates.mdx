@@ -41,7 +41,7 @@ const d = neram.utc('2026-12-04')
 
 d.isBetween('2026-12-01', '2026-12-31')               // → true
 d.isBetween('2026-12-04', '2026-12-31')               // → false
-d.isBetween('2026-12-04', '2026-12-31', null, '[]')   // → true
+d.isBetween('2026-12-04', '2026-12-31', undefined, '[]') // → true
 d.isBetween('2026-12-01', '2026-12-31', 'month', '[]') // → true
 ```
 
@@ -73,7 +73,7 @@ a.durationTo('2027-03-01').toISOString() // → 'P2M24DT14H'
 | `diff(other, unit?, float?)` | `this − other` in `unit` (default milliseconds), truncated toward zero unless `float` is `true`. `NaN` if either date is invalid. |
 | `durationTo(other)` | the calendar difference as a [Duration](/docs/durations): years, months, days, then time |
 
-Months and years count calendar months, so 31 January to 28 February is 0 months. Days and weeks count calendar
+Months and years count calendar months, so 31 January to 28 February is 1 month (the end of a shorter month counts as a whole month), but 31 January to 27 February is 0. Days and weeks count calendar
 days in the value's zone, so a 23-hour daylight-saving day still counts as 1 day.
 
 ## Earliest, latest and sorting

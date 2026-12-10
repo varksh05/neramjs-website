@@ -46,7 +46,7 @@ Check user input with `isValid()` before you store it.
 | `unknown unit "fortnight"` | a unit that isn't in [Units](/docs/api#units) |
 | `invalid locale "…"` | a malformed BCP 47 tag. A well-formed tag the runtime doesn't know falls back, as `Intl` does. |
 | `disambiguation must be 'compatible', 'earlier', 'later' or 'reject', got …` | a bad `disambiguation` |
-| `invalid offset "…"` | `utcOffset()` with something that isn't a number or `±HH:MM` |
+| `invalid offset "…"` | `utcOffset(NaN)`. A string that isn't `±HH:MM`, `±HHMM` or `±HH` gives `unknown time zone` instead. |
 | `invalid ISO 8601 duration "…"` | a duration string such as `'banana'`, in `duration()` or `add()` |
 | `use months for quarter durations` | `duration(1, 'quarter')` |
 | `invalid duration` | `toISOString()` on an invalid duration |

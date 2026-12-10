@@ -29,7 +29,6 @@ Replace `import dayjs from 'dayjs'` with `import { neram } from 'neramjs'` and r
 | Time zones | `.tz()` with the utc and timezone plugins | `.tz()` built in |
 | Locales | import each locale file | pass any locale name |
 | Relative time | "a few seconds ago" | "10 seconds ago", "now" |
-| Setting the year on Feb 29 | rolls to Mar 1 | stays in Feb (28th) |
 | `weekStart` | from the locale file | from the locale's region, or `neram.config({ weekStart })` |
 | Module format | CommonJS, ESM, script tag | CommonJS, ESM, script tag (same `require()` shape) |
 
