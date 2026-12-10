@@ -18,6 +18,59 @@ neram.utc('2026-12-04').toISOString()                 // → '2026-12-04T00:00:0
 A string without an offset is a wall-clock time in the default zone, or in the zone you pass:
 `neram.tz('2026-12-04 10:30', 'Asia/Tokyo')` or `neram('2026-12-04 10:30', { zone: 'Asia/Tokyo' })`.
 
+## Week and ordinal dates
+
+New in 0.4.0. ISO 8601 week dates (`2026-W50-3` is Wednesday of week 50) and ordinal dates (`2026-344` is the
+344th day), in extended or basic form, with or without a time.
+
+```js
+import { neram } from 'neramjs'
+
+neram.utc('2026-W50-3').format('YYYY-MM-DD')        // → '2026-12-09'
+neram.utc('2026W503T10:30').format('YYYY-MM-DD HH:mm') // → '2026-12-09 10:30'
+neram.utc('2026-W50').format('YYYY-MM-DD')          // → '2026-12-07'
+neram.utc('2026-344').format('YYYY-MM-DD')          // → '2026-12-10'
+neram.utc('2025-W53').isValid()                     // → false
+neram.utc('2026-366').isValid()                     // → false
+```
+
+A week or day the year doesn't have is invalid: 2025 has 52 ISO weeks, and 2026 has 365 days. See [Weeks](/docs/weeks).
+
+## Email and HTTP dates
+
+New in 0.4.0. The date formats of email (RFC 5322) and HTTP headers (RFC 9110): `Date`, `Last-Modified`,
+`Expires`. All three HTTP forms work, and so do the US zone names RFC 5322 allows.
+
+```js
+import { neram } from 'neramjs'
+
+neram('Thu, 10 Dec 2026 10:00:00 +0530').toISOString()    // → '2026-12-10T04:30:00.000Z'
+neram('Thu, 10 Dec 2026 10:00:00 GMT').toISOString()      // → '2026-12-10T10:00:00.000Z'
+neram('Thursday, 10-Dec-26 10:00:00 GMT').toISOString()   // → '2026-12-10T10:00:00.000Z'
+neram('Thu Dec 10 10:00:00 2026').toISOString()           // → '2026-12-10T10:00:00.000Z'
+neram('10 Dec 2026 10:00 EST').toISOString()              // → '2026-12-10T15:00:00.000Z'
+neram('Fri, 10 Dec 2026 10:00:00 GMT').isValid()          // → false
+```
+
+neramjs reads these itself, so every engine gives the same answer. A weekday that doesn't match the date (10
+December 2026 is a Thursday) makes the value invalid.
+
+## Other text: `fallback`
+
+Text with no format that is none of the above goes to the runtime's `Date.parse`. Engines read such text
+differently, so the same string can work in Node and fail in Safari. New in 0.4.0: `fallback: false` makes it
+invalid instead, so you find out on every engine.
+
+```js
+import { neram } from 'neramjs'
+
+neram('Dec 10 2026').isValid()                       // → true
+neram('Dec 10 2026', { fallback: false }).isValid()  // → false
+neram('2026-12-10', { fallback: false }).isValid()   // → true
+```
+
+Set it for every call with `neram.config({ fallback: false })`. Pass `fallback: true` to one call to allow it there.
+
 ## Custom formats
 
 ```js
@@ -34,6 +87,24 @@ neram('4/12/2026', 'DD/MM/YYYY', true).isValid()   // → false
 The third argument `true` turns on strict mode: the input must match the format exactly. Pass an array to try
 several formats in order. Format tokens are listed in [Format tokens](/docs/format-tokens).
 
+Every date token `format()` writes also parses, so a date formatted with any format reads back. Week, quarter and
+day-of-year tokens are new in 0.4.0:
+
+```js
+import { neram } from 'neramjs'
+
+neram.utc('2026-W50-3', 'GGGG-[W]WW-E').format('YYYY-MM-DD')  // → '2026-12-09'
+neram.utc('2026 50', 'gggg ww').format('YYYY-MM-DD')          // → '2026-12-06'
+neram.utc('2026 Q3', 'YYYY [Q]Q').format('YYYY-MM-DD')        // → '2026-07-01'
+neram.utc('2026-344', 'YYYY-DDDD').format('YYYY-MM-DD')       // → '2026-12-10'
+neram.utc('2026-07 Q1', 'YYYY-MM [Q]Q').isValid()             // → false
+```
+
+When a format has more than one way to give the date, a day of the year (`DDD`) wins, then an ISO week (`GGGG`,
+`W`), then a locale week (`gggg`, `w`), then year, month and day. Locale week tokens follow the locale's first day
+of the week, or `weekStart`. A quarter that disagrees with the month is invalid. Fractions longer than `SSS` are
+cut to milliseconds. The `L` tokens and zone names (`z`, `zzz`) don't parse.
+
 ## Other inputs
 
 | Call | Result |
@@ -45,7 +116,7 @@ several formats in order. Format tokens are listed in [Format tokens](/docs/form
 | `neram([2026, 11, 4, 9, 30])` | from an array (month 0–11) |
 | `neram(Temporal.Now.zonedDateTimeISO())` | from a Temporal value |
 
-The options object form takes `{ format, strict, locale, zone, utc, weekStart, disambiguation }`.
+The options object form takes `{ format, strict, locale, zone, utc, weekStart, disambiguation, fallback }`.
 `disambiguation` decides what happens to a time that daylight saving skips or repeats: see
 [Time zones](/docs/time-zones#choosing-what-happens-disambiguation).
 

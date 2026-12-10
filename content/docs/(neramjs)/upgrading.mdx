@@ -8,6 +8,23 @@ Before 1.0, a minor version (0.2 → 0.3) can include breaking changes. A patch 
 Every change is in the changelogs: [neramjs](/docs/changelog), [recur](/docs/recur/changelog),
 [cron](/docs/cron/changelog) and [slots](/docs/slots/changelog).
 
+## neramjs 0.3 → 0.4
+
+No breaking changes for most apps: 0.4.0 adds [week and ordinal dates, email and HTTP dates](/docs/parsing),
+more parse tokens and [week methods](/docs/weeks). Upgrade the add-on packages with it, since only
+`@neramjs/recur` 0.3.3, `@neramjs/cron` 0.3.3 and `@neramjs/slots` 0.3.2 or later accept neramjs 0.4:
+
+```bash
+npm i neramjs@^0.4.0 @neramjs/recur@latest @neramjs/cron@latest @neramjs/slots@latest
+```
+
+Two inputs read differently:
+
+- An email or HTTP date whose weekday doesn't match the date (`Fri, 10 Dec 2026 …`, a Thursday) is now invalid.
+  0.3 passed it to `Date.parse`, which ignored the weekday.
+- `2026-344` and `2026-W50-3` are now ISO dates. 0.3 passed them to `Date.parse`, which read them differently in
+  each engine.
+
 ## neramjs 0.2 → 0.3
 
 Repeat rules and cron moved out of neramjs into their own packages, so apps that only need dates install less.
@@ -52,8 +69,8 @@ No breaking changes. 0.2.0 added the `disambiguation` option and `overrides` for
 
 ## @neramjs/slots
 
-No release so far has breaking changes. 0.2.0 and 0.3.0 add features only, and every version accepts
-`neramjs` 0.2.8 or 0.3. See the [slots changelog](/docs/slots/changelog).
+No release so far has breaking changes. 0.2.0 and 0.3.0 add features only. Every version accepts `neramjs`
+0.2.8 or 0.3, and 0.3.2 also accepts 0.4. See the [slots changelog](/docs/slots/changelog).
 
 ## Upgrading packages together
 

@@ -57,6 +57,7 @@ neram(input: string, format: string | string[], strict?: boolean): Neram
 | `utc` | `false` | shorthand for `zone: 'UTC'` |
 | `weekStart` | the locale's | first day of the week, 0 (Sunday) to 6 |
 | `disambiguation` | `'compatible'` | a wall time that daylight saving skips or repeats: `'compatible'`, `'earlier'`, `'later'` or `'reject'`. See [Time zones](/docs/time-zones#choosing-what-happens-disambiguation). |
+| `fallback` | `neram.config().fallback` (`true`) | text with no format that isn't ISO 8601, RFC 9557 or an email/HTTP date goes to `Date.parse`; `false` makes it invalid. See [Parsing](/docs/parsing#other-text-fallback). |
 
 Returns an invalid value for input it can't read or a date that doesn't exist. Throws `RangeError` for an
 unknown zone or a bad `disambiguation`.
@@ -64,7 +65,7 @@ unknown zone or a bad `disambiguation`.
 ### `neram.tz(input, zone, formatOrOptions?)`
 
 Reads `input` as a wall time in `zone`, or converts an instant to it. The third argument is a format (or list of
-formats) or `TzOptions`: `{ format, strict, locale, disambiguation }`. Throws `RangeError` for an unknown zone.
+formats) or `TzOptions`: `{ format, strict, locale, disambiguation, fallback }`. Throws `RangeError` for an unknown zone.
 
 ### Other ways to create
 
@@ -98,9 +99,14 @@ Each method reads with no argument and returns a changed copy with one.
 | `dayOfYear()` | 1–366 |
 | `isoWeekday()` | 1 (Monday) – 7 |
 | `weekday()` | 0 (the locale's first day) – 6 |
+| `week()` `weekYear()` | the locale week, 1–53, and the year it belongs to |
+| `isoWeek()` `isoWeekYear()` | the ISO week, 1–53, and the year it belongs to |
 
-Read only: `week()` and `weekYear()` (locale weeks), `isoWeek()`, `isoWeekYear()`, `isoWeeksInYear()`,
-`daysInMonth()`, `isLeapYear()`.
+`week(n)` and `isoWeek(n)` move by whole weeks; `weekYear(y)` and `isoWeekYear(y)` keep the week and weekday (new
+in 0.4.0). See [Weeks](/docs/weeks).
+
+Read only: `weeksInYear()`, `weeksInWeekYear()`, `isoWeeksInYear()`, `isoWeeksInISOWeekYear()`, `weekOfMonth()`
+(1–6), `daysInMonth()`, `isLeapYear()`.
 
 | Method | Returns |
 |---|---|
@@ -213,6 +219,7 @@ See [Formatting](/docs/formatting) for what each gives on an invalid date.
 | `locale` | `'en'` | the locale for new values |
 | `weekStart` | the locale's | first day of the week |
 | `normalizeSpaces` | `true` | replace the Unicode spaces `Intl` inserts with plain spaces |
+| `fallback` | `true` | send text neramjs doesn't recognise to `Date.parse`. New in 0.4.0. |
 
 ### `neram.environment()`
 
@@ -292,10 +299,10 @@ See [Durations](/docs/durations).
 | `NeramInput` | `Neram \| Date \| number \| string \| DateObject \| EpochLike \| number[] \| null \| undefined` |
 | `DateObject` | `{ year?, month?, date?, day?, hour?, minute?, second?, millisecond? }`, month 0–11 |
 | `EpochLike` | `{ epochMilliseconds: number, timeZoneId?: string }`: Temporal values |
-| `ParseOptions` | `{ format?, strict?, locale?, zone?, utc?, weekStart?, disambiguation? }` |
-| `TzOptions` | `{ format?, strict?, locale?, disambiguation? }` |
+| `ParseOptions` | `{ format?, strict?, locale?, zone?, utc?, weekStart?, disambiguation?, fallback? }` |
+| `TzOptions` | `{ format?, strict?, locale?, disambiguation?, fallback? }` |
 | `Disambiguation` | `'compatible' \| 'earlier' \| 'later' \| 'reject'` |
-| `NeramConfig` | `{ locale, zone, weekStart?, normalizeSpaces }` |
+| `NeramConfig` | `{ locale, zone, weekStart?, normalizeSpaces, fallback }` |
 | `NeramEnvironment` | the result of `neram.environment()` |
 | `CalendarOptions` | `{ sameElse? }` |
 | `BusinessDayOptions` | `{ holidays?: NeramInput[], weekend?: number[] }` |

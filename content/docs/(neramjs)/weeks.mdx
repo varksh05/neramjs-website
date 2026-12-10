@@ -1,0 +1,119 @@
+---
+icon: Calendar
+title: Weeks
+description: ISO weeks and locale weeks, week-years, weeks in a year and the week of the month.
+---
+
+neramjs has two kinds of week number:
+
+- **ISO weeks** (`isoWeek()`, `isoWeekYear()`): weeks start on Monday, and week 1 is the week with the year's first
+  Thursday. The same everywhere.
+- **Locale weeks** (`week()`, `weekYear()`): the first day of the week and the rule for week 1 come from the
+  locale's region. In `en-US` weeks start on Sunday and week 1 is the week with 1 January; in `de` they follow ISO.
+  Override the first day with `weekStart`.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.utc('2026-12-10')
+
+d.isoWeek()                      // → 50
+d.week()                         // → 50
+d.locale('de').week()            // → 50
+neram.utc('2027-01-01').isoWeek()      // → 53
+neram.utc('2027-01-01').isoWeekYear()  // → 2026
+neram.utc('2027-01-01').week()         // → 1
+```
+
+Near 1 January a date can belong to a week of the year before or after it, so use `isoWeekYear()` or `weekYear()`
+with week numbers, not `year()`.
+
+## Set the week
+
+New in 0.4.0. `week(n)` and `isoWeek(n)` move by whole weeks and keep the weekday and time. `weekYear(y)` and
+`isoWeekYear(y)` move to the same week number and weekday in another year.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.utc('2026-12-10 09:30')
+
+d.isoWeek(1).format('YYYY-MM-DD ddd HH:mm')        // → '2026-01-01 Thu 09:30'
+d.week(1).format('YYYY-MM-DD ddd HH:mm')           // → '2026-01-01 Thu 09:30'
+d.isoWeekYear(2027).format('YYYY-MM-DD ddd')       // → '2027-12-16 Thu'
+neram.utc('2026-12-31').isoWeekYear(2027).format('YYYY-MM-DD [W]WW') // → '2027-12-30 W52'
+```
+
+2026 has an ISO week 53 and 2027 doesn't, so the last example lands in week 52.
+
+## Weeks in a year
+
+New in 0.4.0: `weeksInYear()`, `weeksInWeekYear()` and `isoWeeksInISOWeekYear()`.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.utc('2025-12-29')
+
+d.isoWeekYear()             // → 2026
+d.isoWeeksInYear()          // → 52
+d.isoWeeksInISOWeekYear()   // → 53
+d.weeksInYear()             // → 52
+d.locale('de').weeksInYear() // → 52
+```
+
+| Method | Counts the weeks of |
+|---|---|
+| `isoWeeksInYear()` | the calendar year, ISO weeks |
+| `isoWeeksInISOWeekYear()` | the date's ISO week-year |
+| `weeksInYear()` | the calendar year, locale weeks |
+| `weeksInWeekYear()` | the date's locale week-year |
+
+Use the week-year versions to check a week number: `d.isoWeek() <= d.isoWeeksInISOWeekYear()` is always true.
+
+## Week of the month
+
+New in 0.4.0. `weekOfMonth()` is the row, 1 to 6, that the date is on in a month calendar whose weeks start on the
+locale's first day.
+
+```js
+import { neram } from 'neramjs'
+
+// December 2026 starts on a Tuesday.
+neram.utc('2026-12-05').weekOfMonth()                  // → 1
+neram.utc('2026-12-06').weekOfMonth()                  // → 2
+neram.utc('2026-12-06').locale('de').weekOfMonth()     // → 1
+// November 2026 starts on a Sunday, so with Monday weeks it needs six rows.
+neram.utc('2026-11-30').weekStart(1).weekOfMonth()     // → 6
+```
+
+## Start and end of a week
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.utc('2026-12-10')
+
+d.startOf('isoWeek').format('ddd D MMM')          // → 'Mon 7 Dec'
+d.startOf('week').format('ddd D MMM')             // → 'Sun 6 Dec'
+d.locale('en-GB').startOf('week').format('ddd D MMM') // → 'Mon 7 Dec'
+d.endOf('isoWeek').format('ddd D MMM HH:mm')      // → 'Sun 13 Dec 23:59'
+```
+
+## Format and parse week dates
+
+The week tokens work both ways (parsing them is new in 0.4.0): `GGGG` `W` `WW` `E` for ISO weeks, `gggg` `w` `ww`
+`d` for locale weeks. ISO week dates also parse with no format.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.utc('2026-12-09')
+
+d.format('GGGG-[W]WW-E')                                         // → '2026-W50-3'
+neram.utc('2026-W50-3').format('YYYY-MM-DD')                     // → '2026-12-09'
+neram.utc('2026-W50-3', 'GGGG-[W]WW-E').format('YYYY-MM-DD')     // → '2026-12-09'
+neram.utc('2026 50 3', 'gggg ww d').format('YYYY-MM-DD')         // → '2026-12-09'
+```
+
+See [Parsing](/docs/parsing#week-and-ordinal-dates) and [Format tokens](/docs/format-tokens).

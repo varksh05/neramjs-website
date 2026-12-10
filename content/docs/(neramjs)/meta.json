@@ -18,6 +18,7 @@
     "date-math",
     "durations",
     "business-days",
+    "weeks",
     "---Time zones---",
     "time-zones",
     "backend-and-frontend",

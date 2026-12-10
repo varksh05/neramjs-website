@@ -19,7 +19,7 @@ neram.unix(1796374800).toISOString()                             // → '2026-12
 |---|---|
 | `neram()` or `neram.now()` | now, in the default zone |
 | `neram(input)` | an ISO or RFC 9557 string, epoch milliseconds, a `Date`, a neramjs value, fields, an array or a Temporal value |
-| `neram(input, options)` | `options`: `{ format, strict, locale, zone, utc, weekStart, disambiguation }` |
+| `neram(input, options)` | `options`: `{ format, strict, locale, zone, utc, weekStart, disambiguation, fallback }` |
 | `neram(input, format, locale?, strict?)` | a custom format, as in Day.js |
 | `neram.tz(input, zone, options?)` | a wall time in `zone` |
 | `neram.utc(input?)` | a wall time in UTC |
@@ -62,6 +62,8 @@ d.toObject()    // → { year: 2026, month: 11, date: 4, hour: 9, minute: 5, sec
 | `quarter()` | 1 to 4 |
 | `dayOfYear()` | 1 to 366 |
 | `isoWeek()` | 1 to 53 |
+
+Week numbers, week-years and the week of the month are on [Weeks](/docs/weeks).
 
 ## Change parts
 

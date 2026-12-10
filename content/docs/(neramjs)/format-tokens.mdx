@@ -24,8 +24,26 @@ Examples below are for Friday 4 December 2026, 09:05:03.007 in `Asia/Kolkata`.
 | `DDD` `DDDD` | `338` (day of year) | `A` `a` | `AM` `am` |
 | `Q` `Qo` | `4` `4th` | `Z` `ZZ` | `+05:30` `+0530` |
 | `W` `WW` `GGGG` | ISO week `49` `49`, year `2026` | `z` `zzz` | `GMT+5:30`, `India Standard Time` |
-| `w` `ww` `gggg` | locale week and year | `X` `x` | epoch seconds, ms |
+| `w` `ww` `gggg` | locale week and year ([Weeks](/docs/weeks)) | `X` `x` | epoch seconds, ms |
 | `LT` `LTS` | `9:05 AM` `9:05:03 AM` | `L` `LL` | `12/04/2026` `December 4, 2026` |
 | `LLL` `LLLL` | with time, with weekday | `l` `ll` `lll` `llll` | shorter forms |
 
 Text in `[brackets]` is printed as is. The `L` tokens follow the locale, so `L` is `04/12/2026` in `en-GB`.
+
+```js
+import { neram } from 'neramjs'
+
+const d = neram.utc('2027-01-01')
+
+d.format('YYYY [W]WW')   // → '2027 W53'
+d.format('GGGG [W]WW')   // → '2026 W53'
+```
+
+Use `GGGG` with `W` and `gggg` with `w`: near 1 January a week can belong to the year before or after, so `YYYY`
+can give the wrong year for the week.
+
+## Parsing
+
+The same tokens read text: `neram('2026-W50-3', 'GGGG-[W]WW-E')`. Every token except the `L` forms and the zone
+names `z` and `zzz` parses; week, quarter and day-of-year tokens (`GGGG` `gggg` `W` `WW` `w` `ww` `E` `d` `Q` `Qo`
+`DDD` `DDDD`) are new in 0.4.0. See [Parsing](/docs/parsing#custom-formats).
