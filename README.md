@@ -1,7 +1,7 @@
 # neramjs-website
 
 The documentation site and playground for [neramjs](https://github.com/varksh05/neramjs), built with
-[Fumadocs](https://fumadocs.dev) on Next.js and deployed on Vercel.
+[Fumadocs](https://fumadocs.dev) on Next.js and served from Cloudflare at [neramjs.dev](https://neramjs.dev).
 
 ```bash
 npm install
@@ -41,5 +41,13 @@ Merge those docs once the release is on npm, or the checks on `main` will fail.
 
 ## Deploying
 
-Vercel builds every push: `main` goes to production and pull requests get preview links. Page views are counted
-with Vercel Web Analytics (no cookies).
+The site is a static export served by a Cloudflare Worker on [neramjs.dev](https://neramjs.dev), set up in
+`wrangler.toml` (static assets only; Cloudflare creates the DNS record and certificate). Deploy from `main`:
+
+```bash
+npm run deploy:cf       # next build, then wrangler deploy (log in once with npx wrangler login)
+npm run preview:cf      # serve out/ locally the way Cloudflare does, after npm run build
+```
+
+Moved pages are redirected in `public/_redirects`, which `npm run check:links` checks. Page views can be counted
+with Cloudflare Web Analytics (no cookies), turned on for neramjs.dev in the Cloudflare dashboard.

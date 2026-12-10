@@ -1,0 +1,15 @@
+name = "neramjs-website"
+compatibility_date = "2026-11-01"
+
+# Serve the Worker on neramjs.dev (Cloudflare creates the DNS record and certificate).
+# Keep this above [assets]: a key after a [table] header belongs to that table.
+routes = [{ pattern = "neramjs.dev", custom_domain = true }]
+
+# The site is a static export (next build → out/), so the Worker only serves files: no server code.
+# public/_redirects is copied into out/ and applied before a file is served.
+[assets]
+directory = "./out"
+# Unknown paths get out/404.html with a 404 status.
+not_found_handling = "404-page"
+# /docs/ serves docs/index.html, and /docs redirects to /docs/ (next.config.mjs has trailingSlash: true).
+html_handling = "auto-trailing-slash"

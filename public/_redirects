@@ -1,0 +1,20 @@
+# Permanent redirects for moved docs pages, applied by Cloudflare before it serves a file.
+# Each page is listed with and without its trailing slash. scripts/check-links.mjs checks every target.
+/docs/recurrence /docs/recur/ 301
+/docs/recurrence/ /docs/recur/ 301
+/docs/storing-rules /docs/recur/storing-rules/ 301
+/docs/storing-rules/ /docs/recur/storing-rules/ 301
+/docs/calendar-views /docs/recur/calendar-views/ 301
+/docs/calendar-views/ /docs/recur/calendar-views/ 301
+/docs/output-formats /docs/recur/output-formats/ 301
+/docs/output-formats/ /docs/recur/output-formats/ 301
+/docs/recur-api /docs/recur/api/ 301
+/docs/recur-api/ /docs/recur/api/ 301
+/docs/slots/checking /docs/slots/basic-availability/#check-a-time 301
+/docs/slots/checking/ /docs/slots/basic-availability/#check-a-time 301
+/docs/slots/bookings /docs/slots/basic-availability/#bookings-and-busy-times 301
+/docs/slots/bookings/ /docs/slots/basic-availability/#bookings-and-busy-times 301
+/docs/slots/listing /docs/slots/basic-availability/ 301
+/docs/slots/listing/ /docs/slots/basic-availability/ 301
+/docs/slots/config /docs/slots/api/config/ 301
+/docs/slots/config/ /docs/slots/api/config/ 301
