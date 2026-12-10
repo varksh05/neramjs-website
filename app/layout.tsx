@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: `%s | ${appName}`,
   },
   description:
-    'A date library for JavaScript and TypeScript with real time zones, every language, and recurring events. Same API as Day.js.',
+    'A date library for JavaScript and TypeScript with real time zones, every language, and recurring events. A familiar, Day.js-style API.',
   openGraph: {
     siteName: appName,
     type: 'website',
