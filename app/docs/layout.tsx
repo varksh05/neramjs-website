@@ -10,8 +10,9 @@ export default function Layout({ children }: LayoutProps<'/docs'>) {
     <DocsLayout
       tree={source.getPageTree()}
       {...base}
-      // GitHub and npm links sit in the sidebar's bottom bar, next to the theme switch
-      links={base.links?.filter((link) => link.type !== 'custom')}
+      // GitHub and npm links sit in the sidebar's bottom bar, next to the theme switch. The Packages menu is left
+      // out: the sidebar's package switcher already lists every package.
+      links={base.links?.filter((link) => link.type !== 'custom' && link.type !== 'menu')}
       themeSwitch={{
         component: (
           <div className="flex min-w-0 flex-1 items-center">
