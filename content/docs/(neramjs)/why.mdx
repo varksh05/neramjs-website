@@ -16,8 +16,9 @@ description: The problems NeramJS solves, when to use it, and when another tool 
 
 ## Why it's built this way
 
-- **Day.js API.** If you know Day.js or Moment, you already know most of neramjs. See
-  [Coming from Day.js](/docs/migrating-from-dayjs).
+- **The Day.js API, with a few intentional differences.** If you know Day.js or Moment, you already know most of
+  neramjs. Invalid dates such as `'2026-02-30'` stay invalid instead of rolling over, and time zones are built in.
+  See [Coming from Day.js](/docs/migrating-from-dayjs) for every difference.
 - **Everything in one import.** Time zones, every `Intl` locale, relative time, durations, strict parsing and
   business days are built in. There are no plugins to register and no locale files.
 - **Immutable.** Every method returns a new value, so a date passed to another function can't change under you.
@@ -41,7 +42,7 @@ description: The problems NeramJS solves, when to use it, and when another tool 
 | Calendars other than Gregorian (Hebrew, Islamic, Japanese eras) | `Temporal` or `Intl.DateTimeFormat` with a `calendar` option |
 | Nanosecond precision | `Temporal`. neramjs works in milliseconds. |
 | The smallest bundle for one or two operations, without time zones | `date-fns` (you import one function at a time) |
-| Your own time-zone database instead of the runtime's | Luxon or a library that ships its own tz data. neramjs always uses `Intl`. |
+| Your own time-zone database instead of the runtime's | A library that bundles its own tz data, such as Moment Timezone. neramjs uses the runtime's `Intl`, as Luxon, Day.js and `@date-fns/tz` do. |
 | A job runner | A queue such as BullMQ, or your platform's scheduler. `@neramjs/cron` works out *when* a job runs; it doesn't run it. See [Scheduler integration](/docs/cron/schedulers). |
 | Payments, seat maps or reminders for bookings | Your own app. `@neramjs/slots` only answers which times can be booked. |
 

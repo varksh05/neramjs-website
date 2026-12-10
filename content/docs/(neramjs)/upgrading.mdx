@@ -6,7 +6,8 @@ description: What changes between NeramJS versions, and what to do about it.
 
 Before 1.0, a minor version (0.2 → 0.3) can include breaking changes. A patch version (0.3.0 → 0.3.1) never does.
 Every change is in the changelogs: [neramjs](/docs/changelog), [recur](/docs/recur/changelog),
-[cron](/docs/cron/changelog) and [slots](/docs/slots/changelog).
+[cron](/docs/cron/changelog), [slots](/docs/slots/changelog), [calendar](/docs/calendar/changelog),
+[ical](/docs/ical/changelog) and [natural](/docs/natural/changelog).
 
 ## neramjs 0.4 → 0.5
 
@@ -16,6 +17,8 @@ No breaking changes: 0.5.0 adds [intervals](/docs/intervals). Upgrade the add-on
 ```bash
 npm i neramjs@^0.5.0 @neramjs/recur@latest @neramjs/cron@latest @neramjs/slots@latest
 ```
+
+`@neramjs/calendar`, `@neramjs/ical` and `@neramjs/natural` return intervals, so they need neramjs 0.5 or later. See [their section below](#neramjscalendar-ical-and-natural).
 
 ## neramjs 0.3 → 0.4
 
@@ -80,6 +83,24 @@ No breaking changes. 0.2.0 added the `disambiguation` option and `overrides` for
 
 No release so far has breaking changes. 0.2.0 and 0.3.0 add features only. Every version accepts `neramjs`
 0.2.8 or 0.3, 0.3.2 also accepts 0.4, and 0.3.3 also accepts 0.5. See the [slots changelog](/docs/slots/changelog).
+
+## @neramjs/calendar, ical and natural
+
+All three were first released as 0.1.0, alongside neramjs 0.5, so there is nothing to migrate yet.
+
+| Package | Needs | Also needs |
+|---|---|---|
+| `@neramjs/calendar` 0.1 | `neramjs` ^0.5.0 | – |
+| `@neramjs/ical` 0.1 | `neramjs` ^0.5.0 | `@neramjs/recur` ^0.3.4 and `@neramjs/calendar` ^0.1.0, installed with it |
+| `@neramjs/natural` 0.1 | `neramjs` ^0.5.0 | – |
+
+They use only neramjs's public API, so unlike recur and cron they don't check its internals: any neramjs in
+range works. Before 1.0, a minor release (0.1 → 0.2) of these packages can include breaking changes; this page
+will say what changed and what to do.
+
+```bash
+npm i neramjs@^0.5.0 @neramjs/calendar @neramjs/ical @neramjs/natural
+```
 
 ## Upgrading packages together
 

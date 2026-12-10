@@ -64,7 +64,7 @@ const features = [
   {
     title: 'Easy to switch',
     icon: 'Migrate' as IconName,
-    body: 'The Day.js and Moment.js API, with plugins built in. Step-by-step guides for Day.js, Moment.js, Luxon and date-fns.',
+    body: 'The Day.js API with a few intentional differences, and plugins built in. Step-by-step guides for Day.js, Moment.js, Luxon and date-fns.',
     href: '/docs/migrating-from-dayjs',
   },
 ];

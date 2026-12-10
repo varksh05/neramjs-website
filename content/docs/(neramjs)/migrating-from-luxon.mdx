@@ -113,8 +113,37 @@ neram.duration('PT1H30M').asMinutes()     // → 90
 neram.duration({ hours: 2 }).humanize()   // → '2 hours'
 ```
 
-`Interval` has no direct equivalent: use `isBetween(a, b)` to test a date, and `diff` for the length. See
-[Durations](/docs/durations).
+## Intervals
+
+`Interval.fromDateTimes(start, end)` becomes `neram.interval(start, end)` (from neramjs 0.5), with the same idea:
+`length`, `overlaps`, `contains`, `intersection`, `union`, `difference`, `splitBy` and `Interval.merge`.
+
+```js
+import { neram, Interval } from 'neramjs'
+
+// Luxon: Interval.fromDateTimes(start, end)
+const meeting = neram.interval(neram.utc('2026-12-10 09:00'), neram.utc('2026-12-10 10:30'))
+const call = neram.interval(neram.utc('2026-12-10 10:00'), neram.utc('2026-12-10 11:00'))
+
+meeting.length('hours', true)                          // → 1.5
+meeting.overlaps(call)                                 // → true
+meeting.intersection(call).length('minutes')           // → 30
+Interval.merge([meeting, call]).length                 // → 1
+```
+
+Like Luxon's, a neramjs interval is half-open, `[start, end)`: it contains its start but not its end, so 10:30 isn't
+in `meeting`, and a 09:00–10:00 meeting doesn't overlap one from 10:00. If your Luxon code replaced intervals with
+`isBetween` checks that include both ends, results at the exact end moment change:
+
+```js
+import { neram } from 'neramjs'
+
+const meeting = neram.interval(neram.utc('2026-12-10 09:00'), neram.utc('2026-12-10 10:30'))
+meeting.contains(neram.utc('2026-12-10 09:00'))        // → true
+meeting.contains(neram.utc('2026-12-10 10:30'))        // → false
+```
+
+See [Intervals](/docs/intervals).
 
 ## Differences to check
 

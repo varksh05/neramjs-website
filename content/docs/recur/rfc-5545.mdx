@@ -5,8 +5,8 @@ description: Which parts of iCalendar recurrence are supported, and how rule tex
 ---
 
 `@neramjs/recur` reads and writes the recurrence lines of RFC 5545 (iCalendar): `DTSTART`, `RRULE`, `RDATE` and
-`EXDATE`. It doesn't parse whole `.ics` files: use an iCalendar parser for those, and pass each event's rule lines
-to `rrule()`.
+`EXDATE`. It doesn't parse whole `.ics` files: use [`@neramjs/ical`](/docs/ical) for those. It reads each `VEVENT`, turns its
+repeat lines into a recur rule (moved occurrences included), and writes `.ics` files back.
 
 ## RRULE parts
 
