@@ -14,7 +14,7 @@ its own. See [Errors](/docs/errors).
 ## Exports
 
 ```ts
-import { neram, Neram, duration, Duration, isDuration } from 'neramjs' // or: import neram from 'neramjs'
+import { neram, Neram, duration, Duration, isDuration, interval, Interval, isInterval } from 'neramjs' // or: import neram from 'neramjs'
 import type { NeramInput, ParseOptions, TzOptions, DurationInput /* … */ } from 'neramjs'
 ```
 
@@ -23,6 +23,7 @@ import type { NeramInput, ParseOptions, TzOptions, DurationInput /* … */ } fro
 | `neram` (also the default export) | the factory function, with the static functions below |
 | `Neram` | the class of every value. Use it for `instanceof`, not `new`. |
 | `duration`, `Duration`, `isDuration` | [Durations](#durations) |
+| `interval`, `Interval`, `isInterval` | [Intervals](#intervals), new in 0.5.0 |
 
 ## Create
 
@@ -130,6 +131,7 @@ roll over, as `Date` does. Throws `RangeError` for an unknown unit.
 | `add(durationInput)`, `subtract(durationInput)` | a moved copy | an object (`{ months: 1, hours: 2 }`), an ISO 8601 string (`'P1DT2H'`) or a `Duration` |
 | `startOf(unit)`, `endOf(unit)` | the first or last millisecond of the unit, in `d`'s zone | `'week'` follows the locale; `'isoWeek'` starts on Monday |
 | `round(unit)` | the nearest start of a unit | |
+| `until(end)` | an `Interval` from `d` to `end` | new in 0.5.0. See [Intervals](/docs/intervals). |
 | `clamp(min, max)` | `d`, kept within `[min, max]` | |
 | `addBusinessDays(n, opts?)`, `subtractBusinessDays(n, opts?)` | a copy moved by business days | `opts`: `{ holidays, weekend }`. `n` must be a whole number. See [Business days](/docs/business-days). |
 
@@ -291,6 +293,25 @@ neram.duration(NaN).isValid()  // → false
 ```
 
 See [Durations](/docs/durations).
+
+## Intervals
+
+New in 0.5.0. `neram.interval(start, end | length)`, `neram.interval(isoText)`, `d.until(end)`,
+`Interval.after(start, length)` and `Interval.before(end, length)` make an `Interval`, `[start, end)`.
+
+| Member | Returns |
+|---|---|
+| `start`, `end`, `invalidReason` | the ends, and why it is invalid (`IntervalInvalidReason`) or `null` |
+| `isValid()`, `isEmpty()` | `boolean` |
+| `length(unit?, float?)`, `toDuration()`, `count(unit)` | the length, a calendar `Duration`, the units it touches |
+| `contains(date)`, `isBefore(date)`, `isAfter(date)` | `boolean` |
+| `overlaps(i)`, `abutsStart(i)`, `abutsEnd(i)`, `engulfs(i)`, `equals(i)` | `boolean` |
+| `intersection(i)`, `union(i)`, `difference(...i)`, `set({ start, end })` | an `Interval` (or `null`), or a list |
+| `splitBy(length, unit?)`, `splitAt(...dates)`, `divideEqually(n)` | a list of intervals |
+| `toISO()`, `toJSON()`, `toString()`, `format(tokens?, separator?)`, `toLocaleString(opts?, locale?)` | text |
+| `Interval.merge(list)`, `Interval.xor(list)` | a sorted list of intervals |
+
+See [Intervals](/docs/intervals).
 
 ## Types
 

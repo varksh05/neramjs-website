@@ -1,0 +1,207 @@
+---
+icon: Timer
+title: Intervals
+description: Spans of time from a start to an end. Check overlaps, find free time, merge, and split by days, weeks or months.
+---
+
+New in 0.5.0. An `Interval` is a span of time from `start` up to, but not including, `end`: `[start, end)`. A
+meeting from 9:00 to 10:00 and one from 10:00 to 11:00 touch but don't overlap. Intervals are immutable, like dates.
+
+```js
+import { neram } from 'neramjs'
+
+const meeting = neram.interval(neram.utc('2026-12-10 09:00'), neram.utc('2026-12-10 10:30'))
+
+meeting.length('minute')                        // → 90
+meeting.contains(neram.utc('2026-12-10 10:00')) // → true
+meeting.contains(neram.utc('2026-12-10 10:30')) // → false
+meeting.format('HH:mm')                         // → '09:00 – 10:30'
+meeting.toISO()                                 // → '2026-12-10T09:00:00.000+00:00/2026-12-10T10:30:00.000+00:00'
+```
+
+## Make an interval
+
+```js
+import { neram, Interval } from 'neramjs'
+
+const start = neram.utc('2026-12-10 09:00')
+
+neram.interval(start, neram.utc('2026-12-10 17:00')).length('hour') // → 8
+neram.interval(start, 'PT2H').end.format('HH:mm')                   // → '11:00'
+neram.interval('2026-12-10T09:00Z/PT2H').length('hour')             // → 2
+neram.interval('P1D/2026-12-10T09:00Z').start.toISOString()         // → '2026-12-09T09:00:00.000Z'
+start.until(neram.utc('2026-12-10 09:45')).length('minute')         // → 45
+Interval.after(start, { days: 2 }).end.format('YYYY-MM-DD')         // → '2026-12-12'
+Interval.before(start, 'P1W').start.format('YYYY-MM-DD')            // → '2026-12-03'
+```
+
+| Call | Interval |
+|---|---|
+| `neram.interval(start, end)` | from `start` to `end` |
+| `neram.interval(start, length)` | `length` is an ISO 8601 duration (`'PT2H'`) or a `Duration` |
+| `neram.interval(text)` | ISO 8601 text: `start/end`, `start/length` or `length/end` |
+| `d.until(end)` | from `d` to `end` |
+| `Interval.after(start, length)`, `Interval.before(end, length)` | `length` is anything `add()` takes: `{ days: 2 }`, `'P1W'`, a `Duration` |
+
+Both ends are in the start's zone and locale. An end given as text without an offset is a wall time in the start's
+zone, so `neram.interval(neram.tz('2026-12-10 09:00', 'Asia/Tokyo'), '2026-12-10 17:00')` is 8 hours long.
+
+To pass an object as a length to `neram.interval()`, make it a `Duration` first: `neram.interval(start,
+neram.duration({ hours: 2 }))`. A plain object there is read as a date, as `neram()` reads it.
+
+## Invalid intervals
+
+An interval is invalid when an end is invalid or the end comes before the start. Like an invalid date, it doesn't
+throw: check `isValid()`, and read `invalidReason` to see why.
+
+```js
+import { neram } from 'neramjs'
+
+const backwards = neram.interval(neram.utc('2026-12-10'), neram.utc('2026-12-09'))
+
+backwards.isValid()         // → false
+backwards.invalidReason     // → 'end before start'
+backwards.toISO()           // → 'Invalid Interval'
+neram.interval('nope', 'PT1H').invalidReason // → 'invalid start'
+```
+
+## Compare
+
+```js
+import { neram } from 'neramjs'
+
+const iv = (a, b) => neram.interval(neram.utc(a), neram.utc(b))
+const morning = iv('2026-12-10 09:00', '2026-12-10 12:00')
+const afternoon = iv('2026-12-10 12:00', '2026-12-10 17:00')
+const day = iv('2026-12-10 09:00', '2026-12-10 17:00')
+
+morning.overlaps(afternoon)   // → false
+morning.abutsEnd(afternoon)   // → true
+afternoon.abutsStart(morning) // → true
+day.engulfs(morning)          // → true
+day.isBefore(neram.utc('2026-12-10 17:00')) // → true
+day.isAfter(neram.utc('2026-12-10 08:00'))  // → true
+```
+
+| Method | True when |
+|---|---|
+| `contains(date)` | `start <= date < end` |
+| `overlaps(other)` | they share some time. Touching intervals don't. |
+| `abutsStart(other)` | `other` ends where this starts |
+| `abutsEnd(other)` | `other` starts where this ends |
+| `engulfs(other)` | `other` is wholly inside |
+| `equals(other)` | the same start and end instants |
+| `isBefore(date)`, `isAfter(date)` | the whole interval is before or after `date` |
+| `isEmpty()` | start and end are the same instant |
+
+## Length
+
+```js
+import { neram, Interval } from 'neramjs'
+
+const iv = (a, b) => neram.interval(neram.utc(a), neram.utc(b))
+
+iv('2026-12-10 09:00', '2026-12-10 10:30').length('hour')       // → 1
+iv('2026-12-10 09:00', '2026-12-10 10:30').length('hour', true) // → 1.5
+iv('2026-01-31', '2026-03-02').toDuration().toISOString()       // → 'P1M2D'
+iv('2026-12-07 10:00', '2026-12-09 10:00').count('day')         // → 3
+```
+
+`length(unit, float?)` is `end.diff(start, unit, float)`: whole units unless `float` is true. `toDuration()` is a
+calendar duration, as `durationTo()` gives. `count(unit)` is how many units the interval touches: Monday 10:00 to
+Wednesday 10:00 touches three days. In a time zone with daylight saving, a day is 23 or 25 hours long, and
+`length('day')` still says 1.
+
+## Free time, overlaps and merging
+
+```js
+import { neram, Interval } from 'neramjs'
+
+const iv = (a, b) => neram.interval(neram.utc(a), neram.utc(b))
+const hours = iv('2026-12-10 09:00', '2026-12-10 17:00')
+const bookings = [iv('2026-12-10 10:00', '2026-12-10 11:00'), iv('2026-12-10 10:30', '2026-12-10 12:00'), iv('2026-12-10 15:00', '2026-12-10 16:00')]
+
+hours.difference(...bookings).map((i) => i.format('HH:mm'))  // → ['09:00 – 10:00', '12:00 – 15:00', '16:00 – 17:00']
+Interval.merge(bookings).map((i) => i.format('HH:mm'))       // → ['10:00 – 12:00', '15:00 – 16:00']
+Interval.xor(bookings).map((i) => i.format('HH:mm'))         // → ['10:00 – 10:30', '11:00 – 12:00', '15:00 – 16:00']
+bookings[0].intersection(bookings[1]).format('HH:mm')        // → '10:30 – 11:00'
+bookings[0].intersection(bookings[2])                        // → null
+bookings[0].union(bookings[2]).format('HH:mm')               // → '10:00 – 16:00'
+```
+
+| Method | Returns |
+|---|---|
+| `difference(...others)` | this interval with the others taken out, sorted: the free time |
+| `intersection(other)` | the time both share, or `null` |
+| `union(other)` | from the earlier start to the later end, including any gap between them |
+| `Interval.merge(list)` | the list sorted, with overlapping and touching intervals joined |
+| `Interval.xor(list)` | the time covered by exactly one interval in the list |
+| `set({ start?, end? })` | a copy with a new start or end |
+
+Invalid intervals in a list are left out.
+
+## Split
+
+```js
+import { neram } from 'neramjs'
+
+const iv = (a, b) => neram.interval(neram.utc(a), neram.utc(b))
+const day = iv('2026-12-10 09:00', '2026-12-10 17:00')
+
+day.splitBy({ hours: 3 }).map((i) => i.format('HH:mm'))      // → ['09:00 – 12:00', '12:00 – 15:00', '15:00 – 17:00']
+day.splitBy(30, 'minutes').length                            // → 16
+day.splitAt(neram.utc('2026-12-10 12:00')).map((i) => i.format('HH:mm')) // → ['09:00 – 12:00', '12:00 – 17:00']
+day.divideEqually(3).map((i) => i.format('HH:mm'))           // → ['09:00 – 11:40', '11:40 – 14:20', '14:20 – 17:00']
+```
+
+`splitBy` takes anything `add()` takes, or a number and a unit. The last piece is shorter when the length doesn't
+fit. Calendar lengths follow the calendar:
+
+```js
+import { neram } from 'neramjs'
+
+// Months from 31 January: each piece starts on the same day, or the month's last day.
+const months = neram.interval(neram.utc('2026-01-31'), neram.utc('2026-05-01'))
+months.splitBy({ months: 1 }).map((i) => i.start.format('MM-DD'))  // → ['01-31', '02-28', '03-31', '04-30']
+
+// Days across the spring DST change in New York: each piece is a calendar day.
+const days = neram.interval(neram.tz('2026-03-07', 'America/New_York'), neram.tz('2026-03-10', 'America/New_York'))
+days.splitBy({ days: 1 }).map((i) => i.length('hour'))             // → [24, 23, 24]
+```
+
+`splitBy` throws `RangeError` for a length of zero or less, or one that would make more than 100,000 pieces.
+`divideEqually(n)` throws for `n` that isn't a whole number above 0.
+
+## Text
+
+```js
+import { neram } from 'neramjs'
+
+const iv = (a, b) => neram.interval(neram.utc(a), neram.utc(b))
+
+iv('2026-12-10 09:00', '2026-12-10 11:30').format('HH:mm')           // → '09:00 – 11:30'
+iv('2026-12-10 09:00', '2026-12-10 11:30').format('HH:mm', '-')      // → '09:00-11:30'
+iv('2026-12-10 09:00', '2026-12-10 11:30').toLocaleString({ hour: 'numeric', minute: '2-digit' }) // → '9:00 – 11:30 AM'
+iv('2026-12-10', '2026-12-12').toLocaleString({ dateStyle: 'medium' })       // → 'Dec 10 – 12, 2026'
+iv('2026-12-10', '2026-12-12').toLocaleString({ dateStyle: 'medium' }, 'de') // → '10.–12.12.2026'
+```
+
+| Method | Returns |
+|---|---|
+| `toISO()` | ISO 8601 `start/end` with offsets and milliseconds. Reads back with `neram.interval(text)`. |
+| `toJSON()`, `toString()` | `toISO()`; `toJSON()` is `null` when invalid |
+| `format(tokens?, separator?)` | both ends with `format()`, joined by `' – '` or `separator` |
+| `toLocaleString(intlOptions?, locale?)` | the range in the locale's words, with `Intl.DateTimeFormat`'s `formatRange`, which leaves out parts both ends share |
+
+## With `@neramjs/slots`
+
+An interval has `start` and `end`, so it works as a [booking](/docs/slots/basic-availability#bookings-and-busy-times) as it is. Free ranges from
+[`freeTime()`](/docs/slots/basic-availability#free-time-as-ranges) become intervals with `neram.interval(r.start, r.end)`.
+
+## Reference
+
+| Member | Type |
+|---|---|
+| `start`, `end` | `Neram` |
+| `invalidReason` | `'invalid start' \| 'invalid end' \| 'end before start' \| null` (`IntervalInvalidReason`) |
+| `isInterval(x)` | `true` for an `Interval` |

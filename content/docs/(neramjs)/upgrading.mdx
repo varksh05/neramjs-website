@@ -8,6 +8,15 @@ Before 1.0, a minor version (0.2 → 0.3) can include breaking changes. A patch 
 Every change is in the changelogs: [neramjs](/docs/changelog), [recur](/docs/recur/changelog),
 [cron](/docs/cron/changelog) and [slots](/docs/slots/changelog).
 
+## neramjs 0.4 → 0.5
+
+No breaking changes: 0.5.0 adds [intervals](/docs/intervals). Upgrade the add-on packages with it, since only
+`@neramjs/recur` 0.3.4, `@neramjs/cron` 0.3.4 and `@neramjs/slots` 0.3.3 or later accept neramjs 0.5:
+
+```bash
+npm i neramjs@^0.5.0 @neramjs/recur@latest @neramjs/cron@latest @neramjs/slots@latest
+```
+
 ## neramjs 0.3 → 0.4
 
 No breaking changes for most apps: 0.4.0 adds [week and ordinal dates, email and HTTP dates](/docs/parsing),
@@ -70,7 +79,7 @@ No breaking changes. 0.2.0 added the `disambiguation` option and `overrides` for
 ## @neramjs/slots
 
 No release so far has breaking changes. 0.2.0 and 0.3.0 add features only. Every version accepts `neramjs`
-0.2.8 or 0.3, and 0.3.2 also accepts 0.4. See the [slots changelog](/docs/slots/changelog).
+0.2.8 or 0.3, 0.3.2 also accepts 0.4, and 0.3.3 also accepts 0.5. See the [slots changelog](/docs/slots/changelog).
 
 ## Upgrading packages together
 

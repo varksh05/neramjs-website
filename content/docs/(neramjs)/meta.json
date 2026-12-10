@@ -19,6 +19,7 @@
     "durations",
     "business-days",
     "weeks",
+    "intervals",
     "---Time zones---",
     "time-zones",
     "backend-and-frontend",
