@@ -4,7 +4,8 @@ title: Performance
 description: How fast neramjs is next to Luxon, Day.js and date-fns, and where the speed comes from.
 ---
 
-Milliseconds to run each operation 10,000 times; lower is better, and the fastest in each row is bold.
+Milliseconds per 10,000 operations, timed over more calls and scaled (see how it was measured, below); lower is
+better, and the fastest in each row is bold.
 
 | Operation | neramjs | Luxon | Day.js | date-fns |
 |---|---|---|---|---|
@@ -28,12 +29,12 @@ and Day.js is level on differences.
 
 <Callout title="How it was measured">
 Apple M4, Node 24.20. neramjs 0.5.0, Luxon 3.7.2, Day.js 1.11.23 with its `utc` and `timezone` plugins, date-fns
-4.4.0 with `@date-fns/tz` 1.5.0 (wall times built with `TZDate.tz(zone, year, month, …)`). Each operation runs on
-1,000 different instants in `America/New_York`, 200,000 times after a warm-up, and the figure is the median of 7.
-In the "a new day every call" rows, each call is on a day no earlier call used, 10,000 times. Every result is
-turned into a number before the timer stops, so no library can skip work by computing lazily, and the libraries
-must agree on every answer before anything is timed. Your numbers will vary by machine, but the order held
-between runs.
+4.4.0 with `@date-fns/tz` 1.5.0 (wall times built with `TZDate.tz(zone, year, month, …)`). After a warm-up, each
+operation is timed over 200,000 calls on 1,000 different instants in `America/New_York`; the figure is the median of
+7 runs, scaled to 10,000 calls. The "a new day every call" rows are timed over 10,000 calls, each on a day no earlier
+call used. Every result is turned into a number before the timer stops, so no library can skip work by computing
+lazily, and the libraries must agree on every answer before anything is timed. Your numbers will vary by machine,
+but the order held between runs.
 
 Run it yourself: [`scripts/bench-libraries.mjs`](https://github.com/varksh05/neramjs-website/blob/main/scripts/bench-libraries.mjs)
 in the website repo, with `npm run bench:libraries`.

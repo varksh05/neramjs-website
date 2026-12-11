@@ -457,7 +457,7 @@ export default function HomePage() {
               ))}
               <tr>
                 <th scope="row" className="p-4 text-start font-medium">
-                  Size, gzipped
+                  Size, gzipped, to convert and format a date
                 </th>
                 <td className="bg-fd-primary/5 p-4 tabular-nums">17.1 KB</td>
                 <td className="p-4 tabular-nums text-fd-muted-foreground">22.0 KB</td>
