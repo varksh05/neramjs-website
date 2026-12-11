@@ -8,7 +8,7 @@ description: The problems NeramJS solves, when to use it, and when another tool 
 
 | Problem | What NeramJS does |
 |---|---|
-| `new Date('2026-12-04')` is midnight UTC, but `new Date('2026-12-04 09:00')` is local time. | A string without an offset is always a wall time in the zone you name. |
+| `new Date('2026-12-04')` is midnight UTC, but `new Date('2026-12-04 09:00')` is local time. | An ISO 8601 string without an offset is always a wall time in the zone you name. Other text goes to the runtime's `Date.parse` unless you set [`fallback: false`](/docs/parsing#other-text-fallback). |
 | A weekly 09:00 meeting moves to 10:00 after a daylight-saving change. | Calendar units (`add(1, 'week')`, repeat rules, cron) keep the wall time in the event's zone. |
 | Time zones and languages need plugins and data files. | Both come from the runtime's `Intl`. There's nothing extra to load. |
 | `'2026-02-30'` quietly becomes 2 March. | It's an invalid date: `isValid()` is `false`. |

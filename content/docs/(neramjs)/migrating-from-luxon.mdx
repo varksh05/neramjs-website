@@ -157,5 +157,7 @@ See [Intervals](/docs/intervals).
 | Business days | – | [built in](/docs/business-days), with holidays |
 | Size, gzipped | 22.0 KB | 17.1 KB; +6.6 KB with `@neramjs/recur` |
 
-Both read time zones and locales from `Intl`, so the answers for the same input match. Luxon has many years of
+Both read time-zone rules and locale data from the runtime's `Intl`, so on the same runtime the answers for the same
+input match. On runtimes with different time-zone or locale data, both can differ in the same way; see
+[Backend and frontend](/docs/backend-and-frontend). Luxon has many years of
 production use; neramjs is new.

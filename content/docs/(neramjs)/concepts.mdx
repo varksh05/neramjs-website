@@ -14,8 +14,8 @@ zone.
 |---|---|
 | A string with `Z` or an offset (`'…T09:00Z'`, `'…T09:00+05:30'`) | an instant |
 | A string with a zone in brackets (`'…T09:00[Asia/Tokyo]'`, RFC 9557) | a wall time in that zone |
-| A string without an offset (`'2026-12-04 09:00'`) | a wall time in the zone you pass, or the default zone |
-| A number, a `Date`, a Temporal value | an instant |
+| An ISO 8601 string without an offset (`'2026-12-04 09:00'`) | a wall time in the zone you pass, or the default zone |
+| A number, a `Date`, a `Temporal.Instant` or `Temporal.ZonedDateTime` | an instant (a `ZonedDateTime` keeps its zone) |
 
 ```js
 import { neram } from 'neramjs'

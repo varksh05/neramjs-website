@@ -114,7 +114,7 @@ cut to milliseconds. The `L` tokens and zone names (`z`, `zzz`) don't parse.
 | `neram(new Date())`, `neram(otherNeram)` | from another date |
 | `neram({ year: 2026, month: 11, date: 4, hour: 9 })` | from fields (month 0–11) |
 | `neram([2026, 11, 4, 9, 30])` | from an array (month 0–11) |
-| `neram(Temporal.Now.zonedDateTimeISO())` | from a Temporal value |
+| `neram(Temporal.Now.zonedDateTimeISO())` | from a `Temporal.ZonedDateTime`, keeping its zone (or a `Temporal.Instant`) |
 
 The options object form takes `{ format, strict, locale, zone, utc, weekStart, disambiguation, fallback }`.
 `disambiguation` decides what happens to a time that daylight saving skips or repeats: see

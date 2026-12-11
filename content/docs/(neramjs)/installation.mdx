@@ -90,7 +90,10 @@ Each adds to `neram.recur`. `@neramjs/slots` has no script-tag build.
 ## Requirements
 
 - **Node** 20.19 or newer.
-- **Browsers:** current Chrome, Edge, Firefox and Safari.
+- **Browsers:** Chrome and Edge 92+, Firefox 90+, Safari 15.4+ (iOS too). Every push to neramjs runs the tests in
+  current Chromium, Firefox and WebKit (Safari's engine), each in three host time zones, and compares every zone's
+  offsets with that browser's own `Intl`: see the
+  [CI workflow](https://github.com/varksh05/neramjs/actions/workflows/ci.yml).
 - ESM and CommonJS, with TypeScript types. Zero dependencies: names and localized formats come from the runtime's `Intl`.
 
 ## Recommended setup

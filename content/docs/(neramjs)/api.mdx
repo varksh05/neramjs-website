@@ -43,7 +43,8 @@ neram(input: string, format: string | string[], strict?: boolean): Neram
 | ISO 8601 string without an offset | a wall time in `options.zone`, or the default zone |
 | RFC 9557 string (`'…T10:30[Asia/Tokyo]'`) | a wall time in that zone; the value keeps the zone |
 | `number` | epoch milliseconds |
-| `Date`, `Neram`, Temporal value (`EpochLike`) | that instant |
+| `Date`, `Neram`, `Temporal.Instant` or `Temporal.ZonedDateTime` (anything `EpochLike`) | that instant; a `ZonedDateTime` keeps its zone unless you pass one |
+| Other Temporal values (`PlainDateTime`, `PlainDate`) | invalid: they aren't instants. Convert first, such as `plain.toZonedDateTime('Asia/Kolkata')` |
 | `DateObject` (`{ year, month, date, hour, … }`, month 0–11) | a wall time. A missing `year` is the current year; other missing fields are January, the 1st, or 0. An empty object `{}` is invalid. |
 | `number[]` (`[2026, 11, 4, 9, 30]`, month 0–11) | a wall time |
 
@@ -319,7 +320,7 @@ See [Intervals](/docs/intervals).
 |---|---|
 | `NeramInput` | `Neram \| Date \| number \| string \| DateObject \| EpochLike \| number[] \| null \| undefined` |
 | `DateObject` | `{ year?, month?, date?, day?, hour?, minute?, second?, millisecond? }`, month 0–11 |
-| `EpochLike` | `{ epochMilliseconds: number, timeZoneId?: string }`: Temporal values |
+| `EpochLike` | `{ epochMilliseconds: number, timeZoneId?: string }`: `Temporal.Instant` and `Temporal.ZonedDateTime` |
 | `ParseOptions` | `{ format?, strict?, locale?, zone?, utc?, weekStart?, disambiguation?, fallback? }` |
 | `TzOptions` | `{ format?, strict?, locale?, disambiguation?, fallback? }` |
 | `Disambiguation` | `'compatible' \| 'earlier' \| 'later' \| 'reject'` |

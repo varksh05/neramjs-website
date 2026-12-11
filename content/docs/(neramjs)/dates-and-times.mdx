@@ -18,7 +18,7 @@ neram.unix(1796374800).toISOString()                             // → '2026-12
 | Call | Result |
 |---|---|
 | `neram()` or `neram.now()` | now, in the default zone |
-| `neram(input)` | an ISO or RFC 9557 string, epoch milliseconds, a `Date`, a neramjs value, fields, an array or a Temporal value |
+| `neram(input)` | an ISO or RFC 9557 string, epoch milliseconds, a `Date`, a neramjs value, fields, an array, or a `Temporal.Instant` or `Temporal.ZonedDateTime` |
 | `neram(input, options)` | `options`: `{ format, strict, locale, zone, utc, weekStart, disambiguation, fallback }` |
 | `neram(input, format, locale?, strict?)` | a custom format, as in Day.js |
 | `neram.tz(input, zone, options?)` | a wall time in `zone` |
